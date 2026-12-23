@@ -129,7 +129,7 @@ function needsYou(s, now, due, cz) {
   const card = h('section', { class: 'card nd' }, h('div', { class: 'nd-h' }, 'Needs you', h('span', { class: 'nd-n' }, String(items.length))),
     shown.map(x => h('div', { class: `nd-row sev${Math.floor(x.sev)}` }, x.face ? held(h('button', { class: 'nd-face', 'aria-label': `${x.face.name}: open`, onClick: () => personMenu(x.face) }, av(x.face, { size: 34 })), x.face) : h('span', { class: 'nd-ic', 'aria-hidden': 'true' }, x.ic), h('div', { class: 'grow' }, h('div', { class: 'nd-t' }, x.title), x.sub ? h('div', { class: 'nd-s' }, x.sub) : null), x.alt ? h('button', { class: 'btn sm ghost', onClick: x.alt[1] }, x.alt[0]) : null, h('button', { class: 'btn sm', onClick: x.run }, x.label))),
     items.length > 3 ? h('button', { class: 'nd-more', onClick: () => { showAllNeeds = !showAllNeeds; ctx.render(); } }, showAllNeeds ? 'Show less' : `${items.length - 3} more`) : null);
-  card.dataset.note = plural(items.length, 'thing'); card.must = items.filter(x => x.id === 'birthdays' && x.sev >= 3).map(x => `🎂 ${x.title}`); return card;
+  card.dataset.note = plural(items.length, 'thing'); card.must = items.filter(x => x.id === 'birthdays' && x.sev >= 3).map(x => x.title); return card;
 }
 /** A week at a glance: a column per day with your shift, its place, and how many are free with you. ‹ › or a swipe turns the week. */
 function weekCard(s, now) {

@@ -111,7 +111,7 @@ export function settleSheet(f) {
     h('div', { class: 'list', style: { margin: '10px 0' } }, list.map(x => h('label', { class: 'item' }, h('input', { type: 'checkbox', onChange: (e) => { ctx.update(st => F.settle(st, x.outing.id, x.mine ? 'me' : f.id, e.target.checked)); } }), h('div', { class: 'grow' }, h('div', { class: 'name' }, `${x.outing.what || 'Meet-up'} · ${money(x.amount)}`), h('div', { class: 'meta' }, `${relDay(fromKey(x.outing.date))} · ${x.mine ? 'you owe this' : 'they owe this'}`))))),
     list.length ? h('div', { class: 'tiny dim' }, 'Tick what has been paid back.') : null,
     h('div', { class: 'row wrap', style: { marginTop: '8px' } }, list.length ? h('button', { class: 'btn primary grow', onClick: (e) => { ctx.cheer(e.currentTarget); ctx.update(st => list.reduce((y, x) => F.settle(y, x.outing.id, x.mine ? 'me' : f.id, true), st)); box.close(); toast('All settled', 'ok'); } }, 'Mark all paid') : null,
-      bal > 0 ? (() => { const u = F.waWith(f, `Hey ${F.shortName(f)}! Just a reminder: ${money(bal)} from ${list.filter(x => !x.mine).map(x => x.outing.what || 'our meet-up').join(', ')} 🙂`, cc()); return u ? h('a', { class: 'btn', href: u, target: '_blank', rel: 'noopener' }, 'Remind on WhatsApp') : null; })() : null)]);
+      bal > 0 ? (() => { const u = F.waWith(f, `Hey ${F.shortName(f)}! Just a reminder: ${money(bal)} from ${list.filter(x => !x.mine).map(x => x.outing.what || 'our meet-up').join(', ')}`, cc()); return u ? h('a', { class: 'btn', href: u, target: '_blank', rel: 'noopener' }, 'Remind on WhatsApp') : null; })() : null)]);
 }
 
 // ───────────── your free time, as text for a group chat

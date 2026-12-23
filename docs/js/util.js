@@ -1,4 +1,5 @@
 // Shared helpers: dates (dd/mm/yyyy), ids, DOM.
+import { drawn } from './art.js';
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -27,6 +28,7 @@ export function relDay(d, today = new Date()) {
 }
 
 const SVG_TAGS = new Set(['svg', 'g', 'circle', 'ellipse', 'path', 'line', 'polyline', 'polygon', 'rect', 'text', 'tspan', 'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'use', 'title']);
+const noPics = /^(option|textarea|title|style|script|pre|code)$/i;
 export function h(tag, attrs = {}, ...children) {
   const el = SVG_TAGS.has(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);   // svg parts need the SVG namespace (the Today rings)
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -41,7 +43,9 @@ export function h(tag, attrs = {}, ...children) {
   }
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    if (c instanceof Node) { el.append(c); continue; }
+    const pics = noPics.test(tag) ? null : drawn(String(c), tag === 'button' || tag === 'summary' || /\bbtn\b/.test(attrs?.class || ''));   // a sign becomes its drawing (art.js)
+    if (pics) el.append(...pics); else el.append(document.createTextNode(String(c)));
   }
   // a row that opens something works from the keyboard and reads as a button, like a real <button> (beta T6-01)
   if (attrs?.onClick && !/^(button|a|input|select|textarea|label|summary|option)$/i.test(tag) && !el.hasAttribute('tabindex') && /\b(clickable|dir-item|tw-row|sw-opt|np-who)\b/.test(el.className)) {

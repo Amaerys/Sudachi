@@ -402,13 +402,13 @@ const both = (lang, en, ar) => lang === 'ar' ? ar : lang === 'both' ? (en && ar 
 function inviteAr({ names, choices, what, fmtT }) {
   const to = names.length ? names.join('، ') : 'الجميع', line = (c) => `${fmtDayAr(c.date)} ${fmtT(c.window[0])}–${fmtT(c.window[1])}`;
   if (choices.length === 1) return `هلا ${to}! أنا فاضي ${line(choices[0])}${what ? `. ${what}؟` : '. وش رأيكم نطلع؟'}`;
-  return `هلا ${to}! ${what ? `${what}؟ ` : 'نتقابل؟ '}أي وقت يناسبكم؟\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nردّوا بالرقم 👍`;
+  return `هلا ${to}! ${what ? `${what}؟ ` : 'نتقابل؟ '}أي وقت يناسبكم؟\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nردّوا بالرقم`;
 }
 export function inviteText({ names = [], choices = [], what = '', fmtDay = (d) => keyOf(d), fmtT = hhmm, lang = 'en' }) {
   if (lang !== 'en') return both(lang, lang === 'both' ? inviteText({ names, choices, what, fmtDay, fmtT }) : '', inviteAr({ names, choices, what, fmtT }));
   const to = names.length ? names.join(', ') : 'everyone', line = (c) => `${fmtDay(c.date)} ${fmtT(c.window[0])}–${fmtT(c.window[1])}`;
   if (choices.length === 1) return `Hey ${to}! I’m free ${line(choices[0])}${what ? `. ${what}?` : '. Up for something?'}`;
-  return `Hey ${to}! ${what ? `${what}? ` : 'Shall we meet up? '}Which works for you?\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nReply with a number 👍`;
+  return `Hey ${to}! ${what ? `${what}? ` : 'Shall we meet up? '}Which works for you?\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nReply with a number`;
 }
 /** Read .vcf contacts (FN + TEL + optional BDAY / NICKNAME), and nothing else from the card: addresses, e-mails and photos are not
  *  even looked at. Handles what phones really export: folded lines, "item1.TEL", the mobile number first when there are several,

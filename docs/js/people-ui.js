@@ -5,7 +5,8 @@ import * as KU from './facts-ui.js';
 import { hint } from './hint.js';
 import { recallSheet } from './together-ui.js';
 import { heldKey } from './menu.js';
-import { iw } from './icons.js';
+import { ico, iw } from './icons.js';
+import { pic, pw, isSign, picName } from './art.js';
 import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { recall, keep } from './keep.js';
 import { fileButton } from './intake-ui.js';
@@ -33,7 +34,7 @@ export function personSheet(key) {
   const box = ctx.sheet([h('h2', {}, R.bare(p.name)), h('div', { class: 'small muted' }, [R.UNIT_LABEL[p.unit] || 'Not in the current roster', c.nick ? `you call them ${c.nick}` : ''].filter(Boolean).join(' · ')),
     SU.reach({ name: p.name, phone: c.phone, whatsapp: c.whatsapp, snap: c.snap, insta: c.insta }, ''),
     !F.hasCard(c) ? h('div', { class: 'tiny dim' }, 'No numbers or socials saved yet.') : null,
-    c.birthday ? h('div', { class: 'small' }, `🎂 ${F.fmtBirthday(c.birthday)}`) : null, c.note ? h('div', { class: 'small fr-note' }, c.note) : null,
+    c.birthday ? h('div', { class: 'small' }, pw('🎂', F.fmtBirthday(c.birthday))) : null, c.note ? h('div', { class: 'small fr-note' }, c.note) : null,
     KU.factsPart(key, R.bare(p.name), () => { const y = box.box.scrollTop; box.close(); const b = personSheet(key); if (b) { b.box.classList.add('still'); b.box.scrollTop = y; } }),
     R.has() && R.person(key) ? weekOf(key) : null,
     h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn primary grow', onClick: () => { box.close(); contactSheet(p); } }, F.hasCard(c) ? '✎ Edit card' : '＋ Numbers & socials'),
@@ -77,8 +78,8 @@ function colleaguesSeg() {
   const rows = [...ppl, ...gone].filter(p => (unit === 'all' || p.group === unit) && (!q || has(p.name, q) || fuzzy.has(p.key) || has(F.contactOf(s, p.key).nick, q)));
   const counts = { all: ppl.length + gone.length }; for (const p of [...ppl, ...gone]) counts[p.group] = (counts[p.group] || 0) + 1;
   const row = (p) => { const c = F.contactOf(s, p.key), sh = R.shiftOf(p.key, today), fr = friendKeys.get(p.key), l = F.reachLinks(s, p.key, s.settings?.cc);
-    return heldKey(h('div', { class: 'item clickable pp-row', onClick: () => personSheet(p.key) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, R.bare(p.name), fr ? ' ⭐' : '', c.nick && !fr ? h('span', { class: 'dim small' }, ` · ${c.nick}`) : null), h('div', { class: 'meta' }, [R.UNIT_LABEL[p.unit] || p.group, R.has() && R.person(p.key) ? `today ${shiftWords(sh, p.unit)}` : ''].filter(Boolean).join(' · '))), shiftPic(sh, 28, p.unit),
-      h('span', { class: 'pp-ic' }, l.tel ? '📞' : '', l.wa ? '💬' : '', l.snap ? '👻' : '', l.insta ? '📸' : '', c.birthday ? '🎂' : '')), p.key); };
+    return heldKey(h('div', { class: 'item clickable pp-row', onClick: () => personSheet(p.key) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, R.bare(p.name), fr ? [' ', ico('star', 14)] : '', c.nick && !fr ? h('span', { class: 'dim small' }, ` · ${c.nick}`) : null), h('div', { class: 'meta' }, [R.UNIT_LABEL[p.unit] || p.group, R.has() && R.person(p.key) ? `today ${shiftWords(sh, p.unit)}` : ''].filter(Boolean).join(' · '))), shiftPic(sh, 28, p.unit),
+      h('span', { class: 'pp-ic' }, l.tel ? ico('phone', 15) : '', l.wa ? ico('chat', 15) : '', l.snap ? pic('👻', { size: 16 }) : '', l.insta ? ico('camera', 15) : '', c.birthday ? pic('🎂', { size: 16 }) : '')), p.key); };
   return [h('input', { type: 'search', class: 'dir-search', placeholder: `Search ${counts.all} colleagues (spelling can be rough)`, value: query, 'data-nodirty': '', onInput: (e) => { query = e.target.value; showN = 60; ctx.render(); const i = document.querySelector('#view-people .dir-search'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
     h('div', { class: 'chips', style: { margin: '6px 0' } }, [['all', 'All'], ['GPs', 'GPs'], ['Specialists', 'Specialists'], ['Nurses', 'Nurses'], ...(gone.length ? [['Not in the roster', 'Not in the roster']] : [])].filter(([k]) => k === 'all' || counts[k]).map(([k, l]) => h('button', { class: `chip ${unit === k ? 'sel' : ''}`, onClick: () => { unit = keep('people.unit', k); showN = 60; ctx.render(); } }, `${l} ${counts[k] || 0}`))),
     !R.has() ? h('div', { class: 'card small muted' }, 'No roster from Opus yet. Once Opus has your rotas (and you are signed in to the same Google account), everyone you work with appears here with their shifts.') : null,
@@ -126,12 +127,14 @@ function birthdaysSeg() {
     list.length ? months : h('div', { class: 'card small muted' }, 'No birthdays saved yet. Get them from Google above, or add them on friends’ and colleagues’ cards (14/03, or 14/03/1990 to see their age).'),
     missing.length ? h('details', { class: 'card', open: missing.length > list.length }, h('summary', { class: 'small' }, `No birthday saved for ${missing.length} friend${missing.length > 1 ? 's' : ''}`), h('div', { class: 'chips', style: { marginTop: '8px' } }, missing.map(f => h('button', { class: 'chip', onClick: () => birthdaySheet(f) }, F.shortName(f))))) : null];
 }
+const GROUP_PICS = ['👥', '🏠', '🏥', '⚽', '🎳', '🎮', '🎲', '🎬', '🎧', '☕', '🍽', '🍕', '📚', '🌴', '✈️', '🚗', '💪', '🌳', '⭐', '🔥'];
 function groupSheet(g) {
   const s = S(), fr = F.friendList(s), v = { name: g?.name || '', icon: g?.icon || '👥', members: new Set(g?.members || []) };
-  const name = h('input', { value: v.name, placeholder: 'Work friends, the padel lot…' }), icon = h('input', { value: v.icon, maxlength: 4, style: { width: '64px' } });
-  const box = ctx.sheet([h('h2', {}, g ? 'Edit group' : 'New group'), h('div', { class: 'row', style: { gap: '8px' } }, field('Icon', icon), h('div', { class: 'grow' }, field('Name', name))),
+  const name = h('input', { value: v.name, placeholder: 'Work friends, the padel lot…' }), icons = h('div', { class: 'gp-icons', role: 'radiogroup', 'aria-label': 'Picture' });
+  const paintIcons = () => icons.replaceChildren(...[...new Set([v.icon, ...GROUP_PICS])].map(e => h('button', { type: 'button', class: `av-emo ${v.icon === e ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(v.icon === e), 'aria-label': picName(e), onClick: () => { v.icon = e; paintIcons(); } }, pic(e, { size: 28 })))); paintIcons();
+  const box = ctx.sheet([h('h2', {}, g ? 'Edit group' : 'New group'), field('Name', name), field('Picture', icons),
     h('div', { class: 'chips' }, fr.map(f => h('button', { class: `chip ${v.members.has(f.id) ? 'sel' : ''}`, 'aria-pressed': String(v.members.has(f.id)), onClick: (e) => { v.members.has(f.id) ? v.members.delete(f.id) : v.members.add(f.id); e.currentTarget.classList.toggle('sel', v.members.has(f.id)); e.currentTarget.setAttribute('aria-pressed', String(v.members.has(f.id))); } }, F.shortName(f)))),
-    h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn primary grow', onClick: () => { if (!name.value.trim()) return toast('Give the group a name', 'err'); if (!v.members.size) return toast('Pick at least one friend', 'err'); ctx.update(x => F.saveGroup(x, { id: g?.id, name: name.value, icon: icon.value, members: [...v.members] })); box.close(); } }, 'Save'),
+    h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn primary grow', onClick: () => { if (!name.value.trim()) return toast('Give the group a name', 'err'); if (!v.members.size) return toast('Pick at least one friend', 'err'); ctx.update(x => F.saveGroup(x, { id: g?.id, name: name.value, icon: v.icon, members: [...v.members] })); box.close(); } }, 'Save'),
       g ? h('button', { class: 'btn danger', onClick: () => { const prev = S().groups[g.id]; ctx.update(x => F.deleteGroup(x, g.id)); box.close(); toast('Group deleted', '', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'groups', 'group', g.id, prev)) } }); } }, 'Delete') : null)]);
 }
 function groupsSeg() {

@@ -35,7 +35,7 @@ export function gridCard(list = null, { title = 'Who is free' } = {}) {
   };
   const tell = (r, i) => {
     const f = r ? shown[r - 1].f : null, x = r ? shown[r - 1].x[i] : me[i], d = dl[i], unit = f ? R.unitOf(f.rotaKey) : 'gp', w = f ? overlap(F.clipToNow(me[i].windows, d, new Date()), x.windows, min) : null; light(r, i); say.dataset.on = '1';
-    say.replaceChildren(shiftPic(x.sh, 30, unit) || (f ? PU.ring(f, { size: 30 }) : PU.meFace(s, 30)), h('span', { class: 'grow' }, h('b', {}, `${f ? F.shortName(f) : 'You'}, ${SU.dayLabel(d)}`), h('small', {}, `${w ? `Together ${SU.win(w)}. ` : ''}${(t => t[0].toUpperCase() + t.slice(1))(SU.stateText(x, x.windows, unit))}${f && SU.isBday(f, d) ? '. Birthday 🎂' : ''}`)),
+    say.replaceChildren(shiftPic(x.sh, 30, unit) || (f ? PU.ring(f, { size: 30 }) : PU.meFace(s, 30)), h('span', { class: 'grow' }, h('b', {}, `${f ? F.shortName(f) : 'You'}, ${SU.dayLabel(d)}`), h('small', {}, `${w ? `Together ${SU.win(w)}. ` : ''}${(t => t[0].toUpperCase() + t.slice(1))(SU.stateText(x, x.windows, unit))}${f && SU.isBday(f, d) ? '. Birthday' : ''}`)),
       w ? h('button', { class: 'btn sm primary', onClick: () => SU.inviteSheet([f.id], { date: d, key: keyOf(d), window: w, who: [f.id] }) }, 'Plan') : null, h('button', { class: 'btn sm', onClick: () => SU.daySheet(d, list) }, 'Day'));
   };
   const cell = (r, i, x, f) => {

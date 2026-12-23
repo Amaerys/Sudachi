@@ -48,8 +48,8 @@ export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => []
   const n = F.shortName(f), out = [], day = startOfDay(now), st = nowState(s, f, now), x = F.dayState(s, f, day), last = F.lastContact(s, f.id, now), gone = last ? Math.round((day - fromKey(last)) / 864e5) : null;
   const add = (id, chip, en, ar, why = '') => { if (!out.some(o => o.id === id)) out.push({ id, chip, why, text: lang === 'ar' ? ar : lang === 'both' ? `${en}\n${ar}` : en }); };
   const bd = f.birthday ? F.nextBirthday(f.birthday, day) : null, inDays = bd ? Math.round((bd - day) / 864e5) : null, late = f.birthday ? Math.round((day - F.nextBirthday(f.birthday, addDays(day, -5))) / 864e5) : null;
-  if (inDays === 0) add('bday', '🎂 Birthday', `Happy birthday ${n}! 🎂 Wishing you a great year`, `كل عام وأنت بخير ${n}! 🎂`, 'It is their birthday today');
-  else if (late > 0 && late <= 5) add('bdaylate', '🎂 Belated', `Happy belated birthday ${n}! 🎂 I hope you had a good one`, `كل عام وأنت بخير ${n}! 🎂 وآسف على التأخير`, `Their birthday was ${late === 1 ? 'yesterday' : `${late} days ago`}`);
+  if (inDays === 0) add('bday', '🎂 Birthday', `Happy birthday ${n}! Wishing you a great year`, `كل عام وأنت بخير ${n}!`, 'It is their birthday today');
+  else if (late > 0 && late <= 5) add('bdaylate', '🎂 Belated', `Happy belated birthday ${n}! I hope you had a good one`, `كل عام وأنت بخير ${n}! وآسف على التأخير`, `Their birthday was ${late === 1 ? 'yesterday' : `${late} days ago`}`);
   const ask = L.asksNow(s, now).find(a => a.f.id === f.id); if (ask) add('ask', '👂 Your question', `Hey ${n}, ${ask.a.text.charAt(0).toLowerCase()}${ask.a.text.slice(1)}`, `هلا ${n}، ${ask.a.text}`, 'You wanted to ask them something');
   const mine = siteToday(R.meKey(), day), theirs = siteToday(f.rotaKey, day);
   const same = mine && theirs && mine.site === theirs.site && Math.min(mine.end, theirs.end) - Math.max(mine.start, theirs.start) >= 4 * H && minsNow(now) >= Math.min(mine.end, theirs.end);
@@ -58,7 +58,7 @@ export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => []
   const both = bothOff(s, f, now, 7, busyOf), n0 = both ? Math.round((both - day) / 864e5) : 0;
   if (both) add('off', `☕ Both off ${n0 === 0 ? 'today' : n0 === 1 ? 'tomorrow' : DAY_NAMES[both.getDay()].slice(0, 3)}`, `Hey ${n}, we're both off ${dayName(both, now)}. Coffee?`, `هلا ${n}، كلنا إجازة ${AR_DAY(both, now)}. قهوة؟`, `You are both off ${dayName(both, now)}`);
   if (x.status === 'leave') add('leave', '🌴 On leave', `Hey ${n}, how is the leave going?`, `هلا ${n}، كيف الإجازة؟`, 'They are on leave');
-  if (st.kind === 'later' && (x.type === 'N' || x.start >= 17 * H)) add('tonight', '💪 On tonight', `Hey ${n}, good luck tonight 💪`, `هلا ${n}، الله يعينك الليلة 💪`, `They are on tonight from ${F.hhmm(x.start)}`);
+  if (st.kind === 'later' && (x.type === 'N' || x.start >= 17 * H)) add('tonight', '💪 On tonight', `Hey ${n}, good luck tonight`, `هلا ${n}، الله يعينك الليلة`, `They are on tonight from ${F.hhmm(x.start)}`);
   if (gone != null && gone >= 30) add('while', '👋 Been a while', `Hey ${n}, it's been a while! How have you been?`, `هلا ${n}، من زمان ما سمعنا أخبارك! كيف الأمور؟`, `Last in touch ${sinceWords(last, now)}`);
   add('hi', '👋 How are you', `Hey ${n}, how are you doing?`, `هلا ${n}، كيفك؟`, last ? `Last in touch ${sinceWords(last, now)}` : '');
   if (!f.birthday && !/birthday/.test(out[0].id)) add('when', '🎂 Ask their birthday', `Hey ${n}, when is your birthday? I want to put it in my calendar`, `هلا ${n}، متى عيد ميلادك؟ أبغى أحطه في التقويم`);
