@@ -27,6 +27,8 @@ import { suggest } from './together.js';
 import { recallSheet } from './together-ui.js';
 import { lineBox } from './line-ui.js';
 import { eveningSheet } from './evening-ui.js';
+import { strip, addButton } from './story-ui.js';
+import { picsOfOuting } from './photos.js';
 
 let ctx = null, showAllFriends = false, histN = 40, freeSeg = recall('freeSeg', 'grid');
 export function initSocial(c) { ctx = c; initGrid(c); }
@@ -376,6 +378,7 @@ export function outingSheet(o, preset = {}) {
     quick, h('div', { class: 'grid2' }, field('Date', date), field('Time (optional)', time)), h('div', { class: 'grid2' }, field('What', what), field('Where', where)),
     h('details', { class: 'ob-sec', open: bring.length ? '' : null }, h('summary', {}, 'Who brings what', bring.length ? h('span', { class: 'tiny dim' }, ` · ${bring.filter(b => b.done).length}/${bring.length} sorted`) : null), bringBox),
     h('details', { class: 'ob-sec', open: c0 ? '' : null }, h('summary', {}, 'The bill', c0 ? h('span', { class: 'tiny dim' }, ` · ${c0.total} SAR`) : null), h('div', { class: 'grid2' }, field('Total (SAR)', total), field('Paid by', paidBy)), field('Split between', splitBox, shareTxt)),
+    o && !(o.planned && !F.outingDue(o)) ? (() => { const box2 = h('div', { class: 'ob-pics' }), draw = () => box2.replaceChildren(...[strip(picsOfOuting(S(), o.id), draw), addButton({ who: o.who, outing: o.id, date: o.date }, draw, 'btn sm ghost')].filter(Boolean)); draw(); return field('Photos', box2); })() : null,
     field('How was it', rating), field('Notes', notes),
     h('div', { class: 'row wrap sh-foot' }, o?.planned && F.outingDue(o) ? h('button', { class: 'btn primary grow', onClick: (e) => { ctx.cheer(e.currentTarget); save(true); } }, 'Yes, it happened') : h('button', { class: 'btn primary grow', onClick: () => save() }, 'Save'),
       o ? h('button', { class: 'btn', onClick: () => CARD.shareOuting(S().outings[o.id] || o, S()) }, 'Share card') : null,
@@ -469,6 +472,7 @@ export function renderFree() {
 export const freePart = (p) => { if (['family', 'work', 'grid', 'fav'].includes(p) || /^g:/.test(p)) freeSeg = keep('freeSeg', p); };
 
 /** Outings: coming up, money, your year, and the history (the last-seen log, with calls and messages). */
+let picN = 20;
 export function renderOutings() {
   const s = S(), list = F.outingList(s), now = new Date(), y = String(now.getFullYear()), today = keyOf(now);
   const up = list.filter(o => o.planned && !F.outingDue(o, now)).reverse(), past = list.filter(o => !(o.planned && !F.outingDue(o, now)));
@@ -483,6 +487,7 @@ export function renderOutings() {
   return [h('h1', {}, 'Outings'), h('div', { class: 'row wrap ou-acts' }, h('button', { class: 'btn primary grow', onClick: () => inviteSheet([]) }, 'Plan a meet-up'), h('button', { class: 'btn grow', onClick: () => outingSheet(null) }, 'Log one')),
     h('div', { class: 'deck' },
       up.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Coming up'), h('div', { class: 'list' }, up.map(row))) : null,
+      (() => { const l = Object.values(s.pics || {}).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at); return l.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Photos'), strip(l.slice(0, picN)), l.length > picN ? h('button', { class: 'btn sm ghost', onClick: () => { picN += 40; ctx.render(); } }, 'More photos') : null) : null; })(),
       safe('Places', LU.placesCard),
       bal.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Money'), bal.map(([id, v]) => { const f = s.friends[id]; return h('div', { class: 'row nudge' }, av(f, { size: 34 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, F.shortName(f)), h('div', { class: `tiny ${v > 0 ? 'ok' : 'late'}` }, v > 0 ? `owes you ${Math.round(v * 100) / 100} SAR` : `you owe ${Math.round(-v * 100) / 100} SAR`)), h('button', { class: 'btn sm', onClick: () => PU.settleSheet(f) }, 'Settle up')); })) : null,
       yr.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, `${y} so far`), h('div', { class: 'yr' }, perMonth.map((n, m) => h('div', { class: `yr-m ${m === now.getMonth() ? 'now' : ''}`, title: `${MONTHS[m]}: ${n}` }, h('i', { style: { height: `${Math.round(n / maxM * 100)}%` } }), h('small', {}, MONTHS[m][0])))),

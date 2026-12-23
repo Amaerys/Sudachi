@@ -52,4 +52,9 @@ await closeAll();
 // shifts taken for each other
 (await import('../docs/js/swaps.js')).set({ app: 'mandarin', kind: 'swaps', contract: 1, items: [{ date: '2026-12-23', kind: 'got', who: 'id:2' }] });
 await press($('nav.tabs button[data-view="people"]'), 60); await press($$('.fr-row').find(r => /Annie/.test(text(r))), 80); ok('on their page', /Annie took your shift yesterday/.test(text('.sheet')), text('.sheet').slice(0, 200)); await closeAll();
+// your story, and photos (jsdom has no canvas and no IndexedDB: the records are put in, the pictures stay a quiet frame)
+{ const ST2 = await import('../docs/js/story-ui.js'); app.store.update(s => ({ ...s, pics: { pw1aaaaaaa: { id: 'pw1aaaaaaa', who: ['ann'], outing: '', date: '2026-12-20', note: 'By the sea', w: 40, h: 30, at: Date.now() } } })); await wait(60);
+  await press($$('.fr-row').find(r => /Annie/.test(text(r))), 80); ok('the page has the photo', $$('.sheet .ph').length === 1); await press($('.pf-story'), 120); ok('the story opens', /You and Annie/.test(text('.st h2')) && $$('.st-e').length > 0, text('.sheet').slice(0, 200)); ok('no counts, no calls', !/\d+ (calls|meet-ups)/.test(text('.st')));
+  await press($('.st .ph'), 80); ok('a photo opens large', $('.pv') && $('.pv input').value === 'By the sea', text('.pv')); await press(byText('.pv .btn', 'Remove'), 80); ok('removed', !Object.keys((await saved()).pics).length); await press(byText('#toasts button', 'Undo'), 80); ok('and back', !!(await saved()).pics.pw1aaaaaaa); void ST2; await closeAll();
+  await press($('nav.tabs button[data-view="outings"]'), 80); ok('all photos on Outings', $('#view-outings .ph'), text('#view-outings').slice(0, 100)); }
 void errors; done(`walk2 ${width}px`);

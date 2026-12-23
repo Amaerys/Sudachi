@@ -1,6 +1,7 @@
 // What a hold (or a right click) opens: a person in six big buttons, a day in a few. A hold is the short way, never the only way: a
 // person's page and the day sheet have the same buttons on an ordinary press. Nothing here sends anything by itself: WhatsApp opens
 // with the words in it and you press send.
+import { storySheet } from './story-ui.js';
 import { h, toast, keyOf, startOfDay } from './util.js';
 import { ico } from './icons.js';
 import { onHold } from './hold.js';
@@ -40,7 +41,7 @@ export function personMenu(f, { at = null, onToday = false, more = [] } = {}) {
     { icon: 'calendar', label: at?.window ? `Plan ${isToday ? 'today' : SU.dayLabel(day).split(' ')[0]}` : 'Plan something', run: () => SU.inviteSheet([f.id], at?.window ? { date: day, key: k, window: at.window, who: [f.id] } : null) },
     { icon: 'note', label: 'Log an outing', run: () => SU.outingSheet(null, { who: [f.id] }) },
     { icon: 'people', label: 'Their page', run: () => PU.profileSheet(f) },
-  ], [...more, ...(onToday ? [
+  ], [...more, { icon: 'camera', label: 'Your story', meta: 'photos and what you did together', run: () => storySheet(f) }, ...(onToday ? [
     { icon: 'star', label: pin ? 'Stop always showing here' : 'Always show here', meta: pin ? '' : 'also when they are busy', run: () => { ctx.update(x => F.updateFriend(x, f.id, { onToday: pin ? 'auto' : 'always' })); toast(pin ? `${n} back to auto` : `${n} always shows on Today`); } },
     { icon: 'hide', label: 'Hide for today', run: () => { set({ hidden: { date: keyOf(now), ids: [...new Set([...(cfg.hidden.date === keyOf(now) ? cfg.hidden.ids : []), f.id])] } }); toast(`${n} hidden for today`, '', { action: { label: 'Undo', run: () => set({ hidden: { date: keyOf(now), ids: (CZ.custom(S()).today.hidden.ids || []).filter(i => i !== f.id) } }) } }); } },
     { icon: 'gear', label: 'Choose who shows here', run: () => SU.facesSheet() }] : [])]);

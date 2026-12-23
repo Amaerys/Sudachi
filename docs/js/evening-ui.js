@@ -12,7 +12,7 @@ import { onSwipe } from './hold.js';
 let ctx = null;
 export function initEvening(c) { ctx = c; }
 const S = () => ctx.S(), MOODS = [['', 'Anything'], ['out', 'Go out'], ['home', 'At home']], t = (m) => F.hhmm(m % 1440), list = (n) => n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0];
-const words = { work: (e) => e.until ? `You work until ${t(e.until)}.` : 'You work that evening.', busy: () => 'This evening is already full.', late: () => 'It is late, and that is fine.', unknown: () => 'Your rota for that day is not here yet.' };
+const words = { short: (e) => `You finish at ${t(e.until)} and start again at ${t(e.next)}. Rest comes first.`, work: (e) => e.until ? `You work until ${t(e.until)}.` : 'You work that evening.', busy: () => 'This evening is already full.', late: () => 'It is late, and that is fine.', unknown: () => 'Your rota for that day is not here yet.' };
 
 export function eveningSheet(d0 = new Date()) {
   let day = startOfDay(d0), mood = recall('evening.mood', ''), skip = []; if (!MOODS.some(m => m[0] === mood)) mood = '';
@@ -20,7 +20,7 @@ export function eveningSheet(d0 = new Date()) {
   const paint = () => {
     const s = S(), e = E.evening(s, day, { busyOf: ctx.busyOf, mood, skip }), isToday = +day === +today, name = (id) => F.shortName(s.friends[id]);
     const title = h('h2', {}, isToday ? 'This evening' : SU.dayLabel(day), h('small', {}, isToday ? SU.dayLabel(day) : 'the evening'));
-    const facts = [e.window ? `Free from ${t(e.window[0])} to ${t(e.window[1])}` : words[e.status](e), e.next != null && e.homeBy != null ? `you work at ${t(e.next)} the next day` : ''].filter(Boolean).join(', ');
+    const facts = e.window ? `Free from ${t(e.window[0])} to ${t(e.window[1])}${e.next != null && e.homeBy != null ? `, you work at ${t(e.next)} the next day` : ''}` : words[e.status](e);
     const row = (x) => h('div', { class: 'ev-row' }, h('div', { class: 'ev-who' }, x.who.slice(0, 3).map(id => h('button', { class: 'nd-face', 'aria-label': `${s.friends[id].name}: open`, onClick: () => PU.profileSheet(s.friends[id]) }, PU.ring(s.friends[id], { size: 40 })))),
       h('div', { class: 'grow' }, h('b', { dir: 'auto' }, x.what), h('div', { class: 'small' }, `With ${list(x.who.map(name))}, ${t(x.window[0])} to ${t(x.window[1])}`), h('small', { class: 'dim' }, x.why), x.food ? h('small', { class: 'tg-food' }, `Food: ${x.food}`) : null),
       h('button', { class: 'btn sm', 'aria-label': `Ask ${list(x.who.map(name))}: ${x.what}`, onClick: () => SU.inviteSheet(x.who, { date: day, key: keyOf(day), window: x.window, who: x.who }, x.what) }, 'Ask'));

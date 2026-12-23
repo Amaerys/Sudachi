@@ -9,7 +9,7 @@ const all = Array.from({ length: 14 }, (_, i) => ({ i, d: day(i), h: E.hours(s, 
 for (const { i, d, h } of all) {
   const me = F.meState(s, d), tm = F.meState(s, day(i + 1));
   if (h.window) { ok(`day ${i}: starts after 17:00 and after work`, h.window[0] >= 1020 && (me.status !== 'work' || h.window[0] >= me.end), [h, me.status, me.end]); if (tm.status === 'work') ok(`day ${i}: nine hours before the next shift`, h.window[1] <= 1440 + tm.start - 540, [h, tm.start]); }
-  else ok(`day ${i}: says why there is none`, ['work', 'busy', 'late', 'unknown'].includes(h.status), h);
+  else ok(`day ${i}: says why there is none`, ['short', 'work', 'busy', 'late', 'unknown'].includes(h.status), h);
   const e = E.evening(s, d, { now, data }); ok(`day ${i}: at most three, one person never twice`, e.ideas.length <= 3 && new Set(e.ideas.filter(x => x.who.length === 1).map(x => x.who[0])).size === e.ideas.filter(x => x.who.length === 1).length, e.ideas);
   for (const x of e.ideas) { ok(`day ${i}: everyone asked is free then`, x.who.every(id => F.dayState(s, s.friends[id], d).windows.some(w => w[0] <= x.window[0] && w[1] >= x.window[1])), [x.who, x.window]); ok(`day ${i}: inside your own hours`, x.window[0] >= h.window[0] && x.window[1] <= h.window[1] && x.window[1] > x.window[0], [x.window, h.window]); ok('no opening hours claimed', !/open/i.test(x.why)); ok('never emoji words', typeof x.icon === 'string'); }
 }

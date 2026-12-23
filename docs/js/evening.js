@@ -10,11 +10,12 @@ const cut = (wins, a, b) => wins.map(([x, y]) => [Math.max(x, a), Math.min(y, b)
 /** At home, or going out? */
 export const isHome = (x) => x.icon === '🍳' || /^(Watch|Play|Listen to|Talk about|Cook|Start|Carry on with) /.test(x.what);
 
-/** Your evening on `date`: { status: 'free' | 'work' | 'busy' | 'late' | 'unknown', window, homeBy (when the next shift says so), next (its start), after (a shift that day) } */
+/** Your evening on `date`: { status: 'free' | 'short' (between two shifts) | 'work' | 'busy' | 'late' | 'unknown', window, homeBy (when the next shift says so), next (its start), after (a shift that day) } */
 export function hours(s, date, { now = new Date(), busy = [] } = {}) {
   const me = F.meState(s, date, busy), tm = F.meState(s, addDays(date, 1), []), late = F.timing().late, next = tm.status === 'work' && tm.start != null ? tm.start : null, bed = next != null ? H * 24 + next - REST : Infinity, end = Math.min(late, bed);
   const all = cut(me.windows, DUSK, end), window = all && cut(F.clipToNow(me.windows, date, now, undefined, 30), DUSK, end), base = { homeBy: bed < late ? bed : null, next, after: me.status === 'work' && me.start != null && me.start < DUSK };
   if (window) return { ...base, status: 'free', window: [round(window[0]), window[1]] }; if (me.status === 'unknown') return { ...base, status: 'unknown', window: null };
+  if (!all && me.status === 'work' && me.end != null && me.end <= 22 * H && next != null) return { ...base, status: 'short', window: null, until: me.end };   // between two shifts: rest first
   return { ...base, status: all ? 'late' : me.status === 'work' && (me.end > 20 * H || me.start >= DUSK) ? 'work' : 'busy', window: null, until: me.status === 'work' ? me.end : null };
 }
 /** The next evening with time in it, after `date`. */

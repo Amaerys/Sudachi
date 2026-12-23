@@ -4,7 +4,10 @@ import * as KU from './facts-ui.js';
 import { about } from './hint.js';
 import { ideaRows, ideasHint } from './together-ui.js';
 import { recsPart } from './intake-ui.js';
+import { pic } from './art.js';
 import * as SW from './swaps.js';
+import { picsWith } from './photos.js';
+import { storySheet, strip } from './story-ui.js';
 import { hint } from './hint.js';
 import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, relDay, DAY_SHORT, MONTHS } from './util.js';
@@ -70,6 +73,7 @@ export function profileSheet(f) {
       h('button', { class: 'btn', onClick: () => { SU.inTouch(f.id, 'call'); close(); } }, 'Talked today'),
       h('button', { class: 'btn', onClick: () => { close(); SU.outingSheet(null, { who: [f.id] }); } }, 'Log outing'),
       h('button', { class: 'btn ghost', onClick: () => { close(); SU.friendSheet(f); } }, 'Edit')),
+    h('button', { class: 'pf-story', onClick: () => { close(); storySheet(f); } }, pic('camera', { size: 30 }), h('span', { class: 'grow' }, h('b', {}, 'Your story'), h('small', {}, 'photos and what you did together')), h('span', { 'aria-hidden': 'true' }, '›')), strip(picsWith(s, f.id).slice(0, 8)),
     today ? h('div', { class: 'small pf-today' }, shiftPic(today, 28, unitKey), h('span', {}, `Today: ${todayWords}${now0.text && !/^(off today|on leave|on shift from)/.test(now0.text) ? `, ${now0.text}` : ''}`)) : null,
     f.rotaKey && R.has() ? weekOf(f.rotaKey, (d) => { close(); SU.daySheet(d, [f]); }) : null,
     h('section', { class: 'pf-sec' }, h('h3', {}, 'Free together'), free.length ? free.map(m => h('button', { class: 'pf-slot', onClick: () => { close(); SU.inviteSheet([f.id], m); } }, h('b', {}, SU.dayLabel(m.date)), h('span', {}, SU.win(m.window)), m.dayLong ? h('span', { class: 'chip sel' }, 'all day') : null))
