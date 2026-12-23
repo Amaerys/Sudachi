@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="release" content="876a033d94">
 <title>Sudachi</title>
 <meta name="description" content="Sudachi: your people and when you can see them. Contact cards, who is free around your shifts, meet-ups, polls, birthdays.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,6 +53,12 @@
   <button data-view="plans"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h6M9 19h3"/></svg>Plans</button>
   <button data-view="more" class="rail-only" title="Settings (,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button>
 </nav>
+<script>/* a file missing, or from another release (just after an update): try again by itself instead of an empty screen. Nothing you saved is touched. */
+(function(){var K='clementine.boot',up=0,on=0,n=0;try{n=+sessionStorage.getItem(K)||0}catch(e){}
+window.sudachiUp=function(){up=1;try{sessionStorage.removeItem(K)}catch(e){}var m=document.getElementById('bootMsg');if(m)m.remove()};
+function say(t,b){var m=document.getElementById('bootMsg')||document.createElement('div');m.id='bootMsg';m.setAttribute('role','status');m.textContent=t;if(b){var x=document.createElement('button');x.className='btn primary';x.textContent='Try again';x.onclick=function(){try{sessionStorage.removeItem(K)}catch(e){}location.reload()};m.append(document.createElement('br'),x)}(document.getElementById('main')||document.body).prepend(m)}
+function fresh(){return !navigator.onLine||!window.caches?Promise.resolve():Promise.all([caches.keys().then(function(l){return Promise.all(l.filter(function(k){return/^clementine-(?!fonts)/.test(k)}).map(function(k){return caches.delete(k)}))}),navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(l){return Promise.all(l.map(function(r){return r.unregister()}))}):0]).catch(function(){})}
+addEventListener('error',function(e){if(up||on||!((e.target&&e.target.tagName==='SCRIPT')||e.message))return;on=1;setTimeout(function(){if(up)return;if(n>=6)return say('Sudachi could not start. Everything you saved is still on this device.',1);say(navigator.onLine?'Updating Sudachi…':'Waiting for the internet…');try{sessionStorage.setItem(K,n+1)}catch(x){return}setTimeout(function(){if(up)return;(n>0?fresh():Promise.resolve()).then(function(){location.reload()})},1200+n*2500)},300)},true)})()</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

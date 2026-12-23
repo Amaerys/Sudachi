@@ -1,0 +1,26 @@
+// The service worker (docs/sw.js) with made-up caches and a made-up network: a release is taken over whole or not at all.
+import { readFileSync, existsSync } from 'node:fs'; import vm from 'node:vm'; import { webcrypto } from 'node:crypto';
+let bad = 0, n = 0; const ok = (name, c, x = '') => { n++; if (!c) { bad++; console.log(`✗ ${name}${x !== '' ? `: ${JSON.stringify(x).slice(0, 300)}` : ''}`); } };
+const src = readFileSync('docs/sw.js', 'utf8'), base = 'https://sudachi.test/', FILES = vm.runInNewContext(`(${/^const FILES = (\{.*\});/m.exec(src)[1]})`), CACHE = /^const CACHE = '([^']+)'/m.exec(src)[1];
+const disk = (key) => readFileSync(key === './' ? 'docs/index.html' : 'docs/' + key.slice(2)); ok('every file is there', Object.keys(FILES).every(k => k === './' || existsSync('docs/' + k.slice(2)))); ok('no module is left out', (await import('node:fs')).readdirSync('docs/js').every(f => './js/' + f in FILES));
+const K = (u) => new URL(typeof u === 'string' ? u : u.url, base).href; class Cache { m = new Map(); async match(u) { const r = this.m.get(K(u)); return r?.clone(); } async put(u, r) { this.m.set(K(u), r); } async keys() { return [...this.m.keys()].map(url => ({ url })); } }
+function world({ net, stores = new Map() }) {
+  const on = {}, asked = []; let skipped = 0;
+  const caches = { open: async (k) => { if (!stores.has(k)) stores.set(k, new Cache()); return stores.get(k); }, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) };
+  const self = { location: new URL(base + 'sw.js'), addEventListener: (t, f) => { on[t] = f; }, skipWaiting: async () => { skipped++; }, clients: { claim: async () => {} } };
+  const fetch = async (u) => { const url = K(u); asked.push(url); if (!url.startsWith(base)) throw new Error('no fonts here'); const key = './' + url.slice(base.length); return net(key); };
+  vm.runInNewContext(src, { self, caches, fetch, crypto: webcrypto, URL, Request: class { constructor(u) { this.url = K(u); } }, Response, location: self.location, setTimeout: (f) => setImmediate(f), Uint8Array, console });
+  const run = (t, e = {}) => { let p = Promise.resolve(); on[t]({ ...e, waitUntil: (x) => { p = x; }, respondWith: (x) => { p = x; } }); return p; };
+  return { run, asked, stores, on, get skipped() { return skipped; }, page: (path, mode = 'no-cors') => { let p = null; on.fetch({ request: { method: 'GET', url: base + path, mode }, respondWith: (x) => { p = x; } }); return p; } };
+}
+const good = (key) => new Response(disk(key));
+{ const w = world({ net: good }); await w.run('install'); const c = w.stores.get(CACHE); ok('installs all of it', c.m.size === Object.keys(FILES).length, c.m.size); await w.run('activate'); w.asked.length = 0;
+  const r = await w.page('js/app.js'); ok('files come from the device, nothing is asked', (await r.text()) === disk('./js/app.js').toString() && !w.asked.length, w.asked); ok('the page too, whatever its address', /<title>Sudachi/.test(await (await w.page('?title=Test&text=0555987654', 'navigate')).text()) && /<title>/.test(await (await w.page('index.html', 'navigate')).text()) && !w.asked.length); ok('the lab and the worker itself go to the network', w.page('lab.html', 'navigate') === null && w.page('sw.js') === null); ok('it waits until the page says go', w.skipped === 0); w.on.message({ data: 'go' }); ok('…then takes over', w.skipped === 1); }
+// the minute after a deploy: some files are still the old ones
+{ let t = 0; const w = world({ net: (key) => key === './js/social.js' && t++ < 3 ? new Response('old words') : good(key) }); await w.run('install'); ok('it asks again until the right file comes', t === 4 && (await w.stores.get(CACHE).match('./js/social.js')) && (await (await w.stores.get(CACHE).match('./js/social.js')).text()) !== 'old words', t); }
+{ const old = new Cache(); await old.put('./js/app.js', new Response('release before')); await old.put('./js/util.js', good('./js/util.js')); const stores = new Map([['clementine-before', old], ['clementine-fonts-v1', new Cache()]]), w = world({ stores, net: (key) => key === './js/app.js' ? new Response('never right') : good(key) });
+  let failed = false; await w.run('install').catch(() => { failed = true; }); ok('one file never comes: the release is not taken', failed && stores.has('clementine-before') && !stores.has(CACHE), [...stores.keys()]); ok('a file that did not change is not fetched again', !w.asked.some(u => u.endsWith('/js/util.js'))); }
+{ const w = world({ net: (key) => key === './' ? new Response('<title>Sudachi</title> before') : good(key) }); ok('an old page with new files is refused', await w.run('install').then(() => false, () => true)); }
+{ const w = world({ net: () => { throw new Error('offline'); } }); ok('offline: nothing breaks', await w.run('install').then(() => false, () => true)); }
+{ const stores = new Map([['clementine-before', new Cache()], ['clementine-fonts-v1', new Cache()], ['someone-elses', new Cache()]]), w = world({ stores, net: good }); await w.run('install'); await w.run('activate'); ok('old releases go, fonts and other caches stay', [...stores.keys()].sort().join() === ['clementine-fonts-v1', CACHE, 'someone-elses'].sort().join(), [...stores.keys()]); }
+console.log(bad ? `FAILED ${bad} of ${n}` : `✓ service worker: ${n} checks`); process.exit(bad ? 1 : 0);

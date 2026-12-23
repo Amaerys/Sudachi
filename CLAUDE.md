@@ -25,7 +25,7 @@ OLD_DIR=/folder/with/1.7.0 JSDOM_DIR=... node test/upgrade.mjs   # an update los
 sh scripts-bump.sh                      # before every deploy: module list and cache name in docs/sw.js
 ```
 - Release: raise `VERSION` in `docs/js/app.js`, add a short entry to README, tests pass, bump, push to `main`. Cloudflare Workers Builds deploys each push (no build command, deploy `npx wrangler deploy`; the domain is set in the Cloudflare dashboard, not in `wrangler.jsonc`).
-- Check it: `curl -s https://sudachi.citrusgrove.dev/sw.js | grep "const CACHE"` must show the name in the repo; Settings shows the version.
+- Check it: `curl -s https://sudachi.citrusgrove.dev/sw.js | grep "const CACHE"` must show the name in the repo; Settings shows the version. A device that had the app open gets it a few seconds after opening, by itself.
 - Go back: Cloudflare › Workers › `sudachi` › Deployments › Rollback, or `git revert` and push. Data is not touched by either.
 - See any pushed commit before it is released, at any size and with made-up people: `/lab?ref=<commit>&w=390&seed=busy&ui=paper,clean,arcade&view=today,free&z=.7&do=hold:.td-face` (`docs/lab.html`, `test/lab/`). It runs in a frame with storage of its own and cannot touch real data.
 - Browser tests pin the clock (`page.clock.install`) and run in Asia/Riyadh. Keep `tools/check-imports.mjs` green: every named import and `X.name` use must exist.
@@ -62,7 +62,7 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 - After a sheet closes, clicks are swallowed for 280 ms (double taps): a test must wait that long.
 - Place colours are named classes (`.pl-upv`); never write `[class*="pl-"]`, because `.pl-top` and `.pl-medal` are something else.
 - The service worker caches `./`, never `index.html` (Cloudflare answers it with a 308, and a cached redirect cannot open the app), and asks for the page without its query, so shared contacts stay on the phone. `test/daily.mjs` serves the site that way.
-- `sw.js` asks the network first, so a release shows at once. On weak signal it waits 1.5 s once, then takes everything else of that start from the cache (`weakUntil`).
+- `sw.js` serves this release's files from the device only. A new release is fetched in the background, each file checked against `FILES` (sums written by `scripts-bump.sh`: run it after the last edit, or the release never installs), and `updates.js` lets it take over when nothing is touched, when the app goes to the background, or on Refresh. Reason: in the minute after a deploy Cloudflare mixes old and new files, and a mixed start was an empty screen (1.10.0). The guard script in `index.html` tries again by itself when a start fails. `test/sw.mjs`.
 - `FONT_CSS` in `sw.js` must be the same address as in `index.html`, or the headings have no font offline.
 - `render()` replaces the whole screen. Doing that between press and release loses a mouse click (that is why `renewOnTap` in `google.js` speaks up once, and late).
 - A sheet that shows a change is closed and opened again; keep `scrollTop` and add the class `still`, as `refresh` in `person-ui.js` does, or it jumps to the top.

@@ -1490,3 +1490,5 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 .ik-ed { flex-basis: 100%; display: grid; gap: 8px; padding: 10px 12px 12px; margin-bottom: 6px; border-radius: 14px; background: var(--card2); } .ik-f { display: grid; gap: 4px; flex: 1; min-width: 130px; } .ik-f > span { font-size: 12.5px; color: var(--muted); } .ik-ed .btn { justify-self: start; }
 .ik-who { display: grid; gap: 8px; padding: 4px 0 8px; } .ik-who .chip { min-height: 40px; } .ik-who select, .ik-ed select { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: var(--card2); color: var(--text); border: 1px solid var(--line2); font: inherit; font-size: 14.5px; } .ik-who small { opacity: .7; } .ik-foot { align-items: center; flex-wrap: wrap; }
 .pf-until { width: auto; min-height: 38px; } .pf-past summary { cursor: pointer; padding: 8px 0; } .pf-past .pf-row { opacity: .7; }
+
+#bootMsg { padding: 28px 20px; text-align: center; color: var(--muted); font-size: 16px; line-height: 1.6; } #bootMsg .btn { margin-top: 12px; }
