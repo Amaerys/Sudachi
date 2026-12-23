@@ -3,7 +3,7 @@
   "name": "Sudachi",
   "short_name": "Sudachi",
   "description": "Your people and when you can see them: contact cards, who is free around your shifts, meet-ups, polls and birthdays. The social app of the citrus family.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "display_override": [
@@ -23,7 +23,7 @@
     {
       "name": "Who is free",
       "short_name": "Who is free",
-      "url": "./index.html#free",
+      "url": "./#free",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -35,7 +35,7 @@
     {
       "name": "Find a day",
       "short_name": "Find a day",
-      "url": "./index.html?do=find",
+      "url": "./?do=find",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -47,7 +47,7 @@
     {
       "name": "Plan a meet-up",
       "short_name": "Plan a meet-up",
-      "url": "./index.html?do=invite",
+      "url": "./?do=invite",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -59,7 +59,7 @@
     {
       "name": "Log an outing",
       "short_name": "Log an outing",
-      "url": "./index.html?do=log",
+      "url": "./?do=log",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -96,7 +96,7 @@
     }
   ],
   "share_target": {
-    "action": "./index.html",
+    "action": "./",
     "method": "GET",
     "params": {
       "title": "title",

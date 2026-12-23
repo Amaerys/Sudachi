@@ -3,13 +3,16 @@ const CACHE = 'clementine-4cd6b23af4';
 const FONTS = 'clementine-fonts-v1';   // kept across releases: font files are immutable, no need to fetch them again
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap';
 // Without these the app cannot start offline: install fails (and the old worker stays) if one is missing.
-const CORE = ['./', './index.html', './css/app.css', './js/app.js', './js/util.js', './manifest.webmanifest'];
+// The page is cached as ./ only, never as index.html: Cloudflare answers /index.html with a redirect (308) to /, and a cached redirect
+// cannot open the app offline ("Response served by service worker has redirections").
+const CORE = ['./', './css/app.css', './js/app.js', './js/util.js', './manifest.webmanifest'];
 // Everything else in docs/js (scripts-bump.sh writes it from the folder). Fetched one by one so a
 // file that was renamed or merged away does not block the install; it just is not cached.
 const JS = ['avatar','backup-check','board','card','claudeloop','cloudparts','custom','devstore','extras','gamepad','google','hub','life-ui','life','loop-ui','migrate','people-ui','person-ui','plans-ui','roster','social-ui','social','store-alerts','store'];
 const ASSETS = [...JS.map(f => `./js/${f}.js`), './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 const NET_TIMEOUT = 2500;   // on weak signal ("lie-fi") serve the cached shell after 2.5 s instead of hanging on the fetch
 
+const isApp = (u) => /^(index\.html)?$/.test(u.pathname.slice(new URL('./', self.location.href).pathname.length));
 const isFont = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
 // Fonts: fetch the stylesheet (Google returns the right formats for this browser), cache it, and precache the latin
@@ -47,9 +50,12 @@ async function fontResponse(req) {
 // Network first so a new release shows up at once; the cache is the offline (or slow-network) fallback.
 // Only successful same-origin GETs are cached; only page navigations fall back to the app shell.
 async function shellResponse(e) {
-  const req = e.request, cached = () => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  // Opening the app, whatever the address says (/index.html from an older install, ?do=…, or a contact shared to Sudachi): always the
+  // one page ./, asked for without the query. So what you share to Sudachi (a name, a number) never reaches a server or the cache.
+  const page = e.request.mode === 'navigate' && isApp(new URL(e.request.url)), req = page ? new Request('./') : e.request;
+  const cached = () => caches.match(req, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : undefined));
   let saved; const net = fetch(req).then(r => {
-    if (r.ok && r.type === 'basic') { const copy = r.clone(); saved = caches.open(CACHE).then(c => c.put(req, copy)); }
+    if (r.ok && r.type === 'basic' && !r.redirected) { const copy = r.clone(); saved = caches.open(CACHE).then(c => c.put(req, copy)); }
     return r;
   });
   // keep the worker alive until a late network answer has refreshed the cache, even after the cached copy was served
