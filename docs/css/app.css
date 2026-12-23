@@ -1377,3 +1377,6 @@ button.gl-more { position: relative; padding: 6px 0; } button.gl-more::after { c
 @media (min-width: 1600px) { .td-calm:not(:has(> .gl)), .td-calm:not(:has(> .nd)) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 @media (min-width: 900px) { .td-calm:not(:has(> .gl)):not(:has(> .nd)) > .nx { grid-column: 1 / -1; } }
 :root[data-ui="paper"] .nd-n { color: #fff; }
+
+/* 1.6.0: good to know */
+.pf-fact { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; font: inherit; color: inherit; cursor: pointer; }

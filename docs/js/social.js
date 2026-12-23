@@ -108,6 +108,8 @@ export function deleteFriend(s, id, { drop = false } = {}) {
   touchRecs('ties', (t) => t.a === id || t.b === id ? { ...t, a: t.a === id ? `p:${R.bare(f.name)}` : t.a, b: t.b === id ? `p:${R.bare(f.name)}` : t.b } : t);
   touchRecs('life', (l) => l.who === id ? { ...l, gone: name } : l);
   for (const [k, a] of Object.entries(out.asks || {})) if (a.who === id) { const asks = { ...out.asks }; delete asks[k]; out = { ...out, asks, deleted: { ...out.deleted, [`ask:${k}`]: now } }; }
+  // what you knew about a colleague stays on their card; with anyone else it goes (and the journal does not bring it back)
+  for (const [k, x] of Object.entries(out.facts || {})) if (x.who === id) { const facts = { ...out.facts }; if (f.rotaKey && !drop) facts[k] = { ...x, who: f.rotaKey, at: now }; else delete facts[k]; out = { ...out, facts, ...(facts[k] ? {} : { deleted: { ...out.deleted, [`fact:${k}`]: now } }) }; }
   if (!drop && f.rotaKey && (f.phone || f.whatsapp || f.snap || f.insta || f.birthday)) out = setContact(out, f.rotaKey, { phone: f.phone, whatsapp: f.whatsapp, snap: f.snap, insta: f.insta, birthday: f.birthday, note: '' });
   return out;
 }
@@ -231,7 +233,7 @@ export function meetups(s, { ids = null, from = null, days = 21, minMin = 120, b
 export function logOuting(s, o, now = new Date()) {
   const id = o.id || 'o' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4), when = /^\d{4}-\d\d-\d\d$/.test(o.date) ? o.date : keyOf(now);
   const start = Number.isFinite(+o.start) && o.start !== '' && o.start != null ? Math.max(0, Math.min(1439, Math.round(+o.start))) : null;
-  const out = { id, date: when, who: [...new Set((o.who || []).filter(Boolean))], what: String(o.what || '').slice(0, 80), where: String(o.where || '').slice(0, 80), rating: Math.max(0, Math.min(5, +o.rating || 0)), notes: String(o.notes || '').slice(0, 400), planned: !!o.planned || when > keyOf(now), ...(start != null ? { start } : {}), ...(o.eventId ? { eventId: String(o.eventId).slice(0, 200) } : {}), at: Date.now() };
+  const out = { id, date: when, who: [...new Set((o.who || []).filter(Boolean))], what: String(o.what || '').slice(0, 80), where: String(o.where || '').slice(0, 80), rating: Math.max(0, Math.min(5, +o.rating || 0)), notes: String(o.notes || ''), planned: !!o.planned || when > keyOf(now), ...(start != null ? { start } : {}), ...(o.eventId ? { eventId: String(o.eventId).slice(0, 200) } : {}), at: Date.now() };
   const bring = cleanBring(o.bring), cost = cleanCost(o.cost);
   if (bring.length) out.bring = bring; if (cost) out.cost = cost;
   if (o.gone && typeof o.gone === 'object') out.gone = Object.fromEntries(Object.entries(o.gone).slice(0, 20).map(([k, v]) => [k, String(v).slice(0, 40)]));

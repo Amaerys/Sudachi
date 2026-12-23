@@ -1,6 +1,8 @@
 // Sudachi — Social & People. Every contact card (friends, family, colleagues, nurses), who is free when, find a day,
 // meet-ups and the last-seen log, time polls, the wishlist, team treats and birthdays. Split out of Citrus Maxima (16/11/2026):
 // Sudachi owns people; who works when is read from Mandarin (hub/mandarin/shifts.json). Vanilla ES modules, no build step.
+import * as KU from './facts-ui.js';
+import * as K from './facts.js';
 import * as store from './store.js';
 import { mergeStates } from './store.js';
 import { join as joinParts } from './cloudparts.js';
@@ -24,7 +26,7 @@ import * as AV from './avatar.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -86,7 +88,7 @@ async function boot() {
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), freePart: SU.freePart };
-  SU.initSocial(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  SU.initSocial(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -141,7 +143,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { open: ['outings', 'open'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 function handleIncoming() {
   try {
     const q = new URLSearchParams(location.search);
@@ -160,6 +162,7 @@ function handleIncoming() {
     if (target[1] === 'hi') later(() => SU.helloNow());
     else if (target[1] === 'find') later(() => SU.findSheet());
     else if (target[1] === 'invite') later(() => SU.inviteSheet([]));
+    else if (target[1] === 'open') later(() => { const o = S().outings?.[q.get('id') || '']; if (o) SU.outingSheet(o); else toast('That outing is not here any more'); });
     else if (target[1] === 'log') later(() => SU.outingSheet(null));
     else if (target[1] === 'poll') later(() => XU.newPoll());
     else if (target[1] === 'add') later(() => SU.friendSheet(null));
@@ -442,6 +445,9 @@ async function syncHub({ full = false } = {}) {
   // Zest's buys tick your bring list (Zest publishes extra.shopping.bought; Sudachi changes only its own plans)
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
   if (zest?.data?.extra?.shopping?.bought) { const before = S(), r = L.boughtFrom(before, zest.data.extra.shopping.bought); if (r.ticked.length) { store.replaceState(r.state, { bump: true, exact: before }); toast(`Bought in Zest: ${r.ticked.slice(0, 3).join(', ')} ticked off`, 'ok', { action: { label: 'Undo', run: () => { store.replaceState(before, { bump: true, exact: S() }); render(); } } }); } }
+  // small facts about people kept in the journal (Citrus › Mind): only the person and the fact are ever in that file
+  const pf = K.clean((await G.readOtherFile(root, 'citrus', 'people-facts.json').catch(() => null))?.data);
+  if (pf) { const before = S(), r = K.importFacts(before, pf); if (r.changed) { store.replaceState(r.state, { bump: true, exact: before }); if (r.people.length) toast(`Added from your journal: ${r.people.slice(0, 3).join(', ')}`, 'ok'); } }
   if (!S().migrated) {
     const citrus = await G.readOtherFile(root, 'citrus', 'state.json').catch(() => null);
     if (citrus?.data && !S().migrated) offerMigration(citrus.data, 'Citrus on Drive');
@@ -482,6 +488,8 @@ async function publish() {
   const root = S().settings.driveFolder, now = new Date();
   await G.writeOwnFile(root, 'status.json', HUB.buildStatus(S(), now, { busyOf }), { omit: ['updatedAt'] });
   await G.writeOwnFile(root, 'contacts.json', HUB.buildContacts(S(), now), { omit: ['updatedAt'] });
+  // notes on outings for the journal in Citrus; once written it stays in step, also when the last note goes
+  const feed = HUB.buildFeed(S(), now), wrote = localStorage.getItem('clementine.feed'); if (feed.entries.length || wrote) { await G.writeOwnFile(root, HUB.FEED_FILE, feed, { omit: ['updatedAt'] }); if (!wrote) try { localStorage.setItem('clementine.feed', '1'); } catch {} }
   rt.publishedAt = Date.now();
 }
 
@@ -716,7 +724,7 @@ function cloudState() {
   return { tone: 'ok', head: 'Everything is saved to Drive', sub: `Last saved ${ago(rt.lastSave || s.google.lastSync)}, checked ${ago(s.google.lastSync)}.` };
 }
 function cloudCard() {
-  const s = S(), c = cloudState(), dv = store.device, n = ['friends', 'contacts', 'outings', 'touches', 'polls', 'wishlist', 'life', 'asks', 'ties'].reduce((a, k) => a + Object.keys(s[k] || {}).length, 0);
+  const s = S(), c = cloudState(), dv = store.device, n = ['friends', 'contacts', 'outings', 'touches', 'polls', 'wishlist', 'life', 'asks', 'ties', 'facts'].reduce((a, k) => a + Object.keys(s[k] || {}).length, 0);
   const row = (ok, label, detail) => h('div', { class: `cl-row ${ok === true ? 'ok' : ok === false ? 'bad' : ''}` }, h('span', { class: 'cl-i', 'aria-hidden': 'true' }, ok === true ? '✓' : ok === false ? '!' : '·'), h('b', {}, label), h('span', { class: 'small muted' }, detail));
   return h('div', { class: `card cloud t-${c.tone}` }, h('div', { class: 'title' }, 'Your data'),
     h('div', { class: 'cl-head' }, h('span', { class: 'cl-dot' }), h('div', {}, h('div', { class: 'cl-h' }, c.head), c.sub ? h('div', { class: 'small muted' }, c.sub) : null)),

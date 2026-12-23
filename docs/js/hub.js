@@ -31,6 +31,16 @@ export function buildDates(s, now = new Date()) {
   const lead = CZ.custom(s).remind.birthdays, name = (b) => `${first(b)}${who.get(first(b)).size > 1 ? last(b) : ''}`;
   return list.slice(0, 40).map(b => ({ id: `${b.birthday ? 'bday' : 'date'}-${idOf(b)}-${b.date.getFullYear()}`, title: (b.birthday ? `${name(b)}'s birthday` : `${name(b)}: ${b.label}`).slice(0, 60), date: keyOf(b.date), kind: b.birthday ? 'birthday' : 'plan', lead, url: `${SITE_URL}?do=birthdays` }));
 }
+/** journal.json: the notes you wrote on outings, for the journal in Citrus, which only reads them. A file of its own, readable
+ *  beside status.json but never part of it. Change or delete a note here and it follows there. */
+export const FEED_FILE = 'journal.json';
+export function buildFeed(s, now = new Date(), url = 'https://sudachi.citrusgrove.dev/') {
+  const entries = Object.values(s.outings || {}).filter(o => o && o.id && !o.planned && /^\d{4}-\d\d-\d\d$/.test(o.date || '') && String(o.notes || '').trim()).sort((a, b) => b.date.localeCompare(a.date)).map(o => {
+    const people = [...new Set((o.who || []).map(id => s.friends?.[id]?.name).filter(Boolean))];
+    return { id: o.id, date: o.date, at: o.at || 0, title: [o.what || 'Outing', o.where].filter(Boolean).join(', '), text: String(o.notes).trim(), ...(o.rating ? { stars: o.rating } : {}), ...(people.length ? { people } : {}), ...(o.where ? { place: o.where } : {}), url: `${url}?do=open&id=${encodeURIComponent(o.id)}` };
+  });
+  return { app: 'clementine', kind: 'journal-feed', contract: 1, updatedAt: now.toISOString(), entries };
+}
 /** status.json for Citrus (HUB.md v2). `busyOf(date)` → [[start, end]] minutes you are busy (calendar), optional. */
 export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
   const c = CZ.custom(s); F.setTiming(c.social);
