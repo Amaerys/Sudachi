@@ -10,6 +10,7 @@ import * as X from './extras.js';
 const KEY = 'clementine.together', str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n), arr = (v, n = 60) => Array.isArray(v) ? v.slice(0, n) : [], isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const EMPTY = () => ({ media: [], dishes: [], places: [], at: '' });
 const MEDIA = { movie: '🎬', film: '🎬', series: '📺', tv: '📺', show: '📺', anime: '📺', book: '📚', comic: '📚', manga: '📚', game: '🎮', album: '🎧', podcast: '🎧' };
+export const mediaIcon = (kind) => MEDIA[kind] || '🎬';
 /** MyLibrary's status.json → [{ kind, title, tags, state, stars }]. `extra.together` when it sends one, else what is on the shelf and today's pick. */
 export function readLibrary(j) {
   if (!isObj(j) || j.app !== 'sudachi') return []; const e = isObj(j.extra) ? j.extra : {}, one = (m, state) => isObj(m) && str(m.title, 90) ? { kind: str(m.kind, 14).toLowerCase(), title: str(m.title, 90), tags: arr(m.tags, 12).map(t => str(t, 24).toLowerCase()).filter(Boolean), state: ['want', 'now', 'loved'].includes(m.state) ? m.state : state, stars: Math.max(0, Math.min(5, +m.stars || 0)), minutes: Math.max(0, +m.minutes || 0) } : null;

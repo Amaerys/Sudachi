@@ -1510,3 +1510,8 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 .ln-in { width: 100%; font-size: 16px; min-height: 48px; } .ln-out { display: grid; gap: 10px; } .ln-out:empty { display: none; }
 .ln-card { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r); background: var(--card2); border: 1px solid var(--line); }
 .ln-what { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; } .ln-when { color: var(--muted); overflow-wrap: anywhere; } .ln-ask { display: grid; gap: 6px; } .ln-sum { align-self: center; font-weight: 600; padding-right: 4px; }
+/* plan my evening (evening-ui.js) */
+.ev { display: grid; gap: 10px; } .ev-when { display: flex; align-items: center; gap: 6px; color: var(--muted); } .ev-list { display: grid; gap: 10px; }
+.ev-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card2); } .ev-row b, .ev-row small { display: block; overflow-wrap: anywhere; } .ev-row b { font-size: 16px; line-height: 1.25; } .ev-row small { font-size: 12.5px; }
+.ev-who { display: flex; flex: none; } .ev-who > * + * { margin-left: -14px; } .ev-solo h3 { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+@media (min-width: 900px) { .ev-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }

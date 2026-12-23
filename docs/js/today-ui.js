@@ -22,6 +22,8 @@ import { onHold, onSwipe } from './hold.js';
 import { hint } from './hint.js';
 import { togetherCard } from './together-ui.js';
 import { waiting, itemSheet } from './line-ui.js';
+import { eveningSheet } from './evening-ui.js';
+import * as SW from './swaps.js';
 
 let ctx = null;
 export function initToday(c) { ctx = c; try { matchMedia('(min-width: 900px)').addEventListener('change', () => { if (document.documentElement.dataset.view === 'today') ctx.render(); }); } catch {} }
@@ -84,7 +86,7 @@ function facesCard(s, now, today, cz) {
     stepper([h('b', {}, cap(day)), mine ? h('small', {}, mine) : null], n > 0 ? () => go(-1) : null, () => go(1)),
     faces.length ? h('div', { class: 'td-faces' }, faces.map(face)) : h('div', { class: 'small muted fc-none' }, gap ? `The rota in Opus ends ${dayLabel(end)}. Load the next one there and this fills by itself.` : cz.today.show === 'pinned' ? 'Pin people with Choose to see them here.' : 'Nobody is free at the same time as you.'),
     at.length ? h('div', { class: 'fc-at' }, at.slice(0, 6).map(({ f, sh }) => held(h('button', { class: 'fc-w', title: shiftWords(sh, R.unitOf(f.rotaKey)), 'aria-label': `${F.shortName(f)}: ${shiftWords(sh, R.unitOf(f.rotaKey))}`, onClick: () => personMenu(f, { at: { date } }) }, shiftPic(sh, 24, R.unitOf(f.rotaKey)), h('span', {}, F.shortName(f))), f, { at: { date } })), at.length > 6 ? h('button', { class: 'fc-w', onClick: () => daySheet(date) }, `+${at.length - 6}`) : null) : null,
-    free.length > 1 ? h('button', { class: 'btn sm nx-plan', onClick: () => findSheet(free.slice(0, 3).map(x => x.f.id)) }, 'Plan something') : null);
+    h('div', { class: 'row wrap nx-plan' }, h('button', { class: 'btn sm', onClick: () => eveningSheet(date) }, n === 0 ? 'Plan my evening' : 'Plan that evening'), free.length > 1 ? h('button', { class: 'btn sm ghost', onClick: () => findSheet(free.slice(0, 3).map(x => x.f.id)) }, 'Find a day') : null));
   onSwipe(card, { left: () => go(1), right: () => go(-1) }); card.dataset.note = `${free.length ? plural(free.length, 'person').replace('persons', 'people') : 'nobody'} ${day}`; return card;
 }
 /** What went well, as rings: people this week, people this month (or your circles), weeks in a row. Shown only when there is
@@ -111,6 +113,7 @@ function needsYou(s, now, due, cz) {
   const k0 = keyOf(now), planSoon = HUB.upcoming(s, now).some(o => o.date <= keyOf(addDays(startOfDay(now), 1))), helloOn = !planSoon && !hidden.includes('overdue');
   for (const b of F.birthdays(s, now, 7).filter(b => !(b.friend && b.birthday && b.inDays === 0 && (helloOn || F.lastContact(s, b.friend.id, now) === k0))).slice(0, 4)) add('birthdays', b.inDays === 0 ? 3.2 : b.inDays === 1 ? 2.6 : 1.9 - b.inDays * 0.05, '🎂', `${b.birthday ? `${b.name}’s birthday` : `${b.name}: ${b.label}`} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`, b.age ? (b.birthday ? `turns ${b.age}` : `${b.age} years`) : b.friend?.gifts?.length ? `gift idea: ${b.friend.gifts[0].text || b.friend.gifts[0]}` : '', b.friend ? (b.inDays === 0 ? 'Say it' : 'Open') : 'Card', () => b.friend ? (b.inDays === 0 ? helloSheet(b.friend) : PU.profileSheet(b.friend)) : ctx.personSheet(b.key), b.friend);
   { const l = waiting(), x = l[0]; if (x) add('citrus', 2.8, '📓', x.r.raw || x.r.what || 'In touch', `From Citrus: ${x.why}${l.length > 1 ? ` · 1 of ${l.length}` : ''}`, 'Choose', () => itemSheet(x.it)); }
+  { const t = SW.toThank(s, now); if (t) add('thanks', 2.2, '💐', SW.words(t.x, F.shortName(t.f), now), 'A short thank you goes a long way', 'Write', () => helloSheet(t.f), t.f); }
   { const q = K.toAsk(s); if (q) add('asks', 2.7, '📓', `Who is ${q.name}?`, `From your journal: “${q.facts[0].text}”`, 'Choose', () => KU.whoSheet(q)); }
   for (const x of L.asksNow(s, now).slice(0, 3)) add('asks', x.why === 'seeing' ? 2.4 : 2.1, '👂', x.a.text, `${F.shortName(x.f)}, ${x.why === 'seeing' ? `you see them ${relLow(x.date)}` : 'to ask'}`, 'Asked', (e) => { ctx.cheer(e.currentTarget); ctx.update(y => L.doneAsk(y, x.a.id, true)); toast('Asked', 'ok', { action: { label: 'Undo', run: () => ctx.update(y => L.doneAsk(y, x.a.id, false)) } }); }, x.f);
   const bal = Object.entries(F.balances(s)).filter(([id, v]) => s.friends?.[id] && Math.abs(v) > 0.009).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));

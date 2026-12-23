@@ -42,4 +42,14 @@ await LNU.takeLink(code(item('lnk4')), async () => null); await wait(60); ok('by
 await press($('.sheet .sh-foot .btn.primary'), 60); ok('saved on the tap', !!(await saved()).outings['cx-lnk4']); await closeAll();
 await LNU.takeLink(code(item('lnk5')), async () => ({ items: [item('lnk5')] })); ok('in Citrus’s own file: saved at once', !!(await saved()).outings['cx-lnk5'] && !$('.sheet-bg'));
 await LNU.takeLink('abc', async () => null); ok('a broken link says so', /can’t read/.test(text('#toasts')), text('#toasts'));
+// plan my evening
+await closeAll(); await press($('nav.tabs button[data-view="today"]'), 60); await press(byText('.fc .btn', 'Plan'), 80); ok('the evening opens from Today', $('.ev') && text('.ev-when').length > 5, text('.sheet'));
+{ for (let i = 0; i < 12 && !$('.ev-list .ev-row'); i++) await press($('.ev .step-b[aria-label="Next evening"]')); const row = $('.ev-list .ev-row'); ok('ideas with a time', row && /With .+, \d\d:\d\d to \d\d:\d\d/.test(text(row)), text('.ev')); const first = text('.ev-list');
+  if (byText('.ev .btn', 'Other ideas')) { await press(byText('.ev .btn', 'Other ideas')); ok('others are others', text('.ev-list') !== first); }
+  await press(byText('.ev .chip', 'At home')); ok('at home stays chosen', text('.ev .chip.sel') === 'At home'); await press(byText('.ev .chip', 'Anything')); await press($('.ev-list .ev-row > .btn'), 80);
+  ok('Ask opens the invite, filled in', $$('.sheet-bg').length === 2 && $$('.sheet textarea').some(t => t.value.length > 10), text($$('.sheet').pop()).slice(0, 200)); }
+await closeAll();
+// shifts taken for each other
+(await import('../docs/js/swaps.js')).set({ app: 'mandarin', kind: 'swaps', contract: 1, items: [{ date: '2026-12-23', kind: 'got', who: 'id:2' }] });
+await press($('nav.tabs button[data-view="people"]'), 60); await press($$('.fr-row').find(r => /Annie/.test(text(r))), 80); ok('on their page', /Annie took your shift yesterday/.test(text('.sheet')), text('.sheet').slice(0, 200)); await closeAll();
 void errors; done(`walk2 ${width}px`);

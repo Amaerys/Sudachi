@@ -5,6 +5,7 @@ import { keyOf, fromKey, addDays, startOfDay, DAY_NAMES } from './util.js';
 import * as F from './social.js';
 import * as L from './life.js';
 import * as R from './roster.js';
+import * as SW from './swaps.js';
 
 const H = 60, rec = (m) => Object.values(m || {});
 const minsNow = (now) => now.getHours() * 60 + now.getMinutes();
@@ -50,6 +51,7 @@ export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => []
   const bd = f.birthday ? F.nextBirthday(f.birthday, day) : null, inDays = bd ? Math.round((bd - day) / 864e5) : null, late = f.birthday ? Math.round((day - F.nextBirthday(f.birthday, addDays(day, -5))) / 864e5) : null;
   if (inDays === 0) add('bday', '🎂 Birthday', `Happy birthday ${n}! Wishing you a great year`, `كل عام وأنت بخير ${n}!`, 'It is their birthday today');
   else if (late > 0 && late <= 5) add('bdaylate', '🎂 Belated', `Happy belated birthday ${n}! I hope you had a good one`, `كل عام وأنت بخير ${n}! وآسف على التأخير`, `Their birthday was ${late === 1 ? 'yesterday' : `${late} days ago`}`);
+  const th = SW.thanksFor(s, f, now); if (th) { const w = SW.when(th.date, now); add('thanks', 'Say thanks', `Hey ${n}, thank you again for taking my shift ${w}`, `هلا ${n}، شكراً مرة ثانية على أخذ المناوبة عني`, `They took your shift ${w}`); }
   const ask = L.asksNow(s, now).find(a => a.f.id === f.id); if (ask) add('ask', '👂 Your question', `Hey ${n}, ${ask.a.text.charAt(0).toLowerCase()}${ask.a.text.slice(1)}`, `هلا ${n}، ${ask.a.text}`, 'You wanted to ask them something');
   const mine = siteToday(R.meKey(), day), theirs = siteToday(f.rotaKey, day);
   const same = mine && theirs && mine.site === theirs.site && Math.min(mine.end, theirs.end) - Math.max(mine.start, theirs.start) >= 4 * H && minsNow(now) >= Math.min(mine.end, theirs.end);
@@ -80,7 +82,7 @@ export function goodPeople(s, now = new Date(), { busyOf = () => [], skip = [], 
     if (bday && since === 0) continue;
     if (rec(s.outings).some(o => o.planned && o.who.includes(f.id) && o.date >= k && o.date <= keyOf(addDays(day, 3)))) continue;   // you see them soon anyway
     const state = nowState(s, f, now), lines = openers(s, f, now, { lang, busyOf }), line = lines[0], l = F.links(f, cc);
-    let score = { bday: 100, bdaylate: 30, ask: 22, same: 14, off: 12, night: 8, leave: 6, tonight: 6, while: 4 }[line.id] || 0;
+    let score = { bday: 100, bdaylate: 30, thanks: 26, ask: 22, same: 14, off: 12, night: 8, leave: 6, tonight: 6, while: 4 }[line.id] || 0;
     if (!state.ok) score -= 40; if (!l.wa) score -= 15; if (f.fav) score += 6; score += { inner: 6, close: 3 }[f.circle] || 0;
     score += since == null ? 3 : Math.min(8, since / gap * 4); score += jitter(f.id, k) * 5;
     out.push({ f, why: line.why, state, line, score });

@@ -26,6 +26,7 @@ import { hint, about } from './hint.js';
 import { suggest } from './together.js';
 import { recallSheet } from './together-ui.js';
 import { lineBox } from './line-ui.js';
+import { eveningSheet } from './evening-ui.js';
 
 let ctx = null, showAllFriends = false, histN = 40, freeSeg = recall('freeSeg', 'grid');
 export function initSocial(c) { ctx = c; initGrid(c); }
@@ -440,6 +441,7 @@ export function addSheet() {
   const box = ctx.sheet([h('h2', {}, 'Add'), lineBox({ close: () => box.close() }), faces.length ? h('section', { class: 'ad-talk' }, h('b', {}, 'Just talked to…'), h('div', { class: 'ci-row' }, faces.map(f => h('button', { class: 'ci-person', 'aria-label': `Talked to ${f.name} today`, onClick: () => talked(f) }, av(f, { size: 44 }), h('b', {}, F.shortName(f)))))) : null, h('div', { class: 'ad-grid' },
     item('👋', 'Say hi', 'a first line for someone, on WhatsApp', pick((f) => helloSheet(f)), 'h'),
     item('💬', 'Plan a meet-up', 'pick people and a time', go(() => inviteSheet([])), 'i'),
+    item('🌙', 'Plan my evening', 'who is free, and one idea each', go(() => eveningSheet()), 'e'),
     item('📞', 'Log a call or message', 'another day, a visit, with a note', go(() => PU.touchSheet()), 'c'),
     item('🔎', 'Find a day', 'for any mix of people', go(() => findSheet()), 'f'),
     item('🗓', 'Share my free time', 'as text for a chat', go(() => PU.availabilitySheet()), 'a'),

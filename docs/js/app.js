@@ -32,6 +32,8 @@ import { startUpdates, checkNow } from './updates.js';
 import { initChat, openChat, chatHelp } from './chat-ui.js';
 import * as LNU from './line-ui.js';
 import { parseLine } from './line.js';
+import * as SWP from './swaps.js';
+import { initEvening, eveningSheet } from './evening-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
@@ -91,6 +93,7 @@ async function boot() {
     else if (e.key === 'h') { TU.helloNow(); e.preventDefault(); }
     else if (e.key === 'f') { SU.findSheet(); e.preventDefault(); }
     else if (e.key === 'i') { SU.inviteSheet([]); e.preventDefault(); }
+    else if (e.key === 'e') { eveningSheet(); e.preventDefault(); }
     else if (e.key === 't') { LNU.lineSheet(); e.preventDefault(); }
     else if (e.key === 'l') { SU.outingSheet(null); e.preventDefault(); }
     else if (e.key === 'c') { PE.touchSheet(); e.preventDefault(); }
@@ -101,7 +104,7 @@ async function boot() {
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); initEvening(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -159,7 +162,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { open: ['outings', 'open'], line: ['today', 'line'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { open: ['outings', 'open'], line: ['today', 'line'], evening: ['today', 'evening'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 /** What sw.js put aside when something was shared: taken once, gone from there at once. */
 async function takeShared() {
   try {
@@ -192,6 +195,7 @@ function handleIncoming() {
     else if (target[1] === 'find') later(() => SU.findSheet());
     else if (target[1] === 'invite') later(() => SU.inviteSheet([]));
     else if (target[1] === 'line') later(() => LNU.lineSheet());
+    else if (target[1] === 'evening') later(() => eveningSheet());
     else if (target[1] === 'log') later(() => SU.outingSheet(null));
     else if (target[1] === 'poll') later(() => XU.newPoll());
     else if (target[1] === 'add') later(() => SU.friendSheet(null));
@@ -485,6 +489,8 @@ async function syncHub({ full = false } = {}) {
   else rt.hub.shiftsError = 'Opus has not published shifts.json yet';
   // colleagues' overtime, when Opus writes it: a friend on overtime is at work, not free
   const ot = await G.readOtherFile(root, 'mandarin', 'overtime.json').catch(() => null); if (ot?.data) R.setOvertime(ot.data);
+  // shifts you and a colleague took for each other, as you wrote them down in Opus
+  { const sw = await G.readOtherFile(root, 'mandarin', 'swaps.json').catch(() => null); if (sw?.data) SWP.set(sw.data); }
   rt.hub.at = Date.now();
   // Zest's buys tick your bring list (Zest publishes extra.shopping.bought; Sudachi changes only its own plans)
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
@@ -621,7 +627,7 @@ function closeTopSheet() {
   bg.remove(); return true;
 }
 function shortcutsSheet() {
-  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['t', 'Type it in one line'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
+  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['e', 'Plan my evening'], ['t', 'Type it in one line'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
   const pad = [['A', 'Press the focused button'], ['B', 'Back, or close the sheet'], ['D-pad', 'Move the focus'], ['L1 / R1', 'Previous or next tab'], ['Start', 'Settings']];
   sheet([h('h2', {}, 'Keys and controller'), h('div', { class: 'kv keys' }, [...rows, ['+', 'Add or log anything']].flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)])),
     h('h3', { style: { marginTop: '14px' } }, 'Steam Deck or any controller'), h('div', { class: 'kv keys' }, pad.flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)]))]);
