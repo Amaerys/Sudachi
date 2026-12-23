@@ -114,6 +114,13 @@ export function deleteFriend(s, id, { drop = false } = {}) {
   return out;
 }
 export const friendList = (s) => rec(s.friends).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name));
+/** Friends with the ones you saw or spoke to last in front (then favourites, then the name): the order to tick people in. */
+export const byRecent = (s, now = new Date()) => friendList(s).map(f => [lastContact(s, f.id, now) || '', f]).sort((a, b) => b[0].localeCompare(a[0])).map(x => x[1]);
+/** What you usually do and where, most often first, from the outings you logged: { what: [..], where: [..] }. */
+export function usualOutings(s, n = 3) {
+  const top = (k) => { const c = new Map(); for (const o of outingList(s)) { const t = String(o[k] || '').trim(), id = t.toLowerCase(); if (o.planned || !t || t.length > 24) continue; const x = c.get(id) || { t, n: 0 }; x.n++; c.set(id, x); } return [...c.values()].sort((a, b) => b.n - a.n).map(x => x.t.charAt(0).toUpperCase() + x.t.slice(1)); };
+  const what = top('what'), have = new Set(what.map(x => x.toLowerCase())); return { what: [...what, ...['Dinner', 'Coffee', 'Lunch'].filter(x => !have.has(x.toLowerCase()))].slice(0, n + 1), where: top('where').slice(0, n) };
+}
 export const shortName = (f) => f.nick || R.bare(f.name).split(' ')[0] || String(f.name);
 /** Short names that stay unique inside one list: first name, plus the last initial when two share it ("Fatima M.", "Fatima A."). */
 export function shortNames(list) {

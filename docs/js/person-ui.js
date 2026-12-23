@@ -53,7 +53,7 @@ export function profileSheet(f) {
   const extra = LU.profileParts(f, () => refresh(), () => close());
   const giftAdd = h('input', { class: 'inp', 'data-nofocus': '', placeholder: 'A book, a perfume they mentioned…', 'aria-label': 'Gift idea', onKeydown: (e) => { if (e.key === 'Enter') addGift(); } });
   const addGift = () => { const t = giftAdd.value.trim(); if (!t) return; ctx.update(x => F.updateFriend(x, f.id, { gifts: [...(x.friends[f.id].gifts || []), { text: t, done: '' }] })); giftAdd.value = ''; refresh(); };
-  const refresh = () => { close(); profileSheet(f); };
+  const refresh = () => { const y = box.box.scrollTop; close(); const b = profileSheet(f); b.box.classList.add('still'); b.box.scrollTop = y; };   // same place, no second slide-up
   const box = ctx.sheet([
     h('div', { class: 'pf-head' }, h('button', { class: 'pf-face', 'aria-label': 'Change their face', title: 'Change their face', onClick: () => { close(); editFace(f, () => profileSheet(f)); } }, ring(f, { size: 72 }), h('span', { class: 'pf-pen', 'aria-hidden': 'true' }, '✎')), h('div', { class: 'grow' }, h('h2', {}, f.nick || F.shortName(f)), h('div', { class: 'small muted' }, [f.nick && f.nick !== f.name ? f.name : '', kind, unit && unit !== kind && f.kind !== 'nurse' ? `${unit} rota` : ''].filter(Boolean).join(', ')),
       st.lastContact ? h('div', { class: 'small muted' }, `In touch ${HI.sinceWords(st.lastContact, now)}`) : null, extra.circle)),
@@ -83,17 +83,18 @@ export function profileSheet(f) {
       ...extra.sections.slice(1),
       h('div', { class: 'pf-ontoday' }, h('span', { class: 'small grow' }, 'On Today'), h('div', { class: 'seg' }, [['always', 'Always'], ['auto', 'Auto'], ['never', 'Never']].map(([k, l]) => h('button', { class: (f.onToday || 'auto') === k ? 'active' : '', 'aria-pressed': String((f.onToday || 'auto') === k), title: { always: 'Always show their face on Today, busy or not', auto: 'Show them when your Today settings say so', never: 'Never show them on Today' }[k], onClick: () => { ctx.update(x => F.updateFriend(x, f.id, { onToday: k })); refresh(); } }, l))))),
   ]);
+  return box;
 }
 
 // ───────────── a call, a message, a visit
 export function touchSheet(preset = [], t = null) {
-  const s = S(), fr = F.friendList(s), who = new Set(t?.who || preset); let kind = t?.kind || 'call';
+  const s = S(), fr = F.byRecent(s), who = new Set(t?.who || preset); let kind = t?.kind || 'call';
   const date = h('input', { type: 'date', value: t?.date || keyOf(new Date()), max: keyOf(new Date()) }), note = h('input', { value: t?.note || '', placeholder: 'What about? (their exam, the new baby…)' });
   const kinds = h('div', { class: 'chips' }, F.TOUCH_KINDS.map(([k, ic, l]) => h('button', { class: `chip ${kind === k ? 'sel' : ''}`, 'aria-pressed': String(kind === k), onClick: (e) => { kind = k; kinds.querySelectorAll('.chip').forEach(c => { c.classList.toggle('sel', c === e.currentTarget); c.setAttribute('aria-pressed', String(c === e.currentTarget)); }); } }, `${ic} ${l}`)));
   const box = ctx.sheet([h('h2', {}, t ? 'Edit' : 'Kept in touch'), h('div', { class: 'small muted' }, 'A call, a message or a visit counts as being in touch, so Sudachi knows who you have not heard from lately.'),
-    h('div', { class: 'chips', style: { margin: '10px 0' } }, fr.map(f => h('button', { class: `chip ${who.has(f.id) ? 'sel' : ''}`, 'aria-pressed': String(who.has(f.id)), onClick: (e) => { who.has(f.id) ? who.delete(f.id) : who.add(f.id); e.currentTarget.classList.toggle('sel', who.has(f.id)); e.currentTarget.setAttribute('aria-pressed', String(who.has(f.id))); } }, F.shortName(f)))),
+    h('div', { class: 'chips ob-who', style: { margin: '10px 0' } }, fr.map(f => h('button', { class: `chip ${who.has(f.id) ? 'sel' : ''}`, 'aria-pressed': String(who.has(f.id)), onClick: (e) => { who.has(f.id) ? who.delete(f.id) : who.add(f.id); e.currentTarget.classList.toggle('sel', who.has(f.id)); e.currentTarget.setAttribute('aria-pressed', String(who.has(f.id))); } }, F.shortName(f)))),
     kinds, h('div', { class: 'grid2', style: { marginTop: '10px' } }, SU.field('When', date), SU.field('Note', note)),
-    h('div', { class: 'row wrap' }, h('button', { class: 'btn primary grow', onClick: () => { if (!who.size) return toast('Pick who', 'err'); ctx.update(x => F.logTouch(x, { id: t?.id, who: [...who], kind, date: date.value, note: note.value })); box.close(); toast(t ? 'Saved' : 'Logged', 'ok'); } }, 'Save'),
+    h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn primary grow', onClick: () => { if (!who.size) return toast('Pick who', 'err'); ctx.update(x => F.logTouch(x, { id: t?.id, who: [...who], kind, date: date.value, note: note.value })); box.close(); toast(t ? 'Saved' : 'Logged', 'ok'); } }, 'Save'),
       t ? h('button', { class: 'btn danger', onClick: () => { const prev = S().touches[t.id]; ctx.update(x => F.deleteTouch(x, t.id)); box.close(); toast('Deleted', '', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'touches', 'touch', t.id, prev)) } }); } }, 'Delete') : null)]);
 }
 

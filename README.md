@@ -13,6 +13,13 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.7 (23/12/2026)
+- **A call in two taps**: + shows the faces, last seen first; a tap logs it for today, with Undo.
+- **An outing without typing**: what you usually do and where are chips; Save stays in view.
+- A fact added on someone's page appears where you are, the page no longer jumps to the top.
+- **Restoring a backup brings everything back**: life events, things to ask, family links, facts and reviews used to be left out.
+- Opens in under 2 seconds on weak signal; Google being away is a small Reconnect, not a banner, and no longer swallows clicks; the phone keyboard no longer covers Save.
+
 ## 1.5 (23/12/2026)
 - **Nobody is "overdue"**: an empty log is not a debt, and long gaps are said in plain words ("in touch 5 weeks ago"). `hello.js` picks who to write to and drafts the line from the rota (pure, no AI, no network; it never uses the word no ER doctor says about a shift).
 - **True free time**: the evening between two long day shifts is for rest (Settings › Your day can change it), and a day the rota does not cover is "rota not in Opus yet", never a day off.

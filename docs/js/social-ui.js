@@ -337,8 +337,11 @@ function cancelOuting(o, label = 'Plan cancelled') {
 }
 const people = (s) => [['me', 'You'], ...F.friendList(s).map(f => [f.id, F.shortName(f)])];
 export function outingSheet(o, preset = {}) {
-  const s = S(), fr = F.friendList(s), who = new Set(o?.who || preset.who || []), date = h('input', { type: 'date', value: o?.date || preset.date || keyOf(new Date()) }), what = h('input', { value: o?.what || preset.what || '', placeholder: 'Dinner, padel, coffee…' }), where = h('input', { value: o?.where || preset.where || '', placeholder: 'Where' }), rating = h('select', {}, [0, 1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: n === (o?.rating || 0) }, n ? '★'.repeat(n) : 'No rating'))), notes = h('textarea', { rows: 2 }, o?.notes || '');
+  const s = S(), fr = F.byRecent(s), who = new Set(o?.who || preset.who || []), date = h('input', { type: 'date', value: o?.date || preset.date || keyOf(new Date()) }), what = h('input', { value: o?.what || preset.what || '', placeholder: 'Dinner, padel, coffee…' }), where = h('input', { value: o?.where || preset.where || '', placeholder: 'Where' }), rating = h('select', {}, [0, 1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: n === (o?.rating || 0) }, n ? '★'.repeat(n) : 'No rating'))), notes = h('textarea', { rows: 2 }, o?.notes || '');
   const time = h('input', { type: 'time', value: o?.start != null ? F.hhmm(o.start) : '' });
+  // a new one: what you usually do and where, one tap instead of typing
+  const quick = o ? null : (() => { const u = F.usualOutings(s), box = h('div', { class: 'chips ob-quick', role: 'group', 'aria-label': 'What you usually do' }), chip = (inp, l, ic = '') => h('button', { type: 'button', class: `chip ${inp.value.trim().toLowerCase() === l.toLowerCase() ? 'sel' : ''}`, 'aria-pressed': String(inp.value.trim().toLowerCase() === l.toLowerCase()), onClick: () => { inp.value = inp.value.trim().toLowerCase() === l.toLowerCase() ? '' : l; paint(); } }, `${ic}${l}`);
+    const paint = () => box.replaceChildren(...u.what.map(l => chip(what, l)), ...u.where.map(l => chip(where, l, '📍 '))); for (const i of [what, where]) i.addEventListener('input', paint); paint(); return box; })();
   // who brings what
   const bring = (o?.bring || []).map(b => ({ ...b })), bringBox = h('div', { class: 'ob-list' });
   const whoSel = (b) => h('select', { 'aria-label': `Who brings ${b.item || 'this'}`, onChange: (e) => { b.who = e.target.value; } }, h('option', { value: '' }, 'Anyone'), people(S()).map(([id, l]) => h('option', { value: id, selected: b.who === id }, l)));
@@ -351,7 +354,7 @@ export function outingSheet(o, preset = {}) {
   const split = new Set(c0?.split || ['me', ...who]), splitBox = h('div', { class: 'chips' }), shareTxt = h('div', { class: 'tiny dim' });
   const paintSplit = () => { splitBox.replaceChildren(...people(S()).filter(([id]) => id === 'me' || who.has(id) || split.has(id)).map(([id, l]) => h('button', { type: 'button', class: `chip ${split.has(id) ? 'sel' : ''}`, 'aria-pressed': String(split.has(id)), onClick: () => { split.has(id) ? split.delete(id) : split.add(id); paintSplit(); } }, l))); const t = +total.value || 0; shareTxt.textContent = t > 0 && split.size ? `${Math.round(t / split.size * 100) / 100} SAR each, ${split.size} people` : ''; };
   total.addEventListener('input', paintSplit); paintSplit();
-  const whoChips = fr.length ? h('div', { class: 'chips' }, fr.map(f => h('label', { class: `chip ${who.has(f.id) ? 'sel' : ''}` }, h('input', { type: 'checkbox', checked: who.has(f.id), style: { display: 'none' }, onChange: (e) => { if (e.target.checked) { who.add(f.id); split.add(f.id); } else { who.delete(f.id); split.delete(f.id); } e.target.parentElement.classList.toggle('sel', e.target.checked); paintSplit(); } }), F.shortName(f)))) : h('div', { class: 'small muted' }, 'No friends yet — you can still log what you did.');
+  const whoChips = fr.length ? h('div', { class: 'chips ob-who' }, fr.map(f => h('label', { class: `chip ${who.has(f.id) ? 'sel' : ''}` }, h('input', { type: 'checkbox', checked: who.has(f.id), style: { display: 'none' }, onChange: (e) => { if (e.target.checked) { who.add(f.id); split.add(f.id); } else { who.delete(f.id); split.delete(f.id); } e.target.parentElement.classList.toggle('sel', e.target.checked); paintSplit(); } }), F.shortName(f)))) : h('div', { class: 'small muted' }, 'No friends yet — you can still log what you did.');
   const save = (asHappened = false) => {
     if (!who.size && !what.value.trim()) return toast('Pick who was there or say what you did', 'err');
     const t = new Date(), future = date.value > keyOf(t), [hh, mm] = time.value.split(':').map(Number), start = time.value ? hh * 60 + mm : null;
@@ -365,11 +368,11 @@ export function outingSheet(o, preset = {}) {
   const del = () => { box.close(); if (o.planned) cancelOuting(o, F.outingDue(o) ? 'Marked as not happened' : 'Plan cancelled'); else { const prev = S().outings[o.id]; ctx.update(x => F.deleteOuting(x, o.id)); toast('Outing deleted', '', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'outings', 'outing', o.id, prev)) } }); } };
   const box = ctx.sheet([h('h2', {}, o ? (o.planned ? 'Planned meet-up' : 'Outing') : 'Log an outing'), whoChips,
     o?.planned && o.who.length ? h('button', { type: 'button', class: 'btn sm ob-rsvp', onClick: () => { box.close(); LU.rsvpSheet(o); } }, `🙋 Who’s coming${L.rsvpLine(o) ? `: ${L.rsvpLine(o)}` : ''}`) : null,
-    h('div', { class: 'grid2' }, field('Date', date), field('Time (optional)', time)), h('div', { class: 'grid2' }, field('What', what), field('Where', where)),
+    quick, h('div', { class: 'grid2' }, field('Date', date), field('Time (optional)', time)), h('div', { class: 'grid2' }, field('What', what), field('Where', where)),
     h('details', { class: 'ob-sec', open: bring.length ? '' : null }, h('summary', {}, 'Who brings what', bring.length ? h('span', { class: 'tiny dim' }, ` · ${bring.filter(b => b.done).length}/${bring.length} sorted`) : null), bringBox),
     h('details', { class: 'ob-sec', open: c0 ? '' : null }, h('summary', {}, 'The bill', c0 ? h('span', { class: 'tiny dim' }, ` · ${c0.total} SAR`) : null), h('div', { class: 'grid2' }, field('Total (SAR)', total), field('Paid by', paidBy)), field('Split between', splitBox, shareTxt)),
     field('How was it', rating), field('Notes', notes),
-    h('div', { class: 'row wrap' }, o?.planned && F.outingDue(o) ? h('button', { class: 'btn primary grow', onClick: (e) => { ctx.cheer(e.currentTarget); save(true); } }, 'Yes, it happened') : h('button', { class: 'btn primary grow', onClick: () => save() }, 'Save'),
+    h('div', { class: 'row wrap sh-foot' }, o?.planned && F.outingDue(o) ? h('button', { class: 'btn primary grow', onClick: (e) => { ctx.cheer(e.currentTarget); save(true); } }, 'Yes, it happened') : h('button', { class: 'btn primary grow', onClick: () => save() }, 'Save'),
       o ? h('button', { class: 'btn', onClick: () => CARD.shareOuting(S().outings[o.id] || o, S()) }, 'Share card') : null,
       o ? h('button', { class: 'btn danger', onClick: del }, o.planned ? (F.outingDue(o) ? 'It didn’t happen' : 'Cancel plan') : 'Delete') : null)]);
 }
@@ -549,10 +552,13 @@ export function addSheet() {
   const go = (fn) => () => { box.close(); setTimeout(fn, 0); };
   const pick = (then) => go(() => { const fr = F.friendList(S()); if (!fr.length) return friendSheet(null); const b2 = ctx.sheet([h('h2', {}, 'Who is it about?'), h('div', { class: 'ci-row' }, fr.map(f => h('button', { class: 'ci-person', onClick: () => { b2.close(); then(f); } }, av(f, { size: 40 }), h('b', {}, F.shortName(f)))))]); });
   const item = (ic, t, sub, run, key) => h('button', { class: 'ad-item', onClick: run }, h('span', { class: 'ad-ic', 'aria-hidden': 'true' }, ic), h('span', { class: 'grow' }, h('b', {}, t), h('small', {}, sub)), key ? h('kbd', {}, key) : null);
-  const box = ctx.sheet([h('h2', {}, 'Add'), h('div', { class: 'ad-grid' },
+  // the most common one first: you just spoke to someone. Their face logs it, for today, with Undo
+  const k = keyOf(new Date()), near = F.byRecent(S()), today = (f) => F.lastContact(S(), f.id) === k, faces = [...near.filter(f => !today(f)), ...near.filter(today)].slice(0, 12);
+  const talked = (f) => { box.close(); F.touchList(S()).some(t => t.date === k && t.kind === 'call' && t.who.includes(f.id)) ? toast(`${F.shortName(f)} is already counted today`) : inTouch(f.id, 'call'); };
+  const box = ctx.sheet([h('h2', {}, 'Add'), faces.length ? h('section', { class: 'ad-talk' }, h('b', {}, 'Just talked to…'), h('div', { class: 'ci-row' }, faces.map(f => h('button', { class: 'ci-person', 'aria-label': `Talked to ${f.name} today`, onClick: () => talked(f) }, av(f, { size: 44 }), h('b', {}, F.shortName(f)))))) : null, h('div', { class: 'ad-grid' },
     item('👋', 'Say hi', 'a first line for someone, on WhatsApp', pick((f) => helloSheet(f)), 'h'),
     item('💬', 'Plan a meet-up', 'pick people and a time', go(() => inviteSheet([])), 'i'),
-    item('📞', 'Log a call or message', 'counts as being in touch', go(() => PU.touchSheet()), 'c'),
+    item('📞', 'Log a call or message', 'another day, a visit, with a note', go(() => PU.touchSheet()), 'c'),
     item('🔎', 'Find a day', 'for any mix of people', go(() => findSheet()), 'f'),
     item('🗓', 'Share my free time', 'as text for a chat', go(() => PU.availabilitySheet()), 'a'),
     item('📝', 'Log an outing', 'who, where, how it was, the bill', go(() => outingSheet(null)), 'l'),

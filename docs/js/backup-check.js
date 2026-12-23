@@ -3,8 +3,8 @@
 // The rules mirror store.js sanitize() and go one level deeper, so whatever survives here also survives a reload.
 
 // collections that are maps id → record
-const MAPS = ['friends', 'contacts', 'groups', 'outings', 'polls', 'wishlist', 'treats', 'touches', 'deleted', 'stamps'];
-const OWN = new Set([...MAPS, 'app', 'version', 'updatedAt', 'settings', 'migrated', 'outbox', 'google']);
+const MAPS = ['friends', 'contacts', 'groups', 'outings', 'polls', 'wishlist', 'treats', 'touches', 'life', 'asks', 'ties', 'facts', 'reviews', 'deleted', 'stamps'];   // every collection in store.js RECORD_MAPS (test/taps.mjs checks): one left out here is lost by a restore
+const OWN = new Set([...MAPS, 'app', 'version', 'updatedAt', 'settings', 'migrated', 'outbox', 'google', 'layout', 'parts']);
 const SCALAR_MAPS = new Set(['deleted', 'stamps']);
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -13,6 +13,9 @@ const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
  * ok is false (and state null) only when nothing usable is in it; otherwise bad records are dropped and listed.
  */
 export function checkBackup(json) {
+  if (isObj(json) && json.kind === 'family-backup') {   // one file with every app in it (Citrus › Settings › Backup): only Sudachi's part is looked at
+    json = json.apps?.clementine?.data; if (!isObj(json)) return { ok: false, error: 'There is nothing from Sudachi in this backup.', state: null, dropped: [], summary: null };
+  }
   if (!isObj(json)) return { ok: false, error: 'This is not a Sudachi backup (no data in it).', state: null, dropped: [], summary: null };
   if (json.app && json.app !== 'clementine') return { ok: false, error: `This is a backup of ${String(json.app).slice(0, 20)}, not Sudachi. To bring friends over from Citrus, use Settings › Bring friends over from Citrus.`, state: null, dropped: [], summary: null };
   if (!isObj(json.friends) && !isObj(json.contacts)) return { ok: false, error: 'This is not a Sudachi backup: it has no friends or contacts.', state: null, dropped: [], summary: null };
@@ -30,7 +33,7 @@ export function checkBackup(json) {
   if (foreign.length) dropped.push(`not Sudachi's: ${foreign.slice(0, 6).join(', ')}${foreign.length > 6 ? '…' : ''}`);
   for (const k of ['settings', 'google']) if (k in s && !isObj(s[k])) { delete s[k]; dropped.push(`${k} (unreadable)`); }
   const n = (k) => isObj(s[k]) ? Object.keys(s[k]).length : 0;
-  const counts = { friends: n('friends'), 'contact cards': n('contacts'), groups: n('groups'), outings: n('outings'), polls: n('polls'), 'wishlist items': n('wishlist'), treats: n('treats'), touches: n('touches') };
+  const counts = { friends: n('friends'), 'contact cards': n('contacts'), groups: n('groups'), outings: n('outings'), polls: n('polls'), 'wishlist items': n('wishlist'), treats: n('treats'), touches: n('touches'), 'life events': n('life'), 'things to know': n('facts') };
   return { ok: true, error: '', state: s, dropped, summary: { savedAt: +s.updatedAt || 0, counts } };
 }
 

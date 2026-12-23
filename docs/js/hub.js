@@ -41,6 +41,15 @@ export function buildFeed(s, now = new Date(), url = 'https://sudachi.citrusgrov
   });
   return { app: 'clementine', kind: 'journal-feed', contract: 1, updatedAt: now.toISOString(), entries };
 }
+/** Your year in Citrus: a few counts for each month of this year and last, nothing else. { 'YYYY-MM': {…} } */
+export function buildMonths(s, now = new Date()) {
+  const from = `${now.getFullYear() - 1}-01`, to = keyOf(now), out = {}, who = {};
+  const at = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && d <= to && d.slice(0, 7) >= from ? (out[d.slice(0, 7)] ||= { outings: 0, calls: 0, people: 0 }) : null;
+  for (const o of Object.values(s.outings || {})) { if (!o || o.planned) continue; const x = at(o.date); if (!x) continue; x.outings++; for (const w of o.who || []) (who[o.date.slice(0, 7)] ||= new Set()).add(w); }
+  for (const t of Object.values(s.touches || {})) { const x = at(t?.date); if (!x) continue; x.calls++; for (const w of t.who || []) (who[t.date.slice(0, 7)] ||= new Set()).add(w); }
+  for (const [k, w] of Object.entries(who)) out[k].people = w.size;
+  return out;
+}
 /** status.json for Citrus (HUB.md v2). `busyOf(date)` → [[start, end]] minutes you are busy (calendar), optional. */
 export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
   const c = CZ.custom(s); F.setTiming(c.social);
@@ -95,6 +104,7 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
     today: { date: t, done: !due.length },
     next, metrics, pending: pending.slice(0, 10), inbox, actions, dates: buildDates(s, now),
     extra: {
+      months: buildMonths(s, now),
       birthdays: bd.map(b => ({ name: b.name, label: b.label, birthday: b.birthday, date: keyOf(b.date), inDays: b.inDays, ...(b.age ? { age: b.age } : {}) })).slice(0, 8),
       upcoming: up.slice(0, 5).map(o => ({ date: o.date, ...(o.start != null ? { start: F.hhmm(o.start) } : {}), what: o.what || 'Meet-up', who: names(o.who) })),
       freeTonight: F.freeWith(s, startOfDay(now), { busy: busyOf(startOfDay(now)), now }).slice(0, 6).map(x => ({ name: F.shortName(x.f), from: F.hhmm(x.window[0]), to: F.hhmm(x.window[1]) })),

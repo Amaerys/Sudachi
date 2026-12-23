@@ -6,9 +6,9 @@ import { chromium, sleep, checker, root } from './helpers.mjs';
 import { shifts, state } from './fixture.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
-const { check, bad } = checker(); let offline = false; const asked = [];
+const { check, bad } = checker(); let offline = false, hang = false; const asked = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = http.createServer((q, r) => { if (offline) return q.socket.destroy(); asked.push(q.url); const u = new URL(q.url, 'http://x'); if (u.pathname === '/index.html') { r.writeHead(308, { Location: '/' + u.search }); return r.end(); }
+const server = http.createServer((q, r) => { if (offline) return q.socket.destroy(); if (hang) return; asked.push(q.url); const u = new URL(q.url, 'http://x'); if (u.pathname === '/index.html') { r.writeHead(308, { Location: '/' + u.search }); return r.end(); }
   const p = path.join(root, u.pathname === '/' ? 'index.html' : u.pathname); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); }).listen(0);
 await new Promise(r => server.on('listening', r)); const url = `http://localhost:${server.address().port}/`, browser = await chromium.launch();
 const calm = { ...state, outings: { o1: state.outings.o1 }, polls: {}, wishlist: {}, treats: {}, asks: {}, life: {}, touches: {} };
@@ -50,6 +50,7 @@ console.log('offline, sharing, erasing');
   await p.goto(`${url}?title=Someone&text=${encodeURIComponent('BEGIN:VCARD\nFN:Test Person\nTEL:0555987654\nEND:VCARD')}`); await sleep(900); check(/Test Person/.test(await p.locator('.sheet').innerText()), 'a shared contact opens in Sudachi');
   check(!asked.some(u => /555987654|Test|\?/.test(u)), 'and never reaches the server'); check(await p.evaluate(async () => { for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (/\?|index\.html/.test(r.url.replace(/^https:\/\/fonts.*/, ''))) return false; return true; }), 'or the cache');
   offline = true; for (const u of ['', 'index.html', '?do=birthdays', 'index.html#free']) { await p.goto(url + u).catch(() => {}); await sleep(500); check(await p.locator('section.view.active h1').count() >= 1, `opens offline at /${u}`); } offline = false;
+  hang = true; const t0 = Date.now(); await p.goto(url).catch(() => {}); await p.waitForSelector('#view-today .card', { timeout: 15000 }).catch(() => {}); const took = Date.now() - t0; hang = false; check(took < 3500, `weak signal, a server that never answers: Today is there after ${took} ms`);
   await p.goto(url); await sleep(500); await p.click('#btnMore'); await p.click('button:has-text("Erase this device")'); await sleep(200); await p.click('.sheet button.danger'); await sleep(1500);
   check(await p.evaluate(() => Object.keys(window.__clementine.store.get().friends || {}).length) === 0, 'erasing really erases (both copies on the device)'); check(!errors.length, `no page errors ${errors.slice(0, 2)}`); await ctx.close(); }
 await browser.close(); server.close(); if (bad()) { console.log(`${bad()} check(s) FAILED`); process.exit(1); } console.log('all good'); process.exit(0);

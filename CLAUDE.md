@@ -1,17 +1,68 @@
-# Sudachi (formerly Clementine) — notes for Claude
+# Sudachi (formerly Clementine): repair guide
 
-- Renamed 26/11/2026: the app shows **Sudachi** (social red `#ff4d5e`, logo: red wheel with a heart + small orange family wheel). Internal id stays `clementine` (Drive tag, status `app`, storage keys, packet names, repo URL) until a coordinated rename across Citrus, Mandarin and the drive layout.
+## 1. What it is
+The owner's people app: who to say hi to, who is free around the shifts, outings, birthdays, small facts, shared bills. Live at https://sudachi.citrusgrove.dev/ (Cloudflare Worker `sudachi`). Split from Citrus Maxima (Amaerys/citrus-maxima) on 16/11/2026 after Mandarin (now Opus), renamed on 26/11/2026: the screen says **Sudachi** (social red `#ff4d5e`, a red wheel with a heart and a small orange family wheel). The internal id stays `clementine` (Drive tag, status `app`, storage keys, packet names) until a coordinated rename across Citrus, Opus and the drive layout: changing it alone would orphan the data on every device. Another app, MyLibrary, still uses the id `sudachi`. Plain English in the UI, dates dd/mm/yyyy, metric. Vanilla ES modules, no build step, no dependencies, no AI or API calls. It works without Google.
 
-- Owner's app: Social & People, split from Citrus Maxima (Amaerys/citrus-maxima) on 16/11/2026, after Mandarin. Plain English in the UI, dates dd/mm/yyyy, metric.
-- One data owner per kind: every contact card (friends, family, colleagues, nurses), friends and groups, outings, polls, wishlist, treats, birthdays → Clementine. Shifts and rotas → Mandarin (read from `hub/mandarin/shifts.json` by `roster.js`). Goals → Citrus Plan. Never write into another app's Drive folder.
-- Folders are found by tag (`claude/drive-layout.md`): `appProperties.citrusApp`, oldest if twins, old path `My Apps/hub/<id>` only as a fallback (google.js `appFolder`). Clementine tags only its own folder, never moves or renames it, never creates My Apps once a tag exists; status.json says `drive.byTag: true`.
-- Drive contract: `HUB.md` in the Citrus repo. Clementine writes `My Apps/hub/clementine/{state,status,contacts}.json` and `backups/`. Mandarin reads Clementine's `state.json` (contacts + friends) for its Call/WhatsApp buttons; keep those two collections' shapes stable.
-- Cards link to rota rows by rota key: `id:<staff id>` or `name:<lower-case name>`, the same keys Mandarin uses.
-- Before every deploy: `bash test/all.sh` must pass, then `sh scripts-bump.sh` (service worker module list and cache name).
-- Never commit real names, phone numbers, handles or staff IDs: tests use made-up people (`test/fixture.mjs`); real data stays out of the repo (`test/data/` is git-ignored).
-- Browser tests pin the clock (`page.clock.install`) and run in Asia/Riyadh.
-- Keep `tools/check-imports.mjs` green: every named import and `X.name` use must exist.
+## 2. Map of the code (`docs/` is the whole site)
+- `index.html`: the shell and the theme before first paint. `css/app.css`: one long file, newest rules at the end win. `sw.js`: offline.
+- `js/app.js`: start-up, tabs, `render()`, sync, calendar, sheets, search, Settings, backup and restore, `?do=` links, `VERSION`.
+- `js/store.js`: the one state, the device copies, `sanitize`, `mergeStates`, `RECORD_MAPS`. `devstore.js`: IndexedDB. `store-alerts.js`: the "damaged copy" message.
+- `js/google.js`: sign-in, Drive and Calendar. `cloudparts.js`: how the state is split into files. `backup-check.js`: what a restore lets in.
+- `js/social.js`: friends, free time, outings, touches, birthdays, balances (pure). `hello.js`: who to write to and the first line (pure). `life.js`: circles, life events, things to ask, trees (pure). `extras.js`: polls, wishlist, treats (pure). `facts.js`: small facts, also from the journal (pure).
+- `js/social-ui.js`: Today, Free, Outings, the + sheet, the outing sheet. `person-ui.js`: a person's page, log a call, settle up. `people-ui.js`: the People tab, birthdays. `life-ui.js`, `plans-ui.js`, `facts-ui.js`, `avatar.js`, `card.js`: their sheets.
+- `js/roster.js`: who works when, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
+
+## 3. Run, test, release
+```
+python3 -m http.server -d docs 8000     # open http://localhost:8000/
+bash test/all.sh                        # must pass before every deploy; Playwright from /opt/npm-tools
+TZ=Asia/Riyadh node test/taps.mjs       # one test
+sh scripts-bump.sh                      # before every deploy: module list and cache name in docs/sw.js
+```
+- Release: raise `VERSION` in `docs/js/app.js`, add a short entry to README, tests pass, bump, push to `main`. Cloudflare Workers Builds deploys each push (no build command, deploy `npx wrangler deploy`; the domain is set in the Cloudflare dashboard, not in `wrangler.jsonc`).
+- Check it: `curl -s https://sudachi.citrusgrove.dev/sw.js | grep "const CACHE"` must show the name in the repo; Settings shows the version.
+- Go back: Cloudflare › Workers › `sudachi` › Deployments › Rollback, or `git revert` and push. Data is not touched by either.
+- Browser tests pin the clock (`page.clock.install`) and run in Asia/Riyadh. Keep `tools/check-imports.mjs` green: every named import and `X.name` use must exist.
 - Add seminal upgrades to the App Building Master Log (skill: app-master-log).
-- Tone (1.5): never "overdue", "late", red or a count of people you owe. One hello a day (`hello.js`), and every WhatsApp or call button logs the contact through `SU.inTouch` with an Undo. Features nobody uses stay hidden until they hold something (`CZ.custom().tabs.auto`, `renderPeople`).
-- The service worker caches `./`, never `index.html` (Cloudflare answers it with a 308), and asks for the page without its query, so shared contacts stay on the phone. `test/daily.mjs` serves the site that way.
+
+## 4. Data
+- One data owner per kind: every contact card (friends, family, colleagues, nurses), friends and groups, outings, polls, wishlist, treats, birthdays belong to Sudachi. Shifts and rotas belong to Opus (read from `hub/mandarin/shifts.json` by `roster.js`). Goals belong to Citrus Plan.
+- State: localStorage `clementine.state.v1` (quick copy), IndexedDB `clementine` (two alternating copies), `clementine.state.v1.bak` (last clean start), `clementine.state.corrupt.<time>` (a copy that could not be read).
+- Device only: `clementine.google` (token), `clementine.google.mode`, `clementine.ui`, `clementine.dirty` (not on Drive yet), `clementine.drive.*`, `clementine.hub`, `clementine.shifts`, `clementine.events` (calendar), `clementine.hi` (passed over today), `clementine.preRestore`.
+- Collections: `friends, contacts, groups, outings, polls, wishlist, treats, touches, life, asks, ties, facts, reviews`, plus `settings`, `deleted` (tombstones `friend:<id>` and so on), `stamps`. Each record has `at` (last edit). An outing: `{date, start?, who[], what, where, rating, notes, planned, bring[], cost}`. A touch: `{who[], kind, date, note}`. Shapes are commented in `defaults()` in `store.js`.
+- Cards link to rota rows by rota key: `id:<staff id>` or `name:<lower-case name>`, the same keys Opus uses.
+- Drive (contract: `HUB.md` in the Citrus repo, layout: `claude/drive-layout.md`): folders are found by tag `appProperties.citrusApp = clementine`, oldest if twins, old path `My Apps/hub/clementine` only as a fallback (`folderOf` in `google.js`). Inside: `state.json` (core with friends and contacts) + `part-00…07.json`, `status.json`, `contacts.json`, `journal.json`, `backups/` (14 daily copies, plus one before a restore, a merge, a migration or a mass delete).
+- Reads: Opus `shifts.json`, Zest `status.json` (`extra.shopping.bought`), Citrus `people-facts.json`, once Citrus `state.json`.
+- Others read: Opus reads `state.json` (friends + contacts) for its Call and WhatsApp buttons; Citrus reads `status.json` (contract 2, `drive.byTag: true`, `dates`, `extra`) and `journal.json` (`kind: journal-feed`, contract 1: notes on outings); `contacts.json` is numbers by rota key, never notes. Built in `hub.js`, checked by `test/hub.mjs`.
+
+## 5. What must never change
+- The keys, IndexedDB name, Drive tag, app id and packet names above; `PARTS = 8` and `CORE_MAPS` in `cloudparts.js`; the shapes of `friends` and `contacts`; the field names in the shared files.
+- The Google client id in `store.js` (shared by the whole family) and the return address `https://sudachi.citrusgrove.dev/`.
+- Never write into another app's Drive folder. Sudachi tags only its own folder, never moves or renames it, never creates My Apps once a tag exists.
+- Never add a migration that drops something. Unknown fields and collections are kept on purpose.
+- Never commit real names, phone numbers, handles or staff IDs: tests use made-up people (`test/fixture.mjs`); real data stays out of the repo (`test/data/` is git-ignored).
 - status.json: no phone numbers, staff numbers, notes or asks; `dates` carry first names only.
+- Tone (1.5): never "overdue", "late", red or a count of people you owe. One hello a day (`hello.js`), and every WhatsApp or call button logs the contact through `SU.inTouch` with an Undo. Features nobody uses stay hidden until they hold something (`CZ.custom().tabs.auto`, `renderPeople`).
+
+## 6. Known traps
+- The service worker caches `./`, never `index.html` (Cloudflare answers it with a 308, and a cached redirect cannot open the app), and asks for the page without its query, so shared contacts stay on the phone. `test/daily.mjs` serves the site that way.
+- `sw.js` asks the network first, so a release shows at once. On weak signal it waits 1.5 s once, then takes everything else of that start from the cache (`weakUntil`).
+- `FONT_CSS` in `sw.js` must be the same address as in `index.html`, or the headings have no font offline.
+- `render()` replaces the whole screen. Doing that between press and release loses a mouse click (that is why `renewOnTap` in `google.js` speaks up once, and late).
+- A sheet that shows a change is closed and opened again; keep `scrollTop` and add the class `still`, as `refresh` in `person-ui.js` does, or it jumps to the top.
+- A new collection goes in `RECORD_MAPS` (`store.js`) and in `MAPS` in `backup-check.js`. Until 1.7 five were missing there and a restore dropped them (`test/taps.mjs` checks it).
+- `inTouch` waits a moment before it redraws, so that the WhatsApp link opens first; its message appears when you come back.
+- Free time is honest: an evening between two long shifts does not count, and a day the rota does not cover is "rota not in Opus yet", never a day off.
+- `node --check` misses module errors: use `node --experimental-default-type=module --check <file>`.
+- Shared with the family, the same in every app (change it everywhere or nowhere): `docs/js/quiet.js` and the one-line script at the top of `index.html` that hands Google's answer to it. Without that line Sudachi would start a second time inside the hidden frame. `test/quiet.mjs`.
+- The one backup in Citrus: `checkBackup` takes Sudachi's part out of a file of `kind: 'family-backup'`, and `?do=restore&file=<Drive id>` opens the usual preview with it. Citrus's `test/family.mjs` runs that against this repo. A collection added to `RECORD_MAPS` in `store.js` must also be in `MAPS` in `backup-check.js`, or a restore loses it.
+- `status.json` › `extra.months` (`buildMonths` in `hub.js`): plain counts per month for the year page in Citrus. No names, no notes.
+
+## 7. If X breaks, look at Y
+- Won't sync: Settings › Diagnostics for the last problem; then `refreshAllInner` in `app.js`. A failed sync tries again after 30 s, 2, 5 and 15 min.
+- Asks for Google again: since this release `quiet.js` fetches the next hour's key in a hidden frame, so a tap is only needed when that fails (the browser blocks Google's cookies in frames, or Google wants its yes again). the token lives one hour by design. A small Reconnect in the top bar is normal; the banner appears only after a day without a sync (`authBanner`). A Google Cloud project in "Testing" also ends the permission after 7 days. An error page at Google: the return address is missing in the Google client.
+- Shows an old version: compare `const CACHE` live and in the repo (was the bump forgotten?), then close and open the app twice.
+- White screen or "This screen hit a problem": the message is on the card; run `node tools/check-imports.mjs`, then `test/smoke.mjs`.
+- Lost data: Settings › Backup and data › restore a daily backup; the `backups/` folder on Drive; the `clementine.state.*` keys above. Drive also keeps older versions of `state.json`.
+- Nobody shows as free: is the rota in Opus loaded that far, and is the person linked to a rota row? Then `syncHub` in `app.js` and `roster.js`.
+- Nothing from Sudachi in Citrus or Opus: Settings › Your apps › Publish now, then look at `status.json`, `journal.json` and `state.json` in the Drive folder (`publish` in `app.js`).

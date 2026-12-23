@@ -29,11 +29,12 @@ export function personSheet(key) {
     SU.reach({ name: p.name, phone: c.phone, whatsapp: c.whatsapp, snap: c.snap, insta: c.insta }, ''),
     !F.hasCard(c) ? h('div', { class: 'tiny dim' }, 'No numbers or socials saved yet.') : null,
     c.birthday ? h('div', { class: 'small' }, `🎂 ${F.fmtBirthday(c.birthday)}`) : null, c.note ? h('div', { class: 'small fr-note' }, c.note) : null,
-    KU.factsPart(key, R.bare(p.name), () => { box.close(); personSheet(key); }),
+    KU.factsPart(key, R.bare(p.name), () => { const y = box.box.scrollTop; box.close(); const b = personSheet(key); if (b) { b.box.classList.add('still'); b.box.scrollTop = y; } }),
     R.has() ? h('div', { class: 'pc-week' }, week.map(({ d, sh }) => h('div', { class: `pc-d ${sh?.kind || 'unknown'}` }, h('small', {}, `${DAY_SHORT[d.getDay()]} ${d.getDate()}`), h('b', {}, sh ? (sh.kind === 'work' ? sh.code : sh.kind === 'off' ? 'off' : sh.kind === 'leave' ? 'L' : '·') : '?')))) : null,
     h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn primary grow', onClick: () => { box.close(); contactSheet(p); } }, F.hasCard(c) ? '✎ Edit card' : '＋ Numbers & socials'),
       h('button', { class: 'btn grow', onClick: () => { const before = S(); ctx.update(x => F.friendFromPerson(x, p)); box.close(); const f = F.friendList(S()).find(x => x.rotaKey === key); toast(`${R.bare(p.name)} is now a friend: their shifts feed Who is free`, 'ok', { action: { label: 'Undo', run: () => ctx.update(x => { let y = ctx.revert(x, 'friends', 'friend', f.id, undefined); return ctx.revert(y, 'contacts', 'contact', key, before.contacts?.[key]); }) } }); } }, '⭐ Make a friend'),
       R.has() ? h('button', { class: 'btn grow', onClick: () => { box.close(); SU.findSheet([key]); } }, '🔎 Find a day') : null)]);
+  return box;
 }
 /** Edit a colleague's numbers, socials, nickname, birthday and note. */
 export function contactSheet(p) {
