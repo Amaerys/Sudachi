@@ -223,7 +223,7 @@ function dayBody(d, people, step) {
       : h('div', { class: 'small muted' }, past ? 'Nothing left today that suits you all.' : 'No time when you are all free that day.'),
     outs.length ? h('div', { class: 'list', style: { margin: '8px 0' } }, outs.map(o => h('div', { class: 'item clickable', onClick: () => { closeSheets(); outingSheet(o); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, `${o.planned ? '📅' : '✓'} ${o.what || 'Meet-up'}${o.start != null ? ` · ${F.hhmm(o.start)}` : ''}`), h('div', { class: 'meta' }, o.who.map(w => nameOf(w, o)).join(', ')))))) : null,
     ev ? h('div', { class: 'tiny dim' }, `${ev} event${ev > 1 ? 's' : ''} in your calendar already taken out of your free time.`) : null,
-    h('div', { class: 'dl' }, h('div', { class: 'dl-axis' }, h('span', {}), h('div', {}, ['08', '12', '16', '20', '24'].map(t => h('small', {}, t)))), line('You', me, stateText(me, me.windows, 'gp'), !!common?.me && !!common?.window), st.map(({ f, x }) => line(nm(f), x, stateText(x, x.windows, R.unitOf(f.rotaKey)), !!common?.free.includes(f), f)))];
+    h('div', { class: 'dl' }, h('div', { class: 'dl-axis' }, h('span', {}), h('div', {}, ['08', '12', '16', '20', '24'].map(t => h('small', {}, t)))), line('You', me, stateText(me, me.windows, 'gp'), !!common?.me && !!common?.window), [...st].filter(({ x }) => x.status !== 'unknown' || x.windows.length).sort((a, b) => !!common?.free.includes(b.f) - !!common?.free.includes(a.f)).map(({ f, x }) => line(nm(f), x, stateText(x, x.windows, R.unitOf(f.rotaKey)), !!common?.free.includes(f), f)))];
 }
 
 // ───────────── find a day for any group of people in the app

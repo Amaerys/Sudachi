@@ -20,8 +20,8 @@ export const partMark = (sh) => sh?.kind === 'work' && !sh.overtime && /^[EN]$/.
 /** The picture of a shift in its colour: a square that fits a list, a tile or the corner of a face. A letter when the place has no picture. */
 export function shiftPic(sh, size = 26, unit = '') {
   if (sh?.kind !== 'work') return null;
-  const pic = shiftIcon(sh, Math.round(size * .66)), short = R.shortOf(sh, unit);
-  return h('span', { class: `sh-pic ${placeCls(sh) || `pl-none pp-${sh.part || 'D'}`}`, style: { '--z': `${size}px` }, title: shiftWords(sh, unit) }, pic || h('b', {}, (short || PART[sh.part] || '·')[0].toUpperCase()), size >= 22 ? partMark(sh) : null);
+  const pic = shiftIcon(sh, Math.round(size * .66));
+  return h('span', { class: `sh-pic ${placeCls(sh) || `pl-none pp-${sh.part || 'D'}`}`, style: { '--z': `${size}px` }, title: shiftWords(sh, unit) }, pic || h('b', {}, sh.overtime ? '+' : (PART[sh.part] || 'work')[0].toUpperCase()), size >= 22 ? partMark(sh) : null);
 }
 /** Seven days of someone's rota as tiles, with ‹ › and a swipe for the next week. `open(d)`: what a press on a day does. */
 export function weekOf(key, open = null, from = startOfDay(new Date())) {
