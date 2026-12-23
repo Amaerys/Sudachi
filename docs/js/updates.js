@@ -12,7 +12,9 @@ function ready() {
   if (!touched && !busy()) return go();
   if (!told) { told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: go } }); }
 }
-export async function startUpdates() {
+/** opened: this start came with something to show (a link, a shared chat): it is never thrown away by a restart, the new release says so instead. */
+export async function startUpdates({ opened = false } = {}) {
+  if (opened) touched = true;
   const sw = navigator.serviceWorker; if (!sw) return; const had = !!sw.controller; let last = Date.now();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, capture: true, passive: true });
   // the new release may also be let in by the page that was just left (it says so while it goes away): then this one is the old one, and follows

@@ -13,6 +13,12 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.13 (23/12/2026)
+- **Type it in one line** (the + sheet, the search, or the key `t`): "dinner with Annie tomorrow at 8, 120 SAR". It shows what it understood, asks when a name fits two people, and saves on your tap, with Undo. English, German and Arabic.
+- Outings and calls typed in Citrus arrive here by themselves; when Sudachi can't tell who you meant, Today asks.
+- The search in Citrus can open a person or an outing here (`?do=open&id=`).
+- The sign-out button says that it signs you out of all your Citrus apps. A link or a shared chat is never lost to an update.
+
 ## 1.12 (23/12/2026)
 - Drawn pictures in place of emojis on every screen, in the Seventies print of the family. Pick one as a face or for a group. The first lines Sudachi suggests for WhatsApp are plain words now.
 

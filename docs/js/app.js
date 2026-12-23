@@ -111,7 +111,7 @@ async function boot() {
   handleIncoming();
   if (!rt.handled) show(location.hash.replace('#', '') || CZ.custom(S()).start);
   window.sudachiUp?.();   // the first screen stands: the guard in index.html can rest
-  coming.finally(() => startUpdates());   // never a restart while Google's answer is being exchanged
+  coming.finally(() => startUpdates({ opened: rt.handled }));   // never a restart while Google's answer is being exchanged
   initPad({ tabs: () => CZ.visibleTabs(S()), show, back: () => { if (!closeTopSheet()) history.back(); } });   // Steam Deck / any controller: A select, B back, D-pad focus, L/R tabs
   const cid = S().settings.clientId;
   G.onAuthChange(() => { renderSync(); render(); if (G.isSignedIn()) restoreFromCitrus(); });
