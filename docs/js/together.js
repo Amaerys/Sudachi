@@ -58,7 +58,7 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), bad = (no, ...words) 
 /** Up to `n` things to do with one or more people: [{ icon, title, what, why, src, food }], the ones that fit what you know first.
  *  `what` goes into the plan and the message. Food someone may not eat is left out for the whole group. */
 export function suggest(s, ids, { data = load(), now = new Date(), n = 6 } = {}) {
-  const fr = ids.map(id => s.friends?.[id]).filter(Boolean); if (!fr.length) return []; const who = fr.map(f => ({ f, k: known(s, f), n: F.shortName(f) })), no = [...new Set(who.flatMap(w => w.k.no))], notes = who.filter(w => w.k.food).map(w => `${w.n}: ${w.k.food}`), out = [];
+  const fr = ids.map(id => s.friends?.[id]).filter(Boolean); if (!fr.length) return []; const who = fr.map(f => ({ f, k: known(s, f), n: F.shortName(f) })), no = [...new Set(who.flatMap(w => w.k.no))], notes = who.filter(w => w.k.food).map(w => fr.length > 1 ? `${w.n}: ${w.k.food}` : w.k.food), out = [];
   const add = (score, x) => { if (!out.some(y => y.title.toLowerCase() === x.title.toLowerCase())) out.push({ score, food: '', ...x }); };
   const fits = (topics) => { const l = who.map(w => ({ w, t: w.k.topics.filter(t => topics.includes(t)) })).filter(x => x.t.length); return l.length ? { score: l.length * 12 + l.reduce((a, x) => a + x.t.length, 0) * 2, why: l.map(x => `${x.w.n} likes ${x.t.slice(0, 2).join(' and ')}`).join(', ') } : null; };
   for (const m of data.media) {

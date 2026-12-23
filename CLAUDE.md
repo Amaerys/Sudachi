@@ -11,6 +11,7 @@ The owner's people app: who to say hi to, who is free around the shifts, outings
 - `js/social.js`: friends, free time, outings, touches, birthdays, balances (pure). `hello.js`: who to write to and the first line (pure). `life.js`: circles, life events, things to ask, trees (pure). `extras.js`: polls, wishlist, treats (pure). `facts.js`: small facts, also from the journal (pure).
 - `js/today-ui.js`: Today and its cards, Arrange Today. `grid-ui.js`: who is free, people × days. `social-ui.js`: Free, Outings, the day sheet, the + sheet, the outing sheet. `person-ui.js`: a person's page, log a call, settle up. `people-ui.js`: the People tab, birthdays. `life-ui.js`, `plans-ui.js`, `facts-ui.js`, `avatar.js`, `card.js`: their sheets.
 - `js/menu.js`: what a hold or right click opens (a person, a colleague, a day). `hold.js`: holds and swipes. `hint.js`: the "?" (`hint`, `about`). `fold.js`: the folding corner. `keep.js`: which filter and view this device was on. `places.js`, `icons.js`: pictures and place colours, copied from Opus (change them there first). `shift-ui.js`: a shift as a picture and in words (`shiftPic`, `shiftWords`, `weekOf`).
+- `js/together.js`: what you could do with someone, from MyLibrary, Zest, the wishlist and rated places (pure); `recall.js`: cards about your people (pure); `together-ui.js`: both on screen.
 - `js/roster.js`: who works when, and colleagues' overtime, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
 
 ## 3. Run, test, release
@@ -19,6 +20,7 @@ python3 -m http.server -d docs 8000     # open http://localhost:8000/
 bash test/all.sh                        # must pass before every deploy; Playwright from /opt/npm-tools
 JSDOM_DIR=/folder/with/jsdom node test/walk.mjs [time] [width]   # the real app with made-up people, no browser needed
 TZ=Asia/Riyadh node test/taps.mjs       # one test
+OLD_DIR=/folder/with/1.7.0 JSDOM_DIR=... node test/upgrade.mjs   # an update loses nothing, and the old version still reads our files
 sh scripts-bump.sh                      # before every deploy: module list and cache name in docs/sw.js
 ```
 - Release: raise `VERSION` in `docs/js/app.js`, add a short entry to README, tests pass, bump, push to `main`. Cloudflare Workers Builds deploys each push (no build command, deploy `npx wrangler deploy`; the domain is set in the Cloudflare dashboard, not in `wrangler.jsonc`).
@@ -31,11 +33,11 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 ## 4. Data
 - One data owner per kind: every contact card (friends, family, colleagues, nurses), friends and groups, outings, polls, wishlist, treats, birthdays belong to Sudachi. Shifts and rotas belong to Opus (read from `hub/mandarin/shifts.json` by `roster.js`). Goals belong to Citrus Plan.
 - State: localStorage `clementine.state.v1` (quick copy), IndexedDB `clementine` (two alternating copies), `clementine.state.v1.bak` (last clean start), `clementine.state.corrupt.<time>` (a copy that could not be read).
-- Device only: `clementine.google` (token), `clementine.google.mode`, `clementine.ui`, `clementine.dirty` (not on Drive yet), `clementine.drive.*`, `clementine.hub`, `clementine.shifts`, `clementine.events` (calendar), `clementine.hi` (passed over today), `clementine.folded` (closed cards), `clementine.view` (filters and views), `clementine.overtime`, `clementine.preRestore`.
+- Device only: `clementine.google` (token), `clementine.google.mode`, `clementine.ui`, `clementine.dirty` (not on Drive yet), `clementine.drive.*`, `clementine.hub`, `clementine.shifts`, `clementine.events` (calendar), `clementine.hi` (passed over today), `clementine.folded` (closed cards), `clementine.view` (filters and views), `clementine.overtime`, `clementine.together` (what MyLibrary and Zest gave last), `clementine.preRestore`.
 - Collections: `friends, contacts, groups, outings, polls, wishlist, treats, touches, life, asks, ties, facts, reviews`, plus `settings`, `deleted` (tombstones `friend:<id>` and so on), `stamps`. Each record has `at` (last edit). An outing: `{date, start?, who[], what, where, rating, notes, planned, bring[], cost}`. A touch: `{who[], kind, date, note}`. Shapes are commented in `defaults()` in `store.js`.
 - Cards link to rota rows by rota key: `id:<staff id>` or `name:<lower-case name>`, the same keys Opus uses.
 - Drive (contract: `HUB.md` in the Citrus repo, layout: `claude/drive-layout.md`): folders are found by tag `appProperties.citrusApp = clementine`, oldest if twins, old path `My Apps/hub/clementine` only as a fallback (`folderOf` in `google.js`). Inside: `state.json` (core with friends and contacts) + `part-00…07.json`, `status.json`, `contacts.json`, `journal.json`, `backups/` (14 daily copies, plus one before a restore, a merge, a migration or a mass delete).
-- Reads: Opus `shifts.json` (`months` when it has it) and `overtime.json` (colleagues' overtime, `kind: 'team-overtime'`; it is other people's work: never publish it, share it or put it in a packet), Zest `status.json` (`extra.shopping.bought`), Citrus `people-facts.json`, once Citrus `state.json`.
+- Reads: Opus `shifts.json` (`months` when it has it) and `overtime.json` (colleagues' overtime, `kind: 'team-overtime'`; it is other people's work: never publish it, share it or put it in a packet), Zest `status.json` (`extra.shopping.bought`, `extra.together`) and `journal.json` (places with stars), MyLibrary `status.json` (`extra.now`, `extra.pick`, or `extra.together` once it sends it), Citrus `people-facts.json`, once Citrus `state.json`.
 - Others read: Opus reads `state.json` (friends + contacts) for its Call and WhatsApp buttons; Citrus reads `status.json` (contract 2, `drive.byTag: true`, `dates`, `extra`) and `journal.json` (`kind: journal-feed`, contract 1: notes on outings); `contacts.json` is numbers by rota key, never notes. Built in `hub.js`, checked by `test/hub.mjs`.
 
 ## 5. What must never change
@@ -47,6 +49,7 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 - status.json: no phone numbers, staff numbers, notes or asks; `dates` carry first names only.
 - Tone (1.5): never "overdue", "late", red or a count of people you owe. One hello a day (`hello.js`), and every WhatsApp or call button logs the contact through `SU.inTouch` with an Undo. Features nobody uses stay hidden until they hold something (`CZ.custom().tabs.auto`, `renderPeople`).
 
+- `together.js`: ideas come only from saved words and what the user already has; say why in each row, leave out food someone avoids for the whole group, and never claim a like that was not written down. `recall.js`: cards open only when the user opens them; keep no score, no count, no reminder.
 - Everything a hold or a swipe does has an ordinary button too. A rota code (D1, QX) never shows on screen: `shiftWords` and `shiftPic` say the place.
 - Explanations go behind the "?"; dates, warnings and anything missing stay in view. Only a card that folds has the orange corner.
 
