@@ -29,12 +29,13 @@ import * as TG from './together.js';
 import * as TGU from './together-ui.js';
 import * as IK from './intake-ui.js';
 import { startUpdates, checkNow } from './updates.js';
+import { initChat, openChat, chatHelp } from './chat-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.10.1';
+export const VERSION = '1.11.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -96,8 +97,8 @@ async function boot() {
   });
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
-  const sub = { restore: (j, name) => restoreSheet(j, { source: name }), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  const sub = { restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -156,6 +157,13 @@ function cheer(from) {
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
 const DO = { open: ['outings', 'open'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+/** What sw.js put aside when something was shared: taken once, gone from there at once. */
+async function takeShared() {
+  try {
+    const c = await caches.open('clementine-shared'), i = await c.match('./shared-info'), f = await c.match('./shared-file'); await caches.delete('clementine-shared'); if (!i) return; const x = await i.json();
+    if (f) IK.openFile(new File([await f.blob()], x.file)); else if (x.title || x.text || x.url) LU.sharedSheet(x);
+  } catch (e) { toast('What you shared did not arrive. Try again, or open the file here', 'err'); console.warn('shared', e); }
+}
 function handleIncoming() {
   try {
     const q = new URLSearchParams(location.search);
@@ -164,7 +172,8 @@ function handleIncoming() {
     if (from === 'citrus') { rt.fromCitrus = true; try { sessionStorage.setItem('clementine.fromCitrus', '1'); } catch {} }
     else { try { if (sessionStorage.getItem('clementine.fromCitrus')) rt.fromCitrus = true; } catch {} }   // kept over a reload
     if (from === 'mandarin') rt.fromMandarin = true;
-    // shared from another app (manifest share_target): a link, a place, a message or a contact → a proposal, nothing saved yet
+    if (action === 'shared') { history.replaceState(null, '', location.pathname + '#today'); rt.handled = true; show('today'); takeShared(); return; }
+    // shared from another app (manifest share_target, before 1.11 by address): a link, a place, a message or a contact → a proposal, nothing saved yet
     const shared = !action && (q.get('text') || q.get('url') || q.get('title')) ? { title: q.get('title') || '', text: q.get('text') || '', url: q.get('url') || '' } : null;
     if (shared) { history.replaceState(null, '', location.pathname + '#today'); rt.handled = true; show('today'); setTimeout(() => LU.sharedSheet(shared), 300); return; }
     const target = DO[action] || DO[location.hash.replace('#', '')] || null;
@@ -473,7 +482,7 @@ async function syncHub({ full = false } = {}) {
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
   if (zest?.data?.extra?.shopping?.bought) { const before = S(), r = L.boughtFrom(before, zest.data.extra.shopping.bought); if (r.ticked.length) { store.replaceState(r.state, { bump: true, exact: before }); toast(`Bought in Zest: ${r.ticked.slice(0, 3).join(', ')} ticked off`, 'ok', { action: { label: 'Undo', run: () => { store.replaceState(before, { bump: true, exact: S() }); render(); } } }); } }
   // what you could do with someone: your shelf in MyLibrary (its id is still `sudachi`), your dishes and rated places in Zest
-  if (full || Date.now() - Date.parse(TG.load().at || 0) > 3600000) { const lib = await G.readOtherFile(root, 'sudachi', 'status.json').catch(() => null), feed = await G.readOtherFile(root, 'zest', 'journal.json').catch(() => null); if (lib?.data || zest?.data || feed?.data) TG.keepAll({ ...(lib?.data ? { media: TG.readLibrary(lib.data) } : {}), ...(zest?.data || feed?.data ? TG.readZest(zest?.data, feed?.data) : {}) }); }
+  if (full || Date.now() - Date.parse(TG.load().at || 0) > 3600000) { const lib = await G.readOtherFile(root, 'sudachi', 'status.json').catch(() => null), feed = await G.readOtherFile(root, 'zest', 'journal.json').catch(() => null); if (lib?.data) rt.libTaken = lib.data.extra?.outbox?.taken || {}; if (lib?.data || zest?.data || feed?.data) TG.keepAll({ ...(lib?.data ? { media: TG.readLibrary(lib.data) } : {}), ...(zest?.data || feed?.data ? TG.readZest(zest?.data, feed?.data) : {}) }); }
   // small facts about people kept in the journal (Citrus › Mind): only the person and the fact are ever in that file
   const pf = K.clean((await G.readOtherFile(root, 'citrus', 'people-facts.json').catch(() => null))?.data);
   if (pf) { const before = S(), r = K.importFacts(before, pf); if (r.changed) { store.replaceState(r.state, { bump: true, exact: before }); if (r.people.length) toast(`Added from your journal: ${r.people.slice(0, 3).join(', ')}`, 'ok'); } }
@@ -519,6 +528,8 @@ async function publish() {
   await G.writeOwnFile(root, 'contacts.json', HUB.buildContacts(S(), now), { omit: ['updatedAt'] });
   // notes on outings for the journal in Citrus; once written it stays in step, also when the last note goes
   const feed = HUB.buildFeed(S(), now), wrote = localStorage.getItem('clementine.feed'); if (feed.entries.length || wrote) { await G.writeOwnFile(root, HUB.FEED_FILE, feed, { omit: ['updatedAt'] }); if (!wrote) try { localStorage.setItem('clementine.feed', '1'); } catch {} }
+  // recommendations for MyLibrary, the same way: written once there is one, in step afterwards
+  const box = HUB.buildOutbox(S(), now, rt.libTaken || {}), had = localStorage.getItem('clementine.outboxFile'); if (box.items.length || had) { await G.writeOwnFile(root, HUB.OUTBOX_FILE, box, { omit: ['updatedAt'] }); if (!had) try { localStorage.setItem('clementine.outboxFile', '1'); } catch {} }
   rt.publishedAt = Date.now();
 }
 

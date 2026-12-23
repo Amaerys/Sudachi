@@ -41,6 +41,13 @@ export function buildFeed(s, now = new Date(), url = 'https://sudachi.citrusgrov
   });
   return { app: 'clementine', kind: 'journal-feed', contract: 1, updatedAt: now.toISOString(), entries };
 }
+/** Books, films, games and music people recommended, for MyLibrary (its id is `sudachi`): the shape of the Citrus hand-over, contract 1, type `add`,
+ *  with `from` = first name of who said it. An item stays 60 days, or until MyLibrary says it has it (`taken`), or until you remove it here. */
+export const OUTBOX_FILE = 'outbox.json', REC_TYPES = ['book', 'show', 'movie', 'anime', 'manga', 'game', 'album'];
+export function buildOutbox(s, now = new Date(), taken = {}) {
+  const items = Object.values(s.recs || {}).filter(r => r?.id && r.title && REC_TYPES.includes(r.kind) && !taken[r.id] && +now - (r.at || 0) < 60 * 864e5).sort((a, b) => a.id < b.id ? -1 : 1).map(r => { const f = s.friends?.[r.who]; return { id: r.id, to: 'sudachi', type: 'add', at: new Date(r.at || +now).toISOString(), date: r.date || keyOf(now), data: { title: r.title, kind: r.kind, ...(r.by ? { by: r.by } : {}), ...(f ? { from: String(f.nick || f.name).split(' ')[0] } : {}) }, raw: r.title }; });
+  return { app: 'clementine', kind: 'outbox', contract: 1, updatedAt: now.toISOString(), items };
+}
 /** Your year in Citrus: a few counts for each month of this year and last, nothing else. { 'YYYY-MM': {…} } */
 export function buildMonths(s, now = new Date()) {
   const from = `${now.getFullYear() - 1}-01`, to = keyOf(now), out = {}, who = {};

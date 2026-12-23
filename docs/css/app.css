@@ -1492,3 +1492,7 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 .pf-until { width: auto; min-height: 38px; } .pf-past summary { cursor: pointer; padding: 8px 0; } .pf-past .pf-row { opacity: .7; }
 
 #bootMsg { padding: 28px 20px; text-align: center; color: var(--muted); font-size: 16px; line-height: 1.6; } #bootMsg .btn { margin-top: 12px; }
+
+/* 1.11: reading a chat */
+.ch-ask { display: grid; gap: 8px; margin-top: 12px; } .ch-ask .btn { min-height: 52px; } .ch-steps { margin: 12px 0; padding-left: 22px; line-height: 1.5; } .ch-steps li { margin-bottom: 8px; } .fb { display: contents; }
+.ch-more { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; } .ch-more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; } .ch-link { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--text); overflow-wrap: anywhere; font-size: 14px; } .ch-poll { padding: 6px 0 10px; } .ch-poll b { display: block; margin-bottom: 4px; }

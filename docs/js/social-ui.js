@@ -17,6 +17,7 @@ import * as LU from './life-ui.js';
 import * as HI from './hello.js';
 import { gridCard, initGrid } from './grid-ui.js';
 import { held } from './menu.js';
+import { ico } from './icons.js';
 import { shiftPic, shiftWords } from './shift-ui.js';
 import { recall, keep } from './keep.js';
 import { onSwipe } from './hold.js';
@@ -119,6 +120,7 @@ export function contactsButton(cls = 'btn grow') {
   const direct = !!(navigator.contacts && navigator.contacts.select);
   return [file, h('button', { class: cls, onClick: async () => { if (direct) { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true }); chooseContacts(r.map(c => ({ name: (c.name || [])[0] || '', phone: (c.tel || [])[0] || '' })).filter(c => c.name)); } catch { file.click(); } } else file.click(); } }, direct ? 'From contacts' : 'From .vcf file')];
 }
+export const contactsText = (t) => chooseContacts(F.parseVCF(t));
 function chooseContacts(list) {
   if (!list.length) return toast('No contacts found in that file', 'err');
   const have = new Set(F.friendList(S()).map(f => f.name.toLowerCase())), ticks = list.slice(0, 300).map(c => ({ c, on: false, dupe: have.has(c.name.toLowerCase()) }));
@@ -442,7 +444,8 @@ export function addSheet() {
     item('📝', 'Log an outing', 'who, where, how it was, the bill', go(() => outingSheet(null)), 'l'),
     item('🙂', 'Add a person', 'friend, family or colleague', go(() => friendSheet(null))),
     h('details', { class: 'ad-more' }, h('summary', {}, 'More'),
-    item('🃏', 'Know your people', 'small things you saved, as cards', go(() => recallSheet())),
+    item(ico('cards', 22), 'Know your people', 'small things you saved, as cards', go(() => recallSheet())),
+    item(ico('chat', 22), 'Read a WhatsApp chat', 'plans, birthdays and tips from an exported chat', go(() => ctx.chatHelp())),
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
