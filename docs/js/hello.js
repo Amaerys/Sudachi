@@ -45,7 +45,7 @@ const siteToday = (key, day) => { const x = key ? R.shiftOf(key, day) : null; re
 
 // the same lines in simple German, for the people of the Germany circle: writing to them is practice too
 const DE_DAY = (d, now) => { const n = Math.round((startOfDay(d) - startOfDay(now)) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : `am ${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}`; };
-const DE = { bday: (n) => `Alles Gute zum Geburtstag, ${n}! Ich wünsche dir ein tolles Jahr.`, bdaylate: (n) => `Nachträglich alles Gute zum Geburtstag, ${n}! Ich hoffe, du hattest einen schönen Tag.`, thanks: (n) => `Hallo ${n}, noch einmal vielen Dank, dass du meine Schicht übernommen hast.`, ask: (n, x) => `Hallo ${n}, ich habe eine Frage: ${x}`, same: (n) => `Es war schön, heute mit dir zu arbeiten, ${n}. Bist du schon zu Hause?`, night: (n) => `Hallo ${n}, wie war die Nacht? Ich hoffe, du konntest etwas schlafen.`, off: (n, x) => `Hallo ${n}, wir haben beide ${x} frei. Kaffee?`, leave: (n) => `Hallo ${n}, wie ist dein Urlaub?`, tonight: (n) => `Hallo ${n}, viel Erfolg heute Nacht!`, while: (n) => `Hallo ${n}, lange nichts gehört! Wie geht es dir?`, hi: (n) => `Hallo ${n}, wie geht es dir?`, when: (n) => `Hallo ${n}, wann hast du Geburtstag? Ich möchte es in meinen Kalender schreiben.` };
+const DE = { bday: (n) => `Alles Gute zum Geburtstag, ${n}! Ich wünsche dir ein tolles Jahr.`, bdaylate: (n) => `Nachträglich alles Gute zum Geburtstag, ${n}! Ich hoffe, du hattest einen schönen Tag.`, thanks: (n) => `Hallo ${n}, noch einmal vielen Dank, dass du meine Schicht übernommen hast.`, ask: (n, x) => `Hallo ${n}, ich habe eine Frage: ${x}`, askany: (n, x) => `Hallo ${n}, ich habe eine Frage: ${x}`, same: (n) => `Es war schön, heute mit dir zu arbeiten, ${n}. Bist du schon zu Hause?`, night: (n) => `Hallo ${n}, wie war die Nacht? Ich hoffe, du konntest etwas schlafen.`, off: (n, x) => `Hallo ${n}, wir haben beide ${x} frei. Kaffee?`, leave: (n) => `Hallo ${n}, wie ist dein Urlaub?`, tonight: (n) => `Hallo ${n}, viel Erfolg heute Nacht!`, while: (n) => `Hallo ${n}, lange nichts gehört! Wie geht es dir?`, hi: (n) => `Hallo ${n}, wie geht es dir?`, when: (n) => `Hallo ${n}, wann hast du Geburtstag? Ich möchte es in meinen Kalender schreiben.` };
 /** First lines that fit today, best first: [{id, chip, text}]. Plain, short, the way you would type it. Never the word every
  *  emergency doctor avoids about a shift. `lang`: en | ar | both | de. `own`: your own saved wording ({name} becomes theirs). */
 export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => [], own = '' } = {}) {
@@ -65,6 +65,7 @@ export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => []
   if (x.status === 'leave') add('leave', '🌴 On leave', `Hey ${n}, how is the leave going?`, `هلا ${n}، كيف الإجازة؟`, 'They are on leave');
   if (st.kind === 'later' && (x.type === 'N' || x.start >= 17 * H)) add('tonight', '💪 On tonight', `Hey ${n}, good luck tonight`, `هلا ${n}، الله يعينك الليلة`, `They are on tonight from ${F.hhmm(x.start)}`);
   if (gone != null && gone >= 30) add('while', '👋 Been a while', `Hey ${n}, it's been a while! How have you been?`, `هلا ${n}، من زمان ما سمعنا أخبارك! كيف الأمور؟`, `Last in touch ${sinceWords(last, now)}`);
+  const open = ask ? null : L.askList(s, f.id)[0]; if (open) { deX = open.text; add('askany', '👂 Your question', `Hey ${n}, ${open.text.charAt(0).toLowerCase()}${open.text.slice(1)}`, `هلا ${n}، ${open.text}`, 'You wanted to ask them something'); }
   add('hi', '👋 How are you', `Hey ${n}, how are you doing?`, `هلا ${n}، كيفك؟`, last ? `Last in touch ${sinceWords(last, now)}` : '');
   if (!f.birthday && !/birthday/.test(out[0].id)) add('when', '🎂 Ask their birthday', `Hey ${n}, when is your birthday? I want to put it in my calendar`, `هلا ${n}، متى عيد ميلادك؟ أبغى أحطه في التقويم`);
   if (own) out.splice(1, 0, { id: 'own', chip: '✎ Your words', why: '', text: own.replaceAll('{name}', n) });
@@ -85,7 +86,7 @@ export function goodPeople(s, now = new Date(), { busyOf = () => [], skip = [], 
     if (bday && since === 0) continue;
     if (rec(s.outings).some(o => o.planned && o.who.includes(f.id) && o.date >= k && o.date <= keyOf(addDays(day, 3)))) continue;   // you see them soon anyway
     const state = nowState(s, f, now), lines = openers(s, f, now, { lang, busyOf }), line = lines[0], l = F.links(f, cc);
-    let score = { bday: 100, bdaylate: 30, thanks: 26, ask: 22, same: 14, off: 12, night: 8, leave: 6, tonight: 6, while: 4 }[line.id] || 0;
+    let score = { bday: 100, bdaylate: 30, thanks: 26, ask: 22, same: 14, off: 12, night: 8, leave: 6, tonight: 6, while: 4, askany: 5 }[line.id] || 0;
     if (!state.ok) score -= 40; if (!l.wa) score -= 15; if (f.fav) score += 6; score += { inner: 6, close: 3 }[f.circle] || 0;
     score += since == null ? 3 : Math.min(8, since / gap * 4); score += jitter(f.id, k) * 5;
     out.push({ f, why: line.why, state, line, score });
