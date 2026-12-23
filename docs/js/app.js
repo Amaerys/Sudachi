@@ -35,6 +35,7 @@ import { parseLine } from './line.js';
 import * as SWP from './swaps.js';
 import * as PH from './photos.js';
 import { initStory } from './story-ui.js';
+import { initGermany } from './germany-ui.js';
 import { initEvening, eveningSheet } from './evening-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
@@ -106,7 +107,7 @@ async function boot() {
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { photoUrl: (id) => PH.urlOf(id, { G: rt.online ? G : null, root: S().settings.driveFolder }), photosSoon: () => photosSoon(), restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); initEvening(sub); initStory(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); initEvening(sub); initStory(sub); initGermany(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -164,7 +165,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { open: ['outings', 'open'], line: ['today', 'line'], evening: ['today', 'evening'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { open: ['outings', 'open'], line: ['today', 'line'], evening: ['today', 'evening'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], germany: ['people', 'germany'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 /** What sw.js put aside when something was shared: taken once, gone from there at once. */
 async function takeShared() {
   try {

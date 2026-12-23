@@ -43,22 +43,25 @@ export function sinceWords(k, now = new Date()) {
 }
 const siteToday = (key, day) => { const x = key ? R.shiftOf(key, day) : null; return x?.kind === 'work' && x.site ? { site: x.site, end: x.end, start: x.start } : null; };
 
+// the same lines in simple German, for the people of the Germany circle: writing to them is practice too
+const DE_DAY = (d, now) => { const n = Math.round((startOfDay(d) - startOfDay(now)) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : `am ${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}`; };
+const DE = { bday: (n) => `Alles Gute zum Geburtstag, ${n}! Ich wünsche dir ein tolles Jahr.`, bdaylate: (n) => `Nachträglich alles Gute zum Geburtstag, ${n}! Ich hoffe, du hattest einen schönen Tag.`, thanks: (n) => `Hallo ${n}, noch einmal vielen Dank, dass du meine Schicht übernommen hast.`, ask: (n, x) => `Hallo ${n}, ich habe eine Frage: ${x}`, same: (n) => `Es war schön, heute mit dir zu arbeiten, ${n}. Bist du schon zu Hause?`, night: (n) => `Hallo ${n}, wie war die Nacht? Ich hoffe, du konntest etwas schlafen.`, off: (n, x) => `Hallo ${n}, wir haben beide ${x} frei. Kaffee?`, leave: (n) => `Hallo ${n}, wie ist dein Urlaub?`, tonight: (n) => `Hallo ${n}, viel Erfolg heute Nacht!`, while: (n) => `Hallo ${n}, lange nichts gehört! Wie geht es dir?`, hi: (n) => `Hallo ${n}, wie geht es dir?`, when: (n) => `Hallo ${n}, wann hast du Geburtstag? Ich möchte es in meinen Kalender schreiben.` };
 /** First lines that fit today, best first: [{id, chip, text}]. Plain, short, the way you would type it. Never the word every
- *  emergency doctor avoids about a shift. `lang`: en | ar | both. `own`: your own saved wording ({name} becomes theirs). */
+ *  emergency doctor avoids about a shift. `lang`: en | ar | both | de. `own`: your own saved wording ({name} becomes theirs). */
 export function openers(s, f, now = new Date(), { lang = 'en', busyOf = () => [], own = '' } = {}) {
   const n = F.shortName(f), out = [], day = startOfDay(now), st = nowState(s, f, now), x = F.dayState(s, f, day), last = F.lastContact(s, f.id, now), gone = last ? Math.round((day - fromKey(last)) / 864e5) : null;
-  const add = (id, chip, en, ar, why = '') => { if (!out.some(o => o.id === id)) out.push({ id, chip, why, text: lang === 'ar' ? ar : lang === 'both' ? `${en}\n${ar}` : en }); };
+  let deX = ''; const add = (id, chip, en, ar, why = '') => { if (!out.some(o => o.id === id)) out.push({ id, chip, why, text: lang === 'de' && DE[id] ? DE[id](n, deX) : lang === 'ar' ? ar : lang === 'both' ? `${en}\n${ar}` : en }); };
   const bd = f.birthday ? F.nextBirthday(f.birthday, day) : null, inDays = bd ? Math.round((bd - day) / 864e5) : null, late = f.birthday ? Math.round((day - F.nextBirthday(f.birthday, addDays(day, -5))) / 864e5) : null;
   if (inDays === 0) add('bday', '🎂 Birthday', `Happy birthday ${n}! Wishing you a great year`, `كل عام وأنت بخير ${n}!`, 'It is their birthday today');
   else if (late > 0 && late <= 5) add('bdaylate', '🎂 Belated', `Happy belated birthday ${n}! I hope you had a good one`, `كل عام وأنت بخير ${n}! وآسف على التأخير`, `Their birthday was ${late === 1 ? 'yesterday' : `${late} days ago`}`);
   const th = SW.thanksFor(s, f, now); if (th) { const w = SW.when(th.date, now); add('thanks', 'Say thanks', `Hey ${n}, thank you again for taking my shift ${w}`, `هلا ${n}، شكراً مرة ثانية على أخذ المناوبة عني`, `They took your shift ${w}`); }
-  const ask = L.asksNow(s, now).find(a => a.f.id === f.id); if (ask) add('ask', '👂 Your question', `Hey ${n}, ${ask.a.text.charAt(0).toLowerCase()}${ask.a.text.slice(1)}`, `هلا ${n}، ${ask.a.text}`, 'You wanted to ask them something');
+  const ask = L.asksNow(s, now).find(a => a.f.id === f.id); if (ask) deX = ask.a.text; if (ask) add('ask', '👂 Your question', `Hey ${n}, ${ask.a.text.charAt(0).toLowerCase()}${ask.a.text.slice(1)}`, `هلا ${n}، ${ask.a.text}`, 'You wanted to ask them something');
   const mine = siteToday(R.meKey(), day), theirs = siteToday(f.rotaKey, day);
   const same = mine && theirs && mine.site === theirs.site && Math.min(mine.end, theirs.end) - Math.max(mine.start, theirs.start) >= 4 * H && minsNow(now) >= Math.min(mine.end, theirs.end);
   if (same) add('same', '🏥 Worked together', `Good working with you today ${n}. Home already?`, `يعطيك العافية ${n}، وصلت البيت؟`, `You both worked at ${mine.site} today`);
   if (x.afterNight && st.kind !== 'working') add('night', '🌙 After a night', `Hey ${n}, how was the night? I hope you got some sleep`, `هلا ${n}، كيف كانت المناوبة؟ إن شاء الله ارتحت شوي`, 'They came off a night this morning');
   const both = bothOff(s, f, now, 7, busyOf), n0 = both ? Math.round((both - day) / 864e5) : 0;
-  if (both) add('off', `☕ Both off ${n0 === 0 ? 'today' : n0 === 1 ? 'tomorrow' : DAY_NAMES[both.getDay()].slice(0, 3)}`, `Hey ${n}, we're both off ${dayName(both, now)}. Coffee?`, `هلا ${n}، كلنا إجازة ${AR_DAY(both, now)}. قهوة؟`, `You are both off ${dayName(both, now)}`);
+  if (both) deX = DE_DAY(both, now); if (both) add('off', `☕ Both off ${n0 === 0 ? 'today' : n0 === 1 ? 'tomorrow' : DAY_NAMES[both.getDay()].slice(0, 3)}`, `Hey ${n}, we're both off ${dayName(both, now)}. Coffee?`, `هلا ${n}، كلنا إجازة ${AR_DAY(both, now)}. قهوة؟`, `You are both off ${dayName(both, now)}`);
   if (x.status === 'leave') add('leave', '🌴 On leave', `Hey ${n}, how is the leave going?`, `هلا ${n}، كيف الإجازة؟`, 'They are on leave');
   if (st.kind === 'later' && (x.type === 'N' || x.start >= 17 * H)) add('tonight', '💪 On tonight', `Hey ${n}, good luck tonight`, `هلا ${n}، الله يعينك الليلة`, `They are on tonight from ${F.hhmm(x.start)}`);
   if (gone != null && gone >= 30) add('while', '👋 Been a while', `Hey ${n}, it's been a while! How have you been?`, `هلا ${n}، من زمان ما سمعنا أخبارك! كيف الأمور؟`, `Last in touch ${sinceWords(last, now)}`);

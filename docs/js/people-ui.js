@@ -1,6 +1,7 @@
 // People: friends and family, every colleague in the roster with their contact card, birthdays, and saved groups.
 // Sudachi owns every contact card (phone, WhatsApp, Snapchat, Instagram, birthday, notes); Mandarin and Citrus read the
 // handles from hub/clementine. A colleague's card is linked to their rota row by rota key; a friend's card is their friend record.
+import { germanyView, GID } from './germany-ui.js';
 import * as KU from './facts-ui.js';
 import { hint } from './hint.js';
 import { recallSheet } from './together-ui.js';
@@ -21,7 +22,7 @@ let ctx = null, seg = recall('people.seg', 'friends'), query = '', unit = recall
 export function initPeople(c) { ctx = c; }
 const S = () => ctx.S();
 const { field } = SU;
-export const peoplePart = (p) => { if (['friends', 'circles', 'family', 'colleagues', 'birthdays', 'groups'].includes(p)) seg = keep('people.seg', p); };
+export const peoplePart = (p) => { if (['friends', 'circles', 'family', 'colleagues', 'birthdays', 'groups', 'germany'].includes(p)) seg = keep('people.seg', p); };
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 const has = (v, q) => String(v || '').toLowerCase().includes(q);
 
@@ -145,9 +146,9 @@ function groupsSeg() {
     h('button', { class: 'btn', onClick: () => F.friendList(s).length ? groupSheet(null) : toast('Add some friends first', 'err') }, '+ New group')];
 }
 export function renderPeople() {
-  const s = S(), used = { circles: F.friendList(s).some(f => f.circle), family: Object.keys(s.ties || {}).length > 0, groups: Object.keys(s.groups || {}).length > 0 };
+  const s = S(), used = { circles: F.friendList(s).some(f => f.circle), family: Object.keys(s.ties || {}).length > 0, groups: Object.keys(s.groups || {}).some(g => g !== GID), germany: !!s.groups?.[GID]?.members?.length };
   // Circles, trees and groups stay behind ··· until you use them
-  const ALL = [['friends', 'Friends'], ['circles', 'Circles'], ['family', 'Trees'], ['colleagues', 'Colleagues'], ['birthdays', 'Birthdays'], ['groups', 'Groups']], SEGS = ALL.filter(([id]) => moreSegs || !(id in used) || used[id] || seg === id);
-  const body = SU.safe(SEGS.find(x => x[0] === seg)?.[1] || 'People', () => seg === 'circles' ? LU.circlesView() : seg === 'family' ? LU.treesView() : seg === 'colleagues' ? colleaguesSeg() : seg === 'birthdays' ? birthdaysSeg() : seg === 'groups' ? groupsSeg() : friendsSeg());
+  const ALL = [['friends', 'Friends'], ['circles', 'Circles'], ['family', 'Trees'], ['colleagues', 'Colleagues'], ['birthdays', 'Birthdays'], ['groups', 'Groups'], ['germany', 'Germany']], SEGS = ALL.filter(([id]) => moreSegs || !(id in used) || used[id] || seg === id);
+  const body = SU.safe(SEGS.find(x => x[0] === seg)?.[1] || 'People', () => seg === 'germany' ? germanyView() : seg === 'circles' ? LU.circlesView() : seg === 'family' ? LU.treesView() : seg === 'colleagues' ? colleaguesSeg() : seg === 'birthdays' ? birthdaysSeg() : seg === 'groups' ? groupsSeg() : friendsSeg());
   return [h('h1', {}, 'People'), h('div', { class: 'seg scroll', role: 'tablist' }, SEGS.map(([id, l]) => h('button', { class: seg === id ? 'active' : '', role: 'tab', 'aria-selected': seg === id ? 'true' : 'false', onClick: () => { if (seg !== id) { seg = keep('people.seg', id); query = ''; showN = 60; } ctx.render(); } }, l)), SEGS.length < ALL.length ? h('button', { 'aria-label': 'More: circles, family tree, groups', title: 'Circles, trees, groups', onClick: () => { moreSegs = true; ctx.render(); } }, '···') : null), ...[body].flat(Infinity)];
 }

@@ -73,7 +73,7 @@ export function inTouch(who, kind = 'message') {
   }, 60);
 }
 export const langNow = () => CZ.custom(S()).social.lang;
-const linesFor = (f, now = new Date()) => HI.openers(S(), f, now, { lang: langNow(), busyOf, own: CZ.custom(S()).social.own });
+const linesFor = (f, now = new Date(), lang = langNow()) => HI.openers(S(), f, now, { lang, busyOf, own: CZ.custom(S()).social.own });
 /** WhatsApp with a first line ready to send: one link, and the tap is logged. `text` is a function so an edit is always in it. */
 export const waLink = (f, text, cls, ...kids) => h('a', { class: cls, href: F.waWith(f, text(), cc()), target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp ${f.name}`, onClick: (e) => { e.currentTarget.href = F.waWith(f, text(), cc()); inTouch(f.id); } }, ...kids);
 /** Write to someone: what they are doing now, a few first lines that fit, your own edit, then WhatsApp. */
@@ -84,7 +84,7 @@ export function helloSheet(f) {
   const paint = (id) => { cur = id; const o = lines.find(x => x.id === id) || lines[0]; ta.value = o.text; why.textContent = o.why || ''; chips.replaceChildren(...lines.map(x => h('button', { type: 'button', class: `chip ${x.id === o.id ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(x.id === o.id), onClick: () => paint(x.id) }, x.chip))); };
   const keepOwn = () => { const own = HI.ownPattern(ta.value, f, lines); if (own && ctx.S().settings?.custom?.social?.own !== own) ctx.update(x => CZ.setCustom(x, 'social', { own })); };
   const box = ctx.sheet([h('div', { class: 'pf-head' }, av(f, { size: 56 }), h('div', { class: 'grow' }, h('h2', { class: 'hinted' }, F.shortName(f), hint('About this message', 'You see the message in WhatsApp before it goes, and you press send there. Opening it counts as being in touch, with an Undo.')), h('div', { class: 'small muted' }, [st.text ? st.text[0].toUpperCase() + st.text.slice(1) : '', last ? `in touch ${HI.sinceWords(last, now)}` : ''].filter(Boolean).join(' · ')))),
-    chips, ta, why, langChips(() => { lines = linesFor(f, now); paint(cur); }),
+    chips, ta, why, langChips(() => { lines = linesFor(f, now); paint(cur); }), S().groups?.germany?.members?.includes(f.id) ? h('button', { type: 'button', class: 'btn sm ghost', lang: 'de', onClick: () => { lines = linesFor(f, now, 'de'); paint(cur); } }, 'Auf Deutsch') : null,
     h('div', { class: 'row wrap sh-foot' },
       l.wa ? h('a', { class: 'btn primary grow', href: l.wa, target: '_blank', rel: 'noopener', onClick: (e) => { e.currentTarget.href = F.waWith(f, ta.value, cc()); keepOwn(); inTouch(f.id); setTimeout(() => box.close(), 80); } }, '💬 Open WhatsApp') : h('button', { class: 'btn primary grow', onClick: () => { box.close(); friendSheet(f); } }, 'Add their number'),
       l.tel ? h('a', { class: 'btn', href: l.tel, onClick: () => { inTouch(f.id, 'call'); setTimeout(() => box.close(), 80); } }, '📞 Call') : null,
@@ -456,6 +456,7 @@ export function addSheet() {
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
+    item(pic('plane'), 'Germany circle', 'people who can help on the way, and what to ask them', go(() => ctx.go('people', 'germany'))),
     item('🗳', 'Polls, places to try, treats', 'a time poll, a wishlist, food for the team', go(() => ctx.go('plans')))))]);
 }
 /** Free: the grid of who is free when, and the best times. */
