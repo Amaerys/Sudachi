@@ -1377,8 +1377,6 @@ button.gl-more { position: relative; padding: 6px 0; } button.gl-more::after { c
 
 /* ═════════ 1.7 ═════════ */
 /* a small "Reconnect" beside the sync dot instead of a banner over every screen */
-#btnReconnect { min-height: 44px; padding: 0 10px; font-size: 13px; color: var(--muted); } #btnReconnect[hidden] { display: none; }
-@media (max-width: 350px) { #btnReconnect { display: none; } }   /* no room: the round arrow does the same */
 /* the phone's keyboard is up (the page shrinks to what is left): the tabs and the + make room for what you type */
 @media (max-width: 700px) and (max-height: 560px) { body:has(:is(input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea):focus) :is(nav.tabs, .fab) { display: none; } }
 /* search results: the whole row is the button */
@@ -1496,3 +1494,5 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 /* 1.11: reading a chat */
 .ch-ask { display: grid; gap: 8px; margin-top: 12px; } .ch-ask .btn { min-height: 52px; } .ch-steps { margin: 12px 0; padding-left: 22px; line-height: 1.5; } .ch-steps li { margin-bottom: 8px; } .fb { display: contents; }
 .ch-more { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; } .ch-more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; } .ch-link { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--text); overflow-wrap: anywhere; font-size: 14px; } .ch-poll { padding: 6px 0 10px; } .ch-poll b { display: block; margin-bottom: 4px; }
+/* the button at the top (quiet.js, showTop): signed out, a pill with the word stands where the round arrow was. The same in every Citrus app */
+#btnReconnect { min-height: 44px; padding: 0 14px; font-size: 14px; flex: none; white-space: nowrap; } #btnReconnect[hidden], #btnRefresh[hidden] { display: none; } #btnReconnect:disabled { opacity: .75; }
