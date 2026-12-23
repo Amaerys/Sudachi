@@ -1067,7 +1067,7 @@ input[type=range] { width: 100%; accent-color: var(--orange); }
 .av-opt { flex: none; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 18px; background: var(--card2); border: 2px solid transparent; cursor: pointer; padding: 0; }
 .av-opt.sel { border-color: var(--orange); background: var(--orange-soft); } .av-opt:focus-visible { outline: 2px solid var(--orange); }
 .av-hues { display: flex; flex-wrap: wrap; gap: 8px; } .av-hue { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; background: hsl(var(--h) 75% 60%); cursor: pointer; font-weight: 800; color: #1a1220; font-size: 12px; }
-.av-hue.sel { border-color: var(--text); } .av-emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+.av-hue.sel { border-color: var(--text); } .av-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; margin-top: 8px; }
 .av-emo { font-size: 24px; aspect-ratio: 1; border-radius: 14px; background: var(--card2); border: 2px solid transparent; cursor: pointer; } .av-emo.sel { border-color: var(--orange); }
 .av-photo-pick { display: grid; gap: 8px; justify-items: start; }
 .fe-top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; } .fe-top h2 { margin: 0; }
