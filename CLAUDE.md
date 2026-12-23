@@ -12,3 +12,6 @@
 - Browser tests pin the clock (`page.clock.install`) and run in Asia/Riyadh.
 - Keep `tools/check-imports.mjs` green: every named import and `X.name` use must exist.
 - Add seminal upgrades to the App Building Master Log (skill: app-master-log).
+- Tone (1.5): never "overdue", "late", red or a count of people you owe. One hello a day (`hello.js`), and every WhatsApp or call button logs the contact through `SU.inTouch` with an Undo. Features nobody uses stay hidden until they hold something (`CZ.custom().tabs.auto`, `renderPeople`).
+- The service worker caches `./`, never `index.html` (Cloudflare answers it with a 308), and asks for the page without its query, so shared contacts stay on the phone. `test/daily.mjs` serves the site that way.
+- status.json: no phone numbers, staff numbers, notes or asks; `dates` carry first names only.

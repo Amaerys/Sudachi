@@ -1376,3 +1376,4 @@ button.gl-more { position: relative; padding: 6px 0; } button.gl-more::after { c
 /* with nothing else to show, two columns instead of a hole in the third */
 @media (min-width: 1600px) { .td-calm:not(:has(> .gl)), .td-calm:not(:has(> .nd)) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 @media (min-width: 900px) { .td-calm:not(:has(> .gl)):not(:has(> .nd)) > .nx { grid-column: 1 / -1; } }
+:root[data-ui="paper"] .nd-n { color: #fff; }
