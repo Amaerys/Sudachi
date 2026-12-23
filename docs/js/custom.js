@@ -17,7 +17,7 @@ export const SECTIONS = [['rings', 'You and your people (rings)'], ['week', 'The
 /** What "Needs you" may bring up: the sections that are not cards of their own. */
 export const NEEDS = SECTIONS.filter(([id]) => !['rings', 'week'].includes(id));
 // 1.8: every card on Today can be moved, folded or put away. The last one in each row says whether a new card starts hidden.
-export const CARDS = [['next', 'Say hi, or what is next'], ['faces', 'Free with you'], ['needs', 'Needs you'], ['rings', 'You and your people'], ['week', 'The week'], ['birthdays', 'Birthdays coming up', true], ['grid', 'Who is free, day by day', true]];
+export const CARDS = [['next', 'Say hi, or what is next'], ['faces', 'Free with you'], ['needs', 'Needs you'], ['rings', 'You and your people'], ['week', 'The week'], ['birthdays', 'Birthdays coming up', true], ['together', 'Something to do together', true], ['grid', 'Who is free, day by day', true]];
 export const FACE_SHOW = [['free', 'Who is free today'], ['favs', 'Favourites only'], ['pinned', 'Only people I pin']];
 export const FACE_SORT = [['free', 'Free soonest'], ['longest', 'Most time together'], ['overdue', 'Longest since you talked'], ['name', 'Name'], ['manual', 'My own order']];
 export const ACCENTS = [['red', 'Sudachi red', '#ff4d5e'], ['clementine', 'Orange', '#ff6a3d'], ['peach', 'Peach', '#ff9466'], ['berry', 'Berry', '#ff4f8b'], ['lime', 'Lime', '#8fd14f'], ['sky', 'Sky', '#4fb4ff'], ['grape', 'Grape', '#a77bff']];

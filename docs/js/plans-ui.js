@@ -3,7 +3,8 @@ import { h, toast, keyOf, fromKey, DAY_SHORT, MONTHS } from './util.js';
 import * as X from './extras.js';
 import * as F from './social.js';
 import * as SU from './social-ui.js';
-let ctx = null, wishKind = 'all';
+import { recall, keep } from './keep.js';
+let ctx = null, wishKind = recall('wish.kind', 'all', (v) => v === 'all' || X.WISH_KINDS.some(k => k[0] === v));
 export function initPlans(c) { ctx = c; }
 const S = () => ctx.S(), fd = (d) => `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, field = (l, ...x) => h('div', { class: 'field' }, h('label', {}, l), ...x);
 const first = (f) => (f.nick || f.name).split(' ')[0];
@@ -67,7 +68,7 @@ function pollSheet() {
 function wishCard() {
   const s = S(), all = X.wishList(s), list = all.filter(w => wishKind === 'all' || w.kind === wishKind), done = X.wishList(s, true);
   return h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'title grow' }, 'Wishlist'), h('button', { class: 'btn sm', onClick: () => wishSheet() }, '＋ Add')),
-    all.length ? h('div', { class: 'chips', style: { margin: '6px 0' } }, [['all', 'All'], ...X.WISH_KINDS.map(k => [k[0], `${k[1]} ${k[2].split(' ')[0]}`])].map(([k, l]) => h('button', { class: `chip ${wishKind === k ? 'sel' : ''}`, onClick: () => { wishKind = k; ctx.render(); } }, l))) : h('div', { class: 'small muted' }, 'Restaurants, trips and ideas to try with friends.'),
+    all.length ? h('div', { class: 'chips', style: { margin: '6px 0' } }, [['all', 'All'], ...X.WISH_KINDS.map(k => [k[0], `${k[1]} ${k[2].split(' ')[0]}`])].map(([k, l]) => h('button', { class: `chip ${wishKind === k ? 'sel' : ''}`, onClick: () => { wishKind = keep('wish.kind', k); ctx.render(); } }, l))) : h('div', { class: 'small muted' }, 'Restaurants, trips and ideas to try with friends.'),
     list.map(w => h('div', { class: 'row wish' }, h('span', { class: 'ch-ic sm' }, X.WISH_KINDS.find(k => k[0] === w.kind)?.[1] || '📍'), h('div', { class: 'grow' }, h('div', { class: 'name' }, w.url ? h('a', { href: w.url, target: '_blank', rel: 'noopener' }, w.name) : w.name), h('div', { class: 'tiny dim' }, [w.city, w.note].filter(Boolean).join(' · '))),
       h('button', { class: 'btn sm ghost', 'aria-label': `Plan ${w.name}`, onClick: () => SU.inviteSheet(w.with || [], null, w.name) }, 'Plan'), h('button', { class: 'btn sm ghost', 'aria-label': `Done ${w.name}`, onClick: () => ctx.update(x => X.saveWish(x, { ...x.wishlist[w.id], done: keyOf(new Date()) })) }, '✓'), h('button', { class: 'btn sm ghost', 'aria-label': `Edit ${w.name}`, onClick: () => wishSheet(w) }, '✎'))),
     done.length ? h('details', {}, h('summary', { class: 'tiny dim' }, `Been there (${done.length})`), done.map(w => h('div', { class: 'row small' }, h('div', { class: 'grow' }, w.name), h('span', { class: 'tiny dim' }, w.done), h('button', { class: 'btn sm ghost', 'aria-label': `Put ${w.name} back`, onClick: () => ctx.update(x => X.saveWish(x, { ...x.wishlist[w.id], done: '' })) }, '↩')))) : null);

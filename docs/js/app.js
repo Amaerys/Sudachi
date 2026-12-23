@@ -25,12 +25,14 @@ import * as CL from './claudeloop.js';
 import * as LP from './loop-ui.js';
 import * as AV from './avatar.js';
 import * as MN from './menu.js';
+import * as TG from './together.js';
+import * as TGU from './together-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -93,7 +95,7 @@ async function boot() {
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -467,6 +469,8 @@ async function syncHub({ full = false } = {}) {
   // Zest's buys tick your bring list (Zest publishes extra.shopping.bought; Sudachi changes only its own plans)
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
   if (zest?.data?.extra?.shopping?.bought) { const before = S(), r = L.boughtFrom(before, zest.data.extra.shopping.bought); if (r.ticked.length) { store.replaceState(r.state, { bump: true, exact: before }); toast(`Bought in Zest: ${r.ticked.slice(0, 3).join(', ')} ticked off`, 'ok', { action: { label: 'Undo', run: () => { store.replaceState(before, { bump: true, exact: S() }); render(); } } }); } }
+  // what you could do with someone: your shelf in MyLibrary (its id is still `sudachi`), your dishes and rated places in Zest
+  if (full || Date.now() - Date.parse(TG.load().at || 0) > 3600000) { const lib = await G.readOtherFile(root, 'sudachi', 'status.json').catch(() => null), feed = await G.readOtherFile(root, 'zest', 'journal.json').catch(() => null); if (lib?.data || zest?.data || feed?.data) TG.keepAll({ ...(lib?.data ? { media: TG.readLibrary(lib.data) } : {}), ...(zest?.data || feed?.data ? TG.readZest(zest?.data, feed?.data) : {}) }); }
   // small facts about people kept in the journal (Citrus › Mind): only the person and the fact are ever in that file
   const pf = K.clean((await G.readOtherFile(root, 'citrus', 'people-facts.json').catch(() => null))?.data);
   if (pf) { const before = S(), r = K.importFacts(before, pf); if (r.changed) { store.replaceState(r.state, { bump: true, exact: before }); if (r.people.length) toast(`Added from your journal: ${r.people.slice(0, 3).join(', ')}`, 'ok'); } }

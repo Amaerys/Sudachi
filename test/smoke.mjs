@@ -60,7 +60,7 @@ for (const [w, hgt, time] of [[390, 844, '2026-11-16T09:30:00+03:00'], [320, 640
   if (await p.locator('#view-today .nd-more').count()) { await p.click('#view-today .nd-more'); await sleep(250); }
   check(/board exam/i.test(await p.locator('#view-today').innerText()), 'Today shows what to ask');
   await sheetCheck(() => p.click('#view-today .td-face >> nth=0'), 'face menu');
-  await sheetCheck(() => p.click('#view-today .nx-faces button:has-text("Edit")'), 'faces on Today');
+  await sheetCheck(() => p.click('#view-today .fc button:has-text("Choose")'), 'faces on Today');
   check(await p.locator('#view-today .gl-ring svg circle.fg').count() === 3, 'Today shows three rings');
   check(w >= 1600 ? await p.locator('#board .bd-card').count() >= 3 : !(await p.locator('#board .bd-card').count()), w >= 1600 ? 'the people board fills the right column' : 'no board on narrower screens');
   if (w < 1600) await sheetCheck(() => p.click('#fab'), 'the + sheet');

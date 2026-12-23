@@ -64,3 +64,8 @@ export function seed(name, now) {
   if (name === 'many') for (let i = 0; i < 40; i++) s.friends[`x${i}`] = { ...s.friends.kim, id: `x${i}`, name: `Extra Person${i} Longname`, rotaKey: `id:${100 + i}`, onToday: 'auto' };
   return s;
 }
+/** What MyLibrary and Zest gave last time (made-up titles, dishes and places). */
+export function together(now) {
+  return { 'clementine.together': { at: now.toISOString(), media: [{ kind: 'movie', title: 'Noir on Seventh Street', tags: ['crime', 'noir'], state: 'want', stars: 0, minutes: 110 }, { kind: 'game', title: 'Tactics of Tin', tags: ['strategy', 'co-op'], state: 'loved', stars: 5, minutes: 0 }, { kind: 'anime', title: 'Paper Lanterns', tags: ['fantasy'], state: 'now', stars: 0, minutes: 24 }],
+    dishes: [{ title: 'Peanut noodles', tags: ['noodles'], has: ['peanut', 'noodles'], stars: 5 }, { title: 'Chilli chicken', tags: ['spicy'], has: ['chicken', 'chilli'], stars: 4 }, { title: 'Prawn curry', tags: ['curry'], has: ['prawn'], stars: 5 }], places: [{ name: 'Harbour Grill', stars: 5, last: key(now) }] } };
+}

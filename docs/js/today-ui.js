@@ -20,6 +20,7 @@ import { shiftPic, shiftWords } from './shift-ui.js';
 import { foldable, foldedCount, openAll, setFolded, isFolded } from './fold.js';
 import { onHold, onSwipe } from './hold.js';
 import { hint } from './hint.js';
+import { togetherCard } from './together-ui.js';
 
 let ctx = null;
 export function initToday(c) { ctx = c; try { matchMedia('(min-width: 900px)').addEventListener('change', () => { if (document.documentElement.dataset.view === 'today') ctx.render(); }); } catch {} }
@@ -145,8 +146,9 @@ function datesCard(s, now) {
   return h('section', { class: 'card bdc' }, h('div', { class: 'gl-h' }, h('span', {}, 'Birthdays'), h('button', { class: 'gl-more', onClick: () => ctx.go('people', 'birthdays') }, 'All')), list.map(b => { const row = h('button', { class: 'bdc-row', onClick: () => b.friend ? personMenu(b.friend) : ctx.personSheet(b.key) }, b.friend ? av(b.friend, { size: 32 }) : h('span', { class: 'ch-ic sm' }, '🎂'), h('b', { class: 'grow' }, b.birthday ? b.name : `${b.name}: ${b.label}`), h('span', { class: 'small muted' }, b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : dayLabel(b.date))); return b.friend ? held(row, b.friend) : row; }));
 }
 
-const BUILD = { next: (s, x) => nextUp(s, x.now, x.today, x.cz), faces: (s, x) => facesCard(s, x.now, x.today, x.cz), needs: (s, x) => needsYou(s, x.now, x.due, x.cz), rings: (s, x) => glance(s, x.now), week: (s, x) => weekCard(s, x.now), birthdays: (s, x) => datesCard(s, x.now), grid: (s) => F.friendList(s).length ? gridCard() : null };
-const nameOfCard = (id) => CZ.CARDS.find(c => c[0] === id)?.[1] || id, TITLE = { next: 'Say hi', faces: 'Free with you', needs: 'Needs you', rings: 'You and your people', week: 'The week', birthdays: 'Birthdays', grid: 'Who is free' }, FULL = new Set(['week', 'grid']), WEIGHT = { next: 3, faces: 2.6, needs: 2.4, rings: 1.6, birthdays: 2 };
+const BUILD = { next: (s, x) => nextUp(s, x.now, x.today, x.cz), faces: (s, x) => facesCard(s, x.now, x.today, x.cz), needs: (s, x) => needsYou(s, x.now, x.due, x.cz), rings: (s, x) => glance(s, x.now), week: (s, x) => weekCard(s, x.now), birthdays: (s, x) => datesCard(s, x.now), grid: (s) => F.friendList(s).length ? gridCard() : null,
+  together: (s, x) => { const nt = HI.nextTogether(s, x.now, { busyOf, cfg: x.cz.today }); return nt ? togetherCard(nt.faces, { date: nt.date, key: keyOf(nt.date) }) : null; } };
+const nameOfCard = (id) => CZ.CARDS.find(c => c[0] === id)?.[1] || id, TITLE = { next: 'Say hi', faces: 'Free with you', needs: 'Needs you', rings: 'You and your people', week: 'The week', birthdays: 'Birthdays', together: 'Do together', grid: 'Who is free' }, FULL = new Set(['week', 'grid']), WEIGHT = { next: 3, faces: 2.6, needs: 2.4, rings: 1.6, birthdays: 2 };
 /** Put a card away, or bring it back: one tap, with Undo. */
 function putAway(id) { const was = CZ.custom(S()).today.cards; ctx.update(x => CZ.setCards(x, { hidden: [...new Set([...was.hidden, id])] })); toast(`${TITLE[id]} is off Today`, '', { action: { label: 'Undo', run: () => ctx.update(x => CZ.setCards(x, was)) } }); }
 const moveCard = (id, dir) => { const c = CZ.custom(S()).today.cards, on = c.order.filter(x => !c.hidden.includes(x)), next = CZ.move(on, id, dir); let i = 0; ctx.update(x => CZ.setCards(x, { order: c.order.map(y => c.hidden.includes(y) ? y : next[i++]) })); };
