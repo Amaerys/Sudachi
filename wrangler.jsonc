@@ -1,7 +1,7 @@
 {
   // Sudachi (the people app) on Cloudflare Workers (static assets): the site is docs/, as it is. Workers Builds deploys
   // this repo on every push to main (no build command; deploy command: npx wrangler deploy).
-  "name": "citrus-sudachi",
+  "name": "sudachi",
   "compatibility_date": "2026-12-15",
   "assets": { "directory": "./docs" },
   "workers_dev": false
