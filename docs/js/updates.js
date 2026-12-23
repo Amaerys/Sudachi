@@ -1,0 +1,27 @@
+// A new release takes over quietly: it is fetched and checked in the background (sw.js), and the screen changes to it only when you have
+// not touched anything yet, when the app goes to the background, or when you press Refresh. Never while something is open or being typed.
+import { toast } from './util.js';
+
+let reg = null, touched = false, going = false, told = false;
+const waiting = () => reg?.waiting || null;
+/** Is something open that a restart would lose? */
+const busy = () => !!document.querySelector('.sheet-bg, .search') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+const go = () => { const w = waiting(); if (w) { going = true; w.postMessage('go'); } };
+function ready() {
+  if (!waiting() || !navigator.serviceWorker.controller) return;   // the very first install takes over by itself
+  if (!touched && !busy()) return go();
+  if (!told) { told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: go } }); }
+}
+export async function startUpdates() {
+  const sw = navigator.serviceWorker; if (!sw) return; const had = !!sw.controller; let last = Date.now();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, capture: true, passive: true });
+  sw.addEventListener('controllerchange', () => { if (had && going) location.reload(); });
+  try { reg = await sw.register('sw.js'); } catch { return; }
+  reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); }); ready();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (waiting() && !busy()) go(); return; }
+    if (Date.now() - last > 1800000) { last = Date.now(); reg.update().catch(() => {}); }   // left open for hours: look again
+  });
+}
+/** Settings › Check for a new version. → 'new' | 'same' | 'offline' */
+export async function checkNow() { if (!reg) return 'offline'; try { await reg.update(); } catch { return 'offline'; } return reg.installing || reg.waiting ? 'new' : 'same'; }

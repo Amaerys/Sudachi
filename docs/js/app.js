@@ -28,12 +28,13 @@ import * as MN from './menu.js';
 import * as TG from './together.js';
 import * as TGU from './together-ui.js';
 import * as IK from './intake-ui.js';
+import { startUpdates, checkNow } from './updates.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.10.1';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -105,7 +106,8 @@ async function boot() {
   const back = await G.takeRedirect();   // back from Google's sign-in page (installed app): keep the token, tidy the address
   handleIncoming();
   if (!rt.handled) show(location.hash.replace('#', '') || CZ.custom(S()).start);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.sudachiUp?.();   // the first screen stands: the guard in index.html can rest
+  startUpdates();
   initPad({ tabs: () => CZ.visibleTabs(S()), show, back: () => { if (!closeTopSheet()) history.back(); } });   // Steam Deck / any controller: A select, B back, D-pad focus, L/R tabs
   const cid = S().settings.clientId;
   G.onAuthChange(() => { renderSync(); render(); if (G.isSignedIn()) restoreFromCitrus(); });
@@ -787,7 +789,7 @@ function diagnosticsCard() {
     ['Version', VERSION], ['Online', rt.online ? 'yes' : 'no'], ['Installed', window.matchMedia('(display-mode: standalone)').matches ? 'yes (home screen)' : 'browser tab'],
   ];
   return h('details', { class: 'card' }, h('summary', { class: 'title' }, 'Diagnostics'), h('div', { class: 'kv' }, ...rows.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])),
-    h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onClick: () => refreshAll(true) }, 'Sync now'), h('button', { class: 'btn sm', onClick: async () => { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; for (const r of regs) await r.unregister(); const ks = await caches.keys(); for (const k of ks) await caches.delete(k); location.reload(); } }, 'Reinstall app files')));
+    h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onClick: () => refreshAll(true) }, 'Sync now'), h('button', { class: 'btn sm', onClick: async () => { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; for (const r of regs) await r.unregister(); const ks = await caches.keys(); for (const k of ks) await caches.delete(k); location.reload(); } }, 'Reinstall app files'), h('button', { class: 'btn sm', onClick: async () => { const r = await checkNow(); toast(r === 'new' ? 'A new version is being fetched. It opens by itself when it is ready' : r === 'same' ? `Sudachi ${VERSION} is the newest` : 'Could not look: no internet?', r === 'offline' ? 'err' : 'ok'); } }, 'Check for a new version')));
 }
 function renderMore() {
   const s = S(), signed = G.isSignedIn();

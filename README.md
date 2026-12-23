@@ -14,6 +14,7 @@ Sudachi owns every contact card and everything social:
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
 ## 1.10 (23/12/2026)
+- 1.10.1: Sudachi opens at once, also on weak signal, and an update takes over only when all of it has arrived. Settings > Diagnostics > Check for a new version.
 - **People facts from a file** (People > + Add someone > From a file): birthdays, new people, last chats, likes, plans and recommendations, person by person, each with a tick and a pencil. Nothing is saved before Save, one press takes it all back, and the same file twice adds nothing twice.
 - **For now:** a small thing about someone can end on a day. After that it moves to Earlier by itself.
 - A plan without a day asks for one on Today, only when you are both free.
