@@ -55,6 +55,11 @@ export function known(s, f) {
   const likes = all.join('. ').replace(NOT, ' '); return { likes, topics: topicsIn(likes), food: str(f.food, 160), no };
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), bad = (no, ...words) => { const t = words.flat().join(' ').toLowerCase(); return no.some(w => t.includes(w)); };
+/** "Jon's place" is not an idea for an evening with somebody else. */
+function someonesHome(s, name, ids) {
+  const t = String(name).toLowerCase().replace(/’/g, "'"), m = /^(.+?)(?:'s|s')(?: (?:place|home|house|flat|apartment|villa|room))?$/.exec(t); if (/^(my |our |the )?(home|place|flat|house)$/.test(t)) return !ids.some(id => s.friends?.[id]?.kind === 'family');
+  if (!m) return false; const o = Object.values(s.friends || {}).filter(f => [f.name, f.nick, String(f.name).split(' ')[0]].some(n => n && n.toLowerCase() === m[1])); return o.length > 0 && !o.some(f => ids.includes(f.id));
+}
 /** Up to `n` things to do with one or more people: [{ icon, title, what, why, src, food }], the ones that fit what you know first.
  *  `what` goes into the plan and the message. Food someone may not eat is left out for the whole group. */
 export function suggest(s, ids, { data = load(), now = new Date(), n = 6 } = {}) {
@@ -69,7 +74,7 @@ export function suggest(s, ids, { data = load(), now = new Date(), n = 6 } = {})
   for (const d of data.dishes) { if (bad(no, d.title, d.tags, d.has)) continue; const h = fits([...new Set([...topicsIn(d.title), ...d.tags.flatMap(topicsIn)])]); if (h || d.stars >= 4) add((h ? h.score : 3) + d.stars, { icon: '🍳', title: `Cook ${d.title}`, what: `${d.title} at my place`, why: `${h ? `${h.why}. ` : ''}${d.stars ? `You gave it ${d.stars}★ in Zest.` : 'From your recipes in Zest.'}`, src: 'Zest', food: notes.join(' · ') }); }
   for (const p of data.places) { if (p.stars < 4 && p.stars > 0) continue; if (bad(no, p.name)) continue; const h = fits(topicsIn(p.name)); if (!h && !p.stars) continue; add((h ? h.score : 4) + p.stars, { icon: '🍽️', title: p.name, what: `Dinner at ${p.name}`, where: p.name, why: `${h ? `${h.why}. ` : ''}${p.stars ? `You gave it ${p.stars}★ in Zest.` : 'You ate there before.'}`, src: 'Zest', food: notes.join(' · ') }); }
   // your own places and wishlist: things you both know, or one of you wants to try
-  for (const p of L.topPlaces(s, now, 12)) if (p.rating >= 4 && !bad(no, p.name)) { const been = p.people.filter(([id]) => ids.includes(id)).length; add(6 + p.rating + been * 2, { icon: '📍', title: p.name, what: p.whats[0] ? `${p.whats[0]} at ${p.name}` : p.name, where: p.name, why: `${p.rating}★ from you${been ? ', and you went there together' : ''}.`, src: '', food: notes.join(' · ') }); }
+  for (const p of L.topPlaces(s, now, 12)) if (p.rating >= 4 && !bad(no, p.name) && !someonesHome(s, p.name, ids)) { const been = p.people.filter(([id]) => ids.includes(id)).length; add(6 + p.rating + been * 2, { icon: '📍', title: p.name, what: p.whats[0] ? `${p.whats[0]} at ${p.name}` : p.name, where: p.name, why: `${p.rating}★ from you${been ? ', and you went there together' : ''}.`, src: '', food: notes.join(' · ') }); }
   for (const w of X.wishList(s)) { const named = (w.with || []).some(id => ids.includes(id)); if (!named && w.with?.length) continue; if (w.kind === 'food' && bad(no, w.name)) continue; const h = fits(topicsIn(`${w.name} ${w.note || ''}`)); add((named ? 16 : 7) + (h ? h.score : 0), { icon: X.wishIcon(w.kind), title: w.name, what: w.name, why: named ? `On your wishlist with ${who.filter(x => w.with.includes(x.f.id)).map(x => x.n).join(', ')}.` : `${h ? `${h.why}. ` : ''}On your wishlist.`, src: '', food: w.kind === 'food' ? notes.join(' · ') : '' }); }
   // what you usually do together, when nothing better is known
   const usual = {}; for (const o of F.outingList(s)) if (!o.planned && o.what && o.date <= keyOf(now) && o.who.some(id => ids.includes(id)) && (o.rating || 0) >= 4) usual[o.what] = (usual[o.what] || 0) + 1;

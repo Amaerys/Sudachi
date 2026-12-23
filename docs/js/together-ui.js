@@ -20,7 +20,7 @@ export function ideaRows(ids, { n = 3, plan = null } = {}) {
 export const ideasHint = () => hint('Where these ideas come from', ['From what you saved about them, matched to your films, books and games in MyLibrary, your dishes and rated places in Zest, and your own wishlist and places.', 'Food they avoid is left out when you have written it down. Check with them anyway.']);
 /** The optional card on Today: ideas for whoever is free with you next. */
 export function togetherCard(faces, day) {
-  const ids = faces.filter(x => x.window).slice(0, 3).map(x => x.f.id), one = ids.map(id => [id, T.suggest(S(), [id], { n: 1 })[0]]).filter(x => x[1]); if (!one.length) return null;
+  const ids = faces.filter(x => x.window).slice(0, 3).map(x => x.f.id), used = new Set(), one = ids.map(id => { const x = T.suggest(S(), [id], { n: 8 }).find(y => !used.has(y.title)); if (x) used.add(x.title); return [id, x]; }).filter(x => x[1]); if (!one.length) return null;
   return h('section', { class: 'card tgc' }, h('div', { class: 'gl-h' }, h('span', { class: 'hinted' }, 'Do together', ideasHint())), one.map(([id, x]) => { const f = S().friends[id]; return h('div', { class: 'tg-row' }, h('button', { class: 'nd-face', 'aria-label': `${f.name}: open`, onClick: () => PU.profileSheet(f) }, PU.ring(f, { size: 36 })), h('div', { class: 'grow' }, h('b', { dir: 'auto' }, x.title), h('small', {}, x.why), x.food ? h('small', { class: 'tg-food' }, `Food: ${x.food}`) : null), h('button', { class: 'btn sm', onClick: () => { const m = faces.find(y => y.f.id === id); SU.inviteSheet([id], { date: day.date, key: day.key, window: m.window, who: [id] }, x.what); } }, 'Plan')); }));
 }
 
