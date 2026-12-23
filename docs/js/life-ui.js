@@ -1,5 +1,7 @@
 // The views for life around your people (logic in life.js): your circles of closeness, the family tree and "how are we
 // related?", life events, things to ask about, places, memories, stickers, RSVPs and the extra parts of a profile.
+import { hint, about } from './hint.js';
+import { held } from './menu.js';
 import { h, toast, keyOf, fromKey, relDay, DAY_SHORT, MONTHS } from './util.js';
 import * as F from './social.js';
 import * as L from './life.js';
@@ -21,7 +23,7 @@ const chipsOne = (opts, cur, onPick) => { const box = h('div', { class: 'chips' 
 // ════════════════════════════════════════ circles of closeness
 /** Put someone in a circle (or take them out). */
 export function circleSheet(f, after = () => {}) {
-  const box = ctx.sheet([h('h2', {}, `${F.shortName(f)}’s circle`), h('div', { class: 'small muted' }, 'A circle says how close you are. Sudachi brings closer people up more often when it suggests someone to say hi to.'),
+  const box = ctx.sheet([about(`${F.shortName(f)}’s circle`, 'A circle says how close you are. Sudachi brings closer people up more often when it suggests someone to say hi to.', 'About circles'),
     h('div', { class: 'ci-pick' }, [...L.CIRCLES, ['', 'No circle', '⚪', 0, 'Comes up now and then']].map(([id, label, icon, days, hint]) => h('button', { class: `ci-opt ${(f.circle || '') === id ? 'sel' : ''}`, onClick: () => { ctx.update(x => F.updateFriend(x, f.id, id ? { circle: id, every: 0 } : { circle: '' })); box.close(); toast(id ? `${F.shortName(f)}: ${label}` : 'Circle cleared', 'ok'); after(); } },
       h('span', { class: 'ci-ic' }, icon), h('span', { class: 'grow' }, h('b', {}, label), h('small', {}, `${hint}${days ? `. Comes up after about ${days} days` : ''}`)))))]);
 }
@@ -36,8 +38,8 @@ export function circlesView() {
     h('div', { class: 'ci-me' }, PE.meFace(s, 52)),
     placed.flatMap((c, i) => { const r = (R0[i] + R0[i + 1]) / 2, n = c.people.length, cap = Math.max(6, Math.floor(2 * Math.PI * r / 40)), shown = c.people.slice(0, cap);
       return shown.map((p, j) => { const a = (j / Math.max(1, shown.length)) * Math.PI * 2 - Math.PI / 2 + i * 0.6, x = cx + r * Math.cos(a), y = cx + r * Math.sin(a);
-        return h('button', { class: `ci-dot ${p.late ? 'late' : ''}`, style: { left: `${x / size * 100}%`, top: `${y / size * 100}%` }, title: `${p.f.name}: ${c.label}${p.since != null ? `, in touch ${p.since} days ago` : ''}`, 'aria-label': `${p.f.name}, ${c.label}`, onClick: () => PE.profileSheet(p.f) }, av(p.f, { size: 34, dim: !!p.late })); }).concat(n > cap ? [h('span', { class: 'ci-more', style: { left: '50%', top: `${(cx - r) / size * 100}%` } }, `+${n - cap}`)] : []); }));
-  return [h('div', { class: 'card ci-card' }, h('div', { class: 'ci-scale' }, map), h('div', { class: 'tiny dim', style: { textAlign: 'center' } }, 'Faces fade a little when it has been a while. Tap one to open them.')),
+        return held(h('button', { class: `ci-dot ${p.late ? 'late' : ''}`, style: { left: `${x / size * 100}%`, top: `${y / size * 100}%` }, title: `${p.f.name}: ${c.label}${p.since != null ? `, in touch ${p.since} days ago` : ''}`, 'aria-label': `${p.f.name}, ${c.label}`, onClick: () => PE.profileSheet(p.f) }, av(p.f, { size: 34, dim: !!p.late })), p.f); }).concat(n > cap ? [h('span', { class: 'ci-more', style: { left: '50%', top: `${(cx - r) / size * 100}%` } }, `+${n - cap}`)] : []); }));
+  return [h('div', { class: 'card ci-card' }, h('div', { class: 'ci-scale' }, map), h('div', { class: 'ci-q' }, hint('About this picture', 'Closer people sit nearer the middle. A face fades a little when it has been a while. Press one to open it, hold it to call or write.'))),
     ...placed.map(c => h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'ci-ic' }, c.icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, c.label), h('div', { class: 'tiny dim' }, `${c.hint}. They come up after about ${c.days} days.`)),
       null),
       c.people.length ? h('div', { class: 'ci-row' }, c.people.map(p => h('button', { class: 'ci-person', onClick: () => circleSheet(p.f, () => ctx.render()), title: 'Change circle' }, av(p.f, { size: 40, dim: !!p.late }), h('b', {}, F.shortName(p.f)), h('small', {}, p.since == null ? '' : HI.sinceWords(keyOf(addDaysBack(p.since))))))) : h('div', { class: 'small muted ci-empty' }, c.id === 'inner' ? 'Most people have about five here.' : 'Nobody here yet. Place people from their profile or below.'))),
@@ -115,7 +117,7 @@ export function lifeSheet(who, l = null, after = () => {}) {
   const s = S(), f = s.friends?.[who]; if (!f) return; let kind = l?.kind || 'job'; let follow = !l;
   const date = h('input', { type: 'date', value: l?.date || keyOf(new Date()) }), note = h('input', { value: l?.note || '', placeholder: 'A few words (the job, the city, the baby’s name…)' });
   const followBox = h('label', { class: 'chip sel', hidden: !!l }, h('input', { type: 'checkbox', checked: true, style: { display: 'none' }, onChange: (e) => { follow = e.target.checked; e.target.parentElement.classList.toggle('sel', follow); } }), ' Remind me to ask how it went');
-  const box = ctx.sheet([h('h2', {}, l ? 'Life event' : `What’s new with ${F.shortName(f)}?`), h('div', { class: 'small muted' }, 'Big moments in their life. They show on their profile, come back as memories, and the big ones are remembered each year.'),
+  const box = ctx.sheet([about(l ? 'Life event' : `What’s new with ${F.shortName(f)}?`, 'Big moments in their life. They show on their profile, come back as memories, and the big ones are remembered each year.', 'About life events'),
     h('div', { class: 'chips', style: { margin: '10px 0' } }, L.LIFE_KINDS.map(([k, ic, lb]) => h('button', { type: 'button', class: `chip ${kind === k ? 'sel' : ''}`, 'aria-pressed': String(kind === k), onClick: (e) => { kind = k; e.currentTarget.parentElement.querySelectorAll('.chip').forEach(c => { c.classList.toggle('sel', c === e.currentTarget); c.setAttribute('aria-pressed', String(c === e.currentTarget)); }); } }, `${ic} ${lb}`))),
     h('div', { class: 'grid2' }, SU.field('When', date), SU.field('Note', note)), followBox,
     h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn primary grow', onClick: (e) => { ctx.update(x => L.addLife(x, { id: l?.id, who, kind, date: date.value, note: note.value }, { follow: l ? false : follow })); if (['married', 'engaged', 'baby', 'grad', 'win'].includes(kind) && !l) ctx.cheer(e.currentTarget); box.close(); toast(l ? 'Saved' : 'Added to their story', 'ok'); after(); } }, 'Save'),

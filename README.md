@@ -7,11 +7,18 @@ The people app of the citrus family, split out of Citrus Maxima on 16/11/2026 as
 Sudachi owns every contact card and everything social:
 
 - **Today**: **Say hi** (one person, why now, and a first line that fits both rotas; one tap opens WhatsApp and counts as being in touch, with Undo), or your next plan when there is one; **Free with you** (the next day you really share free time, with faces); **Needs you** (at most three, one action each) only when something waits; **You and your people** (rings) only when there is something to show; the week. The **+** holds every way to add.
-- **Free**: the who-is-free grid for friends, family or colleagues, a day sheet with everyone on one timeline, and **Find a day** for any mix of friends, family, colleagues and nurses.
+- **Free**: the who-is-free grid (people by days, three weeks) for everyone, family, colleagues or a group, a day sheet with everyone on one timeline, and **Find a day** for any mix of friends, family, colleagues and nurses.
 - **People**: friends and family as rows. Tap one for their **profile**: reach them, when you are free together, their dates, gift ideas, money between you, notes, and everything you did together. Also: every colleague in the roster with their contact card, a birthdays-and-dates calendar (with **Get birthdays from Google**: reads the birthday and anniversary events Google Calendar makes from your Google Contacts, matches them to friends and colleagues, and saves what you tick), and saved groups. **Circles**: your people as rings of closeness (inner, close, friends, wider), each with its own keep-in-touch gap. **Trees**: a family tree that works out how anyone is related (aunt, first cousin once removed, sibling-in-law…), and a friend tree of who introduced whom and who knows whom. Profiles also hold their circle, life events (new job, a move, a baby, an exam… with a reminder to ask how it went), things to ask next time, how you met and food notes.
 - **Outings**: plans coming up, money (who owes whom from shared bills, settle up), your year (meet-ups per month, who you saw most, favourite spots), **your places** (every place you met people, ranked by your ratings, with who you go with), **stickers** and your weeks-in-a-row streak, the history, and calls and messages.
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
+
+## 1.8 (23/12/2026)
+- **Places on people's days**, in the same pictures and colours as Opus, and a friend on overtime is at work, not free (needs `overtime.json` from Opus; everything else works without it).
+- **Hold a face** (or right click): call, WhatsApp, talked today, plan, log an outing, their page. Hold a day or a card's title too. Swipe or use ‹ › for the next day or week.
+- **Your own Today**: fold a card at its orange corner, move it, take it off, add the grid or the birthdays (Arrange this screen). Folds, filters and views stay after a refresh.
+- **Who is free, people by days**: three weeks that slide under the names, the best days marked, a press lights up the row and the column, groups as filters.
+- **Less text**: explanations wait behind a "?".
 
 ## 1.7 (23/12/2026)
 - **A call in two taps**: + shows the faces, last seen first; a tap logs it for today, with Undo.

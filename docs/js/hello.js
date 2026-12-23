@@ -21,6 +21,7 @@ export function nowState(s, f, now = new Date()) {
     if (m < x.end) return { kind: 'working', text: x.end > 1440 ? 'on a night shift now' : `on shift until ${F.hhmm(x.end)}`, ok: true };
     return { kind: 'off', text: `off since ${F.hhmm(x.end)}`, ok: true };
   }
+  if (x.status === 'work') return { kind: 'working', text: 'at work today', ok: true };   // a posting without hours
   if (x.status === 'off') return { kind: 'off', text: 'off today', ok: true };
   if (x.status === 'leave') return { kind: 'off', text: 'on leave', ok: true };
   return { kind: 'unknown', text: '', ok: true };

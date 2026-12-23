@@ -9,30 +9,33 @@ The owner's people app: who to say hi to, who is free around the shifts, outings
 - `js/store.js`: the one state, the device copies, `sanitize`, `mergeStates`, `RECORD_MAPS`. `devstore.js`: IndexedDB. `store-alerts.js`: the "damaged copy" message.
 - `js/google.js`: sign-in, Drive and Calendar. `cloudparts.js`: how the state is split into files. `backup-check.js`: what a restore lets in.
 - `js/social.js`: friends, free time, outings, touches, birthdays, balances (pure). `hello.js`: who to write to and the first line (pure). `life.js`: circles, life events, things to ask, trees (pure). `extras.js`: polls, wishlist, treats (pure). `facts.js`: small facts, also from the journal (pure).
-- `js/social-ui.js`: Today, Free, Outings, the + sheet, the outing sheet. `person-ui.js`: a person's page, log a call, settle up. `people-ui.js`: the People tab, birthdays. `life-ui.js`, `plans-ui.js`, `facts-ui.js`, `avatar.js`, `card.js`: their sheets.
-- `js/roster.js`: who works when, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
+- `js/today-ui.js`: Today and its cards, Arrange Today. `grid-ui.js`: who is free, people × days. `social-ui.js`: Free, Outings, the day sheet, the + sheet, the outing sheet. `person-ui.js`: a person's page, log a call, settle up. `people-ui.js`: the People tab, birthdays. `life-ui.js`, `plans-ui.js`, `facts-ui.js`, `avatar.js`, `card.js`: their sheets.
+- `js/menu.js`: what a hold or right click opens (a person, a colleague, a day). `hold.js`: holds and swipes. `hint.js`: the "?" (`hint`, `about`). `fold.js`: the folding corner. `keep.js`: which filter and view this device was on. `places.js`, `icons.js`: pictures and place colours, copied from Opus (change them there first). `shift-ui.js`: a shift as a picture and in words (`shiftPic`, `shiftWords`, `weekOf`).
+- `js/roster.js`: who works when, and colleagues' overtime, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
 
 ## 3. Run, test, release
 ```
 python3 -m http.server -d docs 8000     # open http://localhost:8000/
 bash test/all.sh                        # must pass before every deploy; Playwright from /opt/npm-tools
+JSDOM_DIR=/folder/with/jsdom node test/walk.mjs [time] [width]   # the real app with made-up people, no browser needed
 TZ=Asia/Riyadh node test/taps.mjs       # one test
 sh scripts-bump.sh                      # before every deploy: module list and cache name in docs/sw.js
 ```
 - Release: raise `VERSION` in `docs/js/app.js`, add a short entry to README, tests pass, bump, push to `main`. Cloudflare Workers Builds deploys each push (no build command, deploy `npx wrangler deploy`; the domain is set in the Cloudflare dashboard, not in `wrangler.jsonc`).
 - Check it: `curl -s https://sudachi.citrusgrove.dev/sw.js | grep "const CACHE"` must show the name in the repo; Settings shows the version.
 - Go back: Cloudflare › Workers › `sudachi` › Deployments › Rollback, or `git revert` and push. Data is not touched by either.
+- See any pushed commit before it is released, at any size and with made-up people: `/lab?ref=<commit>&w=390&seed=busy&ui=paper,clean,arcade&view=today,free&z=.7&do=hold:.td-face` (`docs/lab.html`, `test/lab/`). It runs in a frame with storage of its own and cannot touch real data.
 - Browser tests pin the clock (`page.clock.install`) and run in Asia/Riyadh. Keep `tools/check-imports.mjs` green: every named import and `X.name` use must exist.
 - Add seminal upgrades to the App Building Master Log (skill: app-master-log).
 
 ## 4. Data
 - One data owner per kind: every contact card (friends, family, colleagues, nurses), friends and groups, outings, polls, wishlist, treats, birthdays belong to Sudachi. Shifts and rotas belong to Opus (read from `hub/mandarin/shifts.json` by `roster.js`). Goals belong to Citrus Plan.
 - State: localStorage `clementine.state.v1` (quick copy), IndexedDB `clementine` (two alternating copies), `clementine.state.v1.bak` (last clean start), `clementine.state.corrupt.<time>` (a copy that could not be read).
-- Device only: `clementine.google` (token), `clementine.google.mode`, `clementine.ui`, `clementine.dirty` (not on Drive yet), `clementine.drive.*`, `clementine.hub`, `clementine.shifts`, `clementine.events` (calendar), `clementine.hi` (passed over today), `clementine.preRestore`.
+- Device only: `clementine.google` (token), `clementine.google.mode`, `clementine.ui`, `clementine.dirty` (not on Drive yet), `clementine.drive.*`, `clementine.hub`, `clementine.shifts`, `clementine.events` (calendar), `clementine.hi` (passed over today), `clementine.folded` (closed cards), `clementine.view` (filters and views), `clementine.overtime`, `clementine.preRestore`.
 - Collections: `friends, contacts, groups, outings, polls, wishlist, treats, touches, life, asks, ties, facts, reviews`, plus `settings`, `deleted` (tombstones `friend:<id>` and so on), `stamps`. Each record has `at` (last edit). An outing: `{date, start?, who[], what, where, rating, notes, planned, bring[], cost}`. A touch: `{who[], kind, date, note}`. Shapes are commented in `defaults()` in `store.js`.
 - Cards link to rota rows by rota key: `id:<staff id>` or `name:<lower-case name>`, the same keys Opus uses.
 - Drive (contract: `HUB.md` in the Citrus repo, layout: `claude/drive-layout.md`): folders are found by tag `appProperties.citrusApp = clementine`, oldest if twins, old path `My Apps/hub/clementine` only as a fallback (`folderOf` in `google.js`). Inside: `state.json` (core with friends and contacts) + `part-00…07.json`, `status.json`, `contacts.json`, `journal.json`, `backups/` (14 daily copies, plus one before a restore, a merge, a migration or a mass delete).
-- Reads: Opus `shifts.json`, Zest `status.json` (`extra.shopping.bought`), Citrus `people-facts.json`, once Citrus `state.json`.
+- Reads: Opus `shifts.json` (`months` when it has it) and `overtime.json` (colleagues' overtime, `kind: 'team-overtime'`; it is other people's work: never publish it, share it or put it in a packet), Zest `status.json` (`extra.shopping.bought`), Citrus `people-facts.json`, once Citrus `state.json`.
 - Others read: Opus reads `state.json` (friends + contacts) for its Call and WhatsApp buttons; Citrus reads `status.json` (contract 2, `drive.byTag: true`, `dates`, `extra`) and `journal.json` (`kind: journal-feed`, contract 1: notes on outings); `contacts.json` is numbers by rota key, never notes. Built in `hub.js`, checked by `test/hub.mjs`.
 
 ## 5. What must never change
@@ -44,7 +47,14 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 - status.json: no phone numbers, staff numbers, notes or asks; `dates` carry first names only.
 - Tone (1.5): never "overdue", "late", red or a count of people you owe. One hello a day (`hello.js`), and every WhatsApp or call button logs the contact through `SU.inTouch` with an Undo. Features nobody uses stay hidden until they hold something (`CZ.custom().tabs.auto`, `renderPeople`).
 
+- Everything a hold or a swipe does has an ordinary button too. A rota code (D1, QX) never shows on screen: `shiftWords` and `shiftPic` say the place.
+- Explanations go behind the "?"; dates, warnings and anything missing stay in view. Only a card that folds has the orange corner.
+
 ## 6. Known traps
+- `foldable` (`fold.js`) draws its own one-line bar, so a card folds whatever is in it; give it an id that never changes with the words. Cards outside Today get it in `foldCards` (`app.js`) from their `.title`; put `data-fold` on a card whose title changes.
+- A new card for Today: add it to `CARDS` in `custom.js` (third item `true` = hidden until wanted) and to `BUILD`, `TITLE` and `WEIGHT` in `today-ui.js`.
+- After a sheet closes, clicks are swallowed for 280 ms (double taps): a test must wait that long.
+- Place colours are named classes (`.pl-upv`); never write `[class*="pl-"]`, because `.pl-top` and `.pl-medal` are something else.
 - The service worker caches `./`, never `index.html` (Cloudflare answers it with a 308, and a cached redirect cannot open the app), and asks for the page without its query, so shared contacts stay on the phone. `test/daily.mjs` serves the site that way.
 - `sw.js` asks the network first, so a release shows at once. On weak signal it waits 1.5 s once, then takes everything else of that start from the cache (`weakUntil`).
 - `FONT_CSS` in `sw.js` must be the same address as in `index.html`, or the headings have no font offline.

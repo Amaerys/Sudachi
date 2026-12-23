@@ -1,6 +1,8 @@
 // A person, up close: the avatar ring every list uses, the profile sheet (reach, free together, dates, gift ideas, money,
 // everything you did together), logging a call or message, settling up, and sharing your free time with a group.
 import * as KU from './facts-ui.js';
+import { about } from './hint.js';
+import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, relDay, DAY_SHORT, MONTHS } from './util.js';
 import * as F from './social.js';
 import * as R from './roster.js';
@@ -46,7 +48,7 @@ export function profileSheet(f) {
   const free = F.meetups(s, { ids: [f.id], busyOf: SU.busyOf, days: 21 }).slice(0, 3).sort((a, b) => a.date - b.date || a.window[0] - b.window[0]);
   const occ = F.birthdays({ friends: { [f.id]: f } }, now, 366).slice(0, 4);
   const kind = F.FRIEND_KINDS.find(k => k.id === f.kind)?.label, unit = f.rotaKey ? R.UNIT_LABEL[R.unitOf(f.rotaKey)] : '';
-  const today = f.rotaKey ? R.shiftOf(f.rotaKey, now) : null;
+  const today = f.rotaKey ? R.shiftOf(f.rotaKey, now) : null, unitKey = R.unitOf(f.rotaKey), todayWords = shiftWords(today, unitKey);
   const tl = F.timeline(s, f.id, now, 12);
   const gifts = f.gifts || [];
   const close = () => box.close();
@@ -64,7 +66,8 @@ export function profileSheet(f) {
       h('button', { class: 'btn', onClick: () => { SU.inTouch(f.id, 'call'); close(); } }, 'Talked today'),
       h('button', { class: 'btn', onClick: () => { close(); SU.outingSheet(null, { who: [f.id] }); } }, 'Log outing'),
       h('button', { class: 'btn ghost', onClick: () => { close(); SU.friendSheet(f); } }, 'Edit')),
-    today ? h('div', { class: 'small pf-today' }, `Today: ${today.kind === 'work' ? `working ${today.code}${today.start != null ? ` ${F.hhmm(today.start)}–${F.hhmm(today.end)}` : ''}` : today.kind === 'off' ? 'off' : today.kind === 'leave' ? 'on leave' : String(today.label || today.code).toLowerCase()}${now0.text && !/^(off today|on leave|on shift from)/.test(now0.text) ? `, ${now0.text}` : ''}`) : null,
+    today ? h('div', { class: 'small pf-today' }, shiftPic(today, 28, unitKey), h('span', {}, `Today: ${todayWords}${now0.text && !/^(off today|on leave|on shift from)/.test(now0.text) ? `, ${now0.text}` : ''}`)) : null,
+    f.rotaKey && R.has() ? weekOf(f.rotaKey, (d) => { close(); SU.daySheet(d, [f]); }) : null,
     h('section', { class: 'pf-sec' }, h('h3', {}, 'Free together'), free.length ? free.map(m => h('button', { class: 'pf-slot', onClick: () => { close(); SU.inviteSheet([f.id], m); } }, h('b', {}, SU.dayLabel(m.date)), h('span', {}, SU.win(m.window)), m.dayLong ? h('span', { class: 'chip sel' }, 'all day') : null))
       : h('div', { class: 'small muted' }, f.rotaKey || Object.keys(f.sched || {}).length || (f.weeklyOff || []).length ? 'No shared free time in the next 3 weeks.' : 'Link them to their rota row or add their days off to see this.')),
     occ.length ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Dates'), occ.map(b => h('div', { class: 'pf-row' }, h('span', { class: 'grow' }, `${b.label}${b.age ? ` (${b.birthday ? `turns ${b.age}` : `${b.age} years`})` : ''}`), h('span', { class: 'dim small' }, `${DAY_SHORT[b.date.getDay()]} ${b.date.getDate()} ${MONTHS[b.date.getMonth()].slice(0, 3)} · ${b.inDays === 0 ? 'today' : `in ${days(b.inDays)}`}`)))) : null,
@@ -91,7 +94,7 @@ export function touchSheet(preset = [], t = null) {
   const s = S(), fr = F.byRecent(s), who = new Set(t?.who || preset); let kind = t?.kind || 'call';
   const date = h('input', { type: 'date', value: t?.date || keyOf(new Date()), max: keyOf(new Date()) }), note = h('input', { value: t?.note || '', placeholder: 'What about? (their exam, the new baby…)' });
   const kinds = h('div', { class: 'chips' }, F.TOUCH_KINDS.map(([k, ic, l]) => h('button', { class: `chip ${kind === k ? 'sel' : ''}`, 'aria-pressed': String(kind === k), onClick: (e) => { kind = k; kinds.querySelectorAll('.chip').forEach(c => { c.classList.toggle('sel', c === e.currentTarget); c.setAttribute('aria-pressed', String(c === e.currentTarget)); }); } }, `${ic} ${l}`)));
-  const box = ctx.sheet([h('h2', {}, t ? 'Edit' : 'Kept in touch'), h('div', { class: 'small muted' }, 'A call, a message or a visit counts as being in touch, so Sudachi knows who you have not heard from lately.'),
+  const box = ctx.sheet([about(t ? 'Edit' : 'Kept in touch', 'A call, a message or a visit counts as being in touch, so Sudachi knows who you have not heard from lately.'),
     h('div', { class: 'chips ob-who', style: { margin: '10px 0' } }, fr.map(f => h('button', { class: `chip ${who.has(f.id) ? 'sel' : ''}`, 'aria-pressed': String(who.has(f.id)), onClick: (e) => { who.has(f.id) ? who.delete(f.id) : who.add(f.id); e.currentTarget.classList.toggle('sel', who.has(f.id)); e.currentTarget.setAttribute('aria-pressed', String(who.has(f.id))); } }, F.shortName(f)))),
     kinds, h('div', { class: 'grid2', style: { marginTop: '10px' } }, SU.field('When', date), SU.field('Note', note)),
     h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn primary grow', onClick: () => { if (!who.size) return toast('Pick who', 'err'); ctx.update(x => F.logTouch(x, { id: t?.id, who: [...who], kind, date: date.value, note: note.value })); box.close(); toast(t ? 'Saved' : 'Logged', 'ok'); } }, 'Save'),
@@ -114,7 +117,7 @@ export function availabilitySheet() {
   const fmtDay = (d) => `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
   const ta = h('textarea', { rows: 9, class: 'inp', dir: 'auto', 'aria-label': 'Your free time' }), wrap = h('div');
   const paint = () => { ta.value = F.availabilityText(S(), { days: n, busyOf: SU.busyOf, fmtDay, minMin: min, lang: CZ.custom(S()).social.lang }) || 'No free time in that range.'; ta.dir = 'auto'; };
-  const box = ctx.sheet([h('h2', {}, 'Share my free time'), h('div', { class: 'small muted' }, 'Built from your shifts (and sleep after nights) and your calendar. Edit it before you send.'), SU.langChips(() => paint()),
+  const box = ctx.sheet([about('Share my free time', 'Built from your shifts (and sleep after nights) and your calendar. Edit it before you send.'), SU.langChips(() => paint()),
     h('div', { class: 'row wrap', style: { gap: '6px', margin: '10px 0' } }, h('div', { class: 'chips' }, [[7, '1 week'], [14, '2 weeks'], [28, '4 weeks']].map(([v, l]) => h('button', { class: `chip ${n === v ? 'sel' : ''}`, onClick: (e) => { n = v; e.currentTarget.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c === e.currentTarget)); paint(); } }, l))),
       h('div', { class: 'chips' }, [[120, '2h+'], [240, '4h+'], [480, 'whole days']].map(([v, l]) => h('button', { class: `chip ${min === v ? 'sel' : ''}`, onClick: (e) => { min = v; e.currentTarget.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c === e.currentTarget)); paint(); } }, l)))),
     ta, wrap,
