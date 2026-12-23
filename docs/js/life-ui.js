@@ -6,6 +6,7 @@ import * as L from './life.js';
 import * as SU from './social-ui.js';
 import * as PE from './person-ui.js';
 import * as X from './extras.js';
+import * as HI from './hello.js';
 
 let ctx = null;
 export function initLife(c) { ctx = c; }
@@ -20,9 +21,9 @@ const chipsOne = (opts, cur, onPick) => { const box = h('div', { class: 'chips' 
 // ════════════════════════════════════════ circles of closeness
 /** Put someone in a circle (or take them out). */
 export function circleSheet(f, after = () => {}) {
-  const box = ctx.sheet([h('h2', {}, `${F.shortName(f)}’s circle`), h('div', { class: 'small muted' }, 'Circles set how often Sudachi nudges you to get in touch. Picking one here sets their reminder to the circle’s; you can still set your own gap on their card.'),
-    h('div', { class: 'ci-pick' }, [...L.CIRCLES, ['', 'No circle', '⚪', 0, 'Only their own reminder, if any']].map(([id, label, icon, days, hint]) => h('button', { class: `ci-opt ${(f.circle || '') === id ? 'sel' : ''}`, onClick: () => { ctx.update(x => F.updateFriend(x, f.id, id ? { circle: id, every: 0 } : { circle: '' })); box.close(); toast(id ? `${F.shortName(f)}: ${label}` : 'Circle cleared', 'ok'); after(); } },
-      h('span', { class: 'ci-ic' }, icon), h('span', { class: 'grow' }, h('b', {}, label), h('small', {}, `${hint}${days ? `. Nudge after ${days} days` : ''}`)))))]);
+  const box = ctx.sheet([h('h2', {}, `${F.shortName(f)}’s circle`), h('div', { class: 'small muted' }, 'A circle says how close you are. Sudachi brings closer people up more often when it suggests someone to say hi to.'),
+    h('div', { class: 'ci-pick' }, [...L.CIRCLES, ['', 'No circle', '⚪', 0, 'Comes up now and then']].map(([id, label, icon, days, hint]) => h('button', { class: `ci-opt ${(f.circle || '') === id ? 'sel' : ''}`, onClick: () => { ctx.update(x => F.updateFriend(x, f.id, id ? { circle: id, every: 0 } : { circle: '' })); box.close(); toast(id ? `${F.shortName(f)}: ${label}` : 'Circle cleared', 'ok'); after(); } },
+      h('span', { class: 'ci-ic' }, icon), h('span', { class: 'grow' }, h('b', {}, label), h('small', {}, `${hint}${days ? `. Comes up after about ${days} days` : ''}`)))))]);
 }
 /** People › Circles: your people as rings around you, closest in the middle. */
 export function circlesView() {
@@ -35,11 +36,11 @@ export function circlesView() {
     h('div', { class: 'ci-me' }, PE.meFace(s, 52)),
     placed.flatMap((c, i) => { const r = (R0[i] + R0[i + 1]) / 2, n = c.people.length, cap = Math.max(6, Math.floor(2 * Math.PI * r / 40)), shown = c.people.slice(0, cap);
       return shown.map((p, j) => { const a = (j / Math.max(1, shown.length)) * Math.PI * 2 - Math.PI / 2 + i * 0.6, x = cx + r * Math.cos(a), y = cx + r * Math.sin(a);
-        return h('button', { class: `ci-dot ${p.late ? 'late' : ''}`, style: { left: `${x / size * 100}%`, top: `${y / size * 100}%` }, title: `${p.f.name}: ${c.label}${p.late ? `, ${p.late} days overdue` : ''}`, 'aria-label': `${p.f.name}, ${c.label}`, onClick: () => PE.profileSheet(p.f) }, av(p.f, { size: 34, dim: !!p.late })); }).concat(n > cap ? [h('span', { class: 'ci-more', style: { left: '50%', top: `${(cx - r) / size * 100}%` } }, `+${n - cap}`)] : []); }));
-  return [h('div', { class: 'card ci-card' }, h('div', { class: 'ci-scale' }, map), h('div', { class: 'tiny dim', style: { textAlign: 'center' } }, 'Faces that look faded are overdue for a catch-up. Tap one to open them.')),
-    ...placed.map(c => h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'ci-ic' }, c.icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, c.label), h('div', { class: 'tiny dim' }, `${c.hint}. Nudge after ${c.days} days unless you set their own.`)),
-      c.people.length ? h('span', { class: `chip ${c.ok === c.people.length ? 'sel' : 'warn'}` }, `${c.ok}/${c.people.length} in touch`) : null),
-      c.people.length ? h('div', { class: 'ci-row' }, c.people.map(p => h('button', { class: 'ci-person', onClick: () => circleSheet(p.f, () => ctx.render()), title: 'Change circle' }, av(p.f, { size: 40, dim: !!p.late }), h('b', {}, F.shortName(p.f)), h('small', { class: p.late ? 'late' : '' }, p.since == null ? 'not yet' : p.late ? `${p.late}d late` : relDay(addDaysBack(p.since)))))) : h('div', { class: 'small muted ci-empty' }, c.id === 'inner' ? 'Most people have about five here.' : 'Nobody here yet. Place people from their profile or below.'))),
+        return h('button', { class: `ci-dot ${p.late ? 'late' : ''}`, style: { left: `${x / size * 100}%`, top: `${y / size * 100}%` }, title: `${p.f.name}: ${c.label}${p.since != null ? `, in touch ${p.since} days ago` : ''}`, 'aria-label': `${p.f.name}, ${c.label}`, onClick: () => PE.profileSheet(p.f) }, av(p.f, { size: 34, dim: !!p.late })); }).concat(n > cap ? [h('span', { class: 'ci-more', style: { left: '50%', top: `${(cx - r) / size * 100}%` } }, `+${n - cap}`)] : []); }));
+  return [h('div', { class: 'card ci-card' }, h('div', { class: 'ci-scale' }, map), h('div', { class: 'tiny dim', style: { textAlign: 'center' } }, 'Faces fade a little when it has been a while. Tap one to open them.')),
+    ...placed.map(c => h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'ci-ic' }, c.icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, c.label), h('div', { class: 'tiny dim' }, `${c.hint}. They come up after about ${c.days} days.`)),
+      null),
+      c.people.length ? h('div', { class: 'ci-row' }, c.people.map(p => h('button', { class: 'ci-person', onClick: () => circleSheet(p.f, () => ctx.render()), title: 'Change circle' }, av(p.f, { size: 40, dim: !!p.late }), h('b', {}, F.shortName(p.f)), h('small', {}, p.since == null ? '' : HI.sinceWords(keyOf(addDaysBack(p.since))))))) : h('div', { class: 'small muted ci-empty' }, c.id === 'inner' ? 'Most people have about five here.' : 'Nobody here yet. Place people from their profile or below.'))),
     loose.people.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, `Not placed yet (${loose.people.length})`), h('div', { class: 'tiny dim' }, 'Tap someone to choose their circle.'), h('div', { class: 'ci-row' }, loose.people.map(p => h('button', { class: 'ci-person', onClick: () => circleSheet(p.f, () => ctx.render()) }, av(p.f, { size: 40 }), h('b', {}, F.shortName(p.f)))))) : null];
 }
 const addDaysBack = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
@@ -127,9 +128,10 @@ export function profileParts(f, refresh, close = () => {}) {
   const away = (open) => () => { close(); open(() => PE.profileSheet(S().friends?.[f.id] || f)); };
   const s = S(), asks = L.askList(s, f.id), life = L.lifeList(s, f.id).slice(0, 8), r = L.relation(s, 'me', f.id), ties = L.tieList(s, f.id);
   const circle = L.CIRCLES.find(c => c[0] === f.circle);
-  const askIn = h('input', { 'data-nofocus': '', placeholder: 'Ask about next time (her exam, the new flat…)', 'aria-label': 'Something to ask about', onKeydown: (e) => { if (e.key === 'Enter') addAsk(); } });
+  const askIn = h('input', { class: 'inp', 'data-nofocus': '', placeholder: 'Their exam, the new flat…', 'aria-label': 'Something to ask about', onKeydown: (e) => { if (e.key === 'Enter') addAsk(); } });
   const addAsk = () => { const t = askIn.value.trim(); if (!t) return; ctx.update(x => L.addAsk(x, { who: f.id, text: t })); refresh(); };
   return {
+    used: !!(asks.length || life.length || ties.length || f.met || f.food),
     circle: h('button', { class: `chip pf-circle ${circle ? 'sel' : ''}`, onClick: away(back => circleSheet(f, back)), title: 'Change circle' }, circle ? `${circle[2]} ${circle[1]}` : '⚪ Pick a circle'),
     sections: [
       h('section', { class: 'pf-sec' }, h('h3', {}, 'Ask about next time'),
@@ -145,21 +147,6 @@ export function profileParts(f, refresh, close = () => {}) {
   };
 }
 
-// ════════════════════════════════════════ Today cards
-/** Things to ask about: due ones, and the people you are seeing in the next two days. */
-export function asksCard() {
-  const s = S(), list = L.asksNow(s); if (!list.length) return null;
-  return h('div', { class: 'card td-asks' }, h('div', { class: 'title' }, 'Ask about'), list.slice(0, 5).map(({ a, f, why, date }) => h('div', { class: 'row nudge' }, av(f, { size: 34 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, a.text), h('div', { class: 'tiny dim' }, why === 'seeing' ? `${F.shortName(f)}, you see them ${rel(date)}` : `${F.shortName(f)}, ${rel(date)}`)),
-    h('button', { class: 'btn sm primary', onClick: (e) => { ctx.cheer(e.currentTarget); ctx.update(x => L.doneAsk(x, a.id, true)); toast('Asked', 'ok', { action: { label: 'Log a call', run: () => PE.touchSheet([f.id]) } }); } }, 'Asked'))));
-}
-/** This week in other years: outings and life events. */
-export function memoriesCard() {
-  const s = S(), list = L.memories(s), ann = L.lifeAnniversaries(s, new Date(), 7); if (!list.length && !ann.length) return null;
-  return h('div', { class: 'card td-mem' }, h('div', { class: 'title' }, '📸 This week, years ago'),
-    ann.map(x => h('div', { class: 'row nudge' }, av(x.friend, { size: 34 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, `${F.shortName(x.friend)}: ${x.years} year${x.years === 1 ? '' : 's'} since ${L.lifeLabel(x.l).toLowerCase()}`), h('div', { class: 'tiny dim' }, x.inDays === 0 ? 'today' : `in ${plural(x.inDays, 'day')}`)), h('button', { class: 'btn sm', onClick: () => PE.touchSheet([x.friend.id]) }, 'Say something'))),
-    list.slice(0, 4).map(m => h('div', { class: 'item clickable', onClick: () => m.kind === 'outing' ? SU.outingSheet(m.rec) : s.friends?.[m.rec.who] && lifeSheet(m.rec.who, m.rec) }, h('div', { class: 'td-date mem' }, h('b', {}, m.years), h('small', {}, m.years === 1 ? 'year' : 'years')),
-      h('div', { class: 'grow' }, h('div', { class: 'name' }, m.kind === 'outing' ? `${m.rec.what || 'Meet-up'}${m.rec.where ? `, ${m.rec.where}` : ''}` : `${L.lifeIcon(m.rec.kind)} ${F.nameOn(s, m.rec, m.rec.who)}: ${L.lifeLabel(m.rec)}`), h('div', { class: 'meta' }, [day(m.date), m.kind === 'outing' ? m.rec.who.map(w => F.nameOn(s, m.rec, w)).join(', ') : '', m.rec.rating ? '★'.repeat(m.rec.rating) : ''].filter(Boolean).join(', '))))));
-}
 
 // ════════════════════════════════════════ Outings: places, streak, stickers
 export function placesCard() {
@@ -213,6 +200,6 @@ export function sharedSheet(input) {
       x.place || x.url ? item('📝', 'Log an outing here', x.place || 'with the link in the notes', go(() => SU.outingSheet(null, { where: x.place, notes: [x.text, x.url].filter(Boolean).join('\n') }))) : null,
       item('💬', 'Plan a meet-up', x.place ? `at ${x.place}` : 'from this message', go(() => SU.inviteSheet([], null, x.place ? `Meet at ${x.place}` : x.text.slice(0, 60)))),
       x.place || x.url ? item('⭐', 'Add to the wishlist', 'a place to try with someone', go(() => { ctx.update(y => X.saveWish(y, { name: x.place || x.text.slice(0, 60) || 'Shared place', url: x.url, note: x.place ? x.text : '' })); toast('Added to the wishlist', 'ok', { action: { label: 'Open', run: () => ctx.go('plans') } }); })) : null,
-      x.phone || x.name ? item('🙂', 'Add as a person', [x.name, x.phone].filter(Boolean).join(', '), go(() => SU.friendSheet(null, { name: x.name, phone: x.phone }))) : null,
+      x.phone || x.name ? item('🙂', 'Add as a person', [x.name, x.phone].filter(Boolean).join(', '), go(() => SU.friendSheet(null, { name: x.name, phone: x.phone, birthday: x.birthday || '' }))) : null,
       F.friendList(s).length ? item('👂', 'Something to ask someone', 'pick who, it comes up before you see them', go(() => { const b2 = ctx.sheet([h('h2', {}, 'Who is it about?'), h('div', { class: 'ci-row' }, F.friendList(S()).map(f => h('button', { class: 'ci-person', onClick: () => { b2.close(); ctx.update(y => L.addAsk(y, { who: f.id, text: (x.place ? `About ${x.place}` : x.text || x.url).slice(0, 140) })); toast(`Saved to ask ${F.shortName(f)}`, 'ok'); } }, av(f, { size: 40 }), h('b', {}, F.shortName(f)))))]); })) : null)]);
 }

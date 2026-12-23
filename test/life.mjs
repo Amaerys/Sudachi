@@ -14,7 +14,8 @@ let s = { friends: { fa: fr('fa', 'Ann Able', { circle: 'inner', birthday: '11-1
 
 // ── circles: the circle sets the gap unless they have their own
 check(F.cadence(s.friends.fa) === 7 && F.cadence(s.friends.fb) === 10 && F.cadence(s.friends.fc) === 0, 'circle gap, own gap wins, none = off');
-check(F.overdue(s, s.friends.fa, NOW) > 0, 'inner circle with no contact is overdue');
+check(F.overdue(s, s.friends.fa, NOW) === 0, 'nothing ever logged with someone is not a debt');
+check(F.overdue(F.logTouch(s, { who: ['fa'], date: '2026-11-01' }, NOW), s.friends.fa, NOW) === 8, 'days past the circle gap count from the last contact');
 s = F.updateFriend(s, 'fc', { circle: 'wider', met: 'Uni, 2015', food: 'No seafood' });
 check(s.friends.fc.circle === 'wider' && s.friends.fc.met === 'Uni, 2015' && s.friends.fc.food === 'No seafood', 'circle, how we met and food notes are kept');
 check(F.updateFriend(s, 'fc', { circle: 'bogus' }).friends.fc.circle === '', 'an unknown circle is dropped');

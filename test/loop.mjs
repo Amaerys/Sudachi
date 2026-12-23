@@ -10,6 +10,7 @@ const fr = (id, name, extra = {}) => ({ id, name, nick: '', kind: 'other', every
 let s = { friends: { fa: fr('fa', 'Ann Able', { circle: 'inner' }), fb: fr('fb', 'Bo Bright', { circle: 'close' }), fc: fr('fc', 'Cy Cole') }, outings: {}, touches: {}, deleted: {} };
 s = F.logOuting(s, { who: ['fb'], date: '2026-11-21', what: 'Padel', where: 'Court 3', rating: 4 }, NOW);
 s = F.logTouch(s, { who: ['fc'], kind: 'call', date: '2026-11-24' }, NOW);
+s = F.logTouch(s, { who: ['fa'], kind: 'call', date: '2026-10-20' }, NOW);
 
 check(CL.weekStart(NOW) === '2026-11-20', 'weeks run Friday to Thursday');
 const p = CL.buildPacket(s, { now: NOW, version: '1.4.0', note: 'Am I seeing my family enough?', health: { errors: [{ msg: 'x' }], failedSyncs: ['state: boom'] } });

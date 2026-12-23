@@ -8,6 +8,7 @@ import * as X from './extras.js';
 import * as CZ from './custom.js';
 import * as R from './roster.js';
 import * as L from './life.js';
+import * as HI from './hello.js';
 
 export const SITE_URL = 'https://sudachi.citrusgrove.dev/';
 export const CONTRACT = 2;
@@ -19,44 +20,54 @@ const bdayWords = (b) => `${F.occasionName(b)} ${b.inDays === 0 ? 'today' : b.in
 /** The outings still to come (planned, not yet due), soonest first. */
 export function upcoming(s, now = new Date()) { return F.outingList(s).filter(o => o.planned && !F.outingDue(o, now)).reverse(); }
 
+// a stable id without the staff number that sits in a rota key: the friend's own id, else a short hash of the key
+const hash = (v) => { let x = 2166136261; for (const c of String(v)) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return (x >>> 0).toString(36); };
+const idOf = (b) => { const i = String(b.key).lastIndexOf('#'), n = i > 0 ? `-${String(b.key).slice(i + 1)}` : ''; return `${b.friend ? b.friend.id : hash(b.key)}${n}`; };
+/** Dates for your phone's calendar (Citrus puts them there): birthdays and the other dates you saved, up to 400 days ahead.
+ *  First names only, with the last initial when two people share one. No ages, no notes. */
+export function buildDates(s, now = new Date()) {
+  const list = F.birthdays(s, now, 400), first = (b) => R.bare(b.friend ? b.friend.name : b.name).split(/\s+/)[0] || b.name, last = (b) => { const w = R.bare(b.friend ? b.friend.name : b.name).split(/\s+/); return w.length > 1 ? ` ${w[w.length - 1][0]}.` : ''; };
+  const who = new Map(); for (const b of list) { const n = first(b); (who.get(n) || who.set(n, new Set()).get(n)).add(b.friend?.id || b.key); }
+  const lead = CZ.custom(s).remind.birthdays, name = (b) => `${first(b)}${who.get(first(b)).size > 1 ? last(b) : ''}`;
+  return list.slice(0, 40).map(b => ({ id: `${b.birthday ? 'bday' : 'date'}-${idOf(b)}-${b.date.getFullYear()}`, title: (b.birthday ? `${name(b)}'s birthday` : `${name(b)}: ${b.label}`).slice(0, 60), date: keyOf(b.date), kind: b.birthday ? 'birthday' : 'plan', lead, url: `${SITE_URL}?do=birthdays` }));
+}
 /** status.json for Citrus (HUB.md v2). `busyOf(date)` → [[start, end]] minutes you are busy (calendar), optional. */
 export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
   const c = CZ.custom(s); F.setTiming(c.social);
   const names = (ids) => ids.map(id => s.friends?.[id]).filter(Boolean).map(F.shortName);
   const bd = F.birthdays(s, now, 14), soonB = bd.filter(b => b.inDays <= c.remind.birthdays);
   const up = upcoming(s, now), due = F.outingList(s).filter(o => F.outingDue(o, now));
-  const friends = F.friendList(s), od = friends.map(f => ({ f, d: F.overdue(s, f, now) })).filter(x => x.d > 0).sort((a, b) => b.d - a.d);
+  const friends = F.friendList(s), hi = HI.goodPeople(s, now, { busyOf })[0] || null, said = friends.filter(f => F.lastContact(s, f.id, now) === keyOf(now)).length;   // one hello a day: nothing to suggest once you wrote to someone
   const best = friends.length ? F.meetups(s, { busyOf, days: 7, now })[0] || null : null;
   const polls = X.pollList(s).filter(p => p.status === 'open'), waiting = polls.map(p => ({ p, r: X.pollResult(p) })).filter(x => x.r.waiting.length);
   const bits = [];
   if (soonB[0]) bits.push(bdayWords(soonB[0]));
   if (up[0]) { const o = up[0], d = fromKey(o.date); bits.push(`${o.what || 'meet-up'} with ${names(o.who).join(', ') || 'friends'} ${dayWord(d, now)}${o.start != null ? ` ${F.hhmm(o.start)}` : ''}`); }
   else if (best) bits.push(`free with ${names(best.who).slice(0, 3).join(', ')} ${dayWord(best.date, now)} ${part(best.window[0])}`);
-  if (!bits.length && od[0]) bits.push(`${F.shortName(od[0].f)} not seen for a while`);
+  if (!bits.length && hi && !said) bits.push(`Say hi to ${F.shortName(hi.f)}`);
   if (!bits.length) bits.push(friends.length ? `${friends.length} friends · nothing planned` : 'add your friends in Sudachi');
   const pending = [];
   for (const b of soonB) pending.push(bdayWords(b));
   if (due.length) pending.push(`${due.length} outing${due.length > 1 ? 's' : ''} to confirm`);
-  if (od.length) pending.push(`${od.length} friend${od.length > 1 ? 's' : ''} overdue for a meet-up`);
   for (const { p, r } of waiting.slice(0, 2)) pending.push(`Poll “${p.title}”: waiting on ${r.waiting.length}`);
-  const asks = L.asksNow(s, now); for (const x of asks.slice(0, 3)) pending.push(`Ask ${F.shortName(x.f)}: ${x.a.text}`);
+  const asks = L.asksNow(s, now); for (const x of asks.slice(0, 3)) pending.push(`Ask ${F.shortName(x.f)} something`);
   const tn = X.treatNudge(s, now); if (tn?.due) pending.push(`Team treat: ${days(tn.since)} since the last one`);
   // a birthday a few days ahead becomes a task Citrus can offer (stable id per person and year: never offered twice)
-  const inbox = soonB.slice(0, 6).map(b => ({ id: `bday-${String(b.key).replace(/[^\w:-]/g, '').slice(0, 40)}-${b.date.getFullYear()}`, type: 'task', title: b.birthday ? `Wish ${b.name} a happy birthday${b.age ? ` (${b.age})` : ''}` : `${b.name}: ${b.label}${b.age ? ` (${b.age} years)` : ''}`, date: keyOf(b.date), minutes: 5, pri: 2, url: `${SITE_URL}?do=birthdays`, expires: keyOf(addDays(b.date, 1)) }));
-  for (const x of asks.filter(x => x.why === 'due').slice(0, 4)) inbox.push({ id: `ask-${x.a.id}`, type: 'task', title: `Ask ${F.shortName(x.f)}: ${x.a.text}`.slice(0, 120), date: x.a.due, minutes: 5, pri: 3, url: SITE_URL });
+  const inbox = soonB.slice(0, 6).map(b => ({ id: `bday-${idOf(b)}-${b.date.getFullYear()}`, type: 'task', title: b.birthday ? `Wish ${b.name} a happy birthday${b.age ? ` (${b.age})` : ''}` : `${b.name}: ${b.label}${b.age ? ` (${b.age} years)` : ''}`, date: keyOf(b.date), minutes: 5, pri: 2, url: `${SITE_URL}?do=birthdays`, expires: keyOf(addDays(b.date, 1)) }));
+  for (const x of asks.filter(x => x.why === 'due').slice(0, 4)) inbox.push({ id: `ask-${x.a.id}`, type: 'task', title: `Ask ${F.shortName(x.f)} something (it is in Sudachi)`, date: x.a.due, minutes: 5, pri: 3, url: SITE_URL });
   const y = String(now.getFullYear()), m = keyOf(now).slice(0, 7), t = keyOf(now), seen = F.outingList(s).filter(o => !o.planned && o.date <= t);
   const touched = F.touchList(s).filter(x => x.date.startsWith(m)).length;
   const metrics = [
     { key: 'touches-month', label: 'Calls and messages logged this month', value: touched, unit: 'touches', date: t },
     { key: 'outings-month', label: 'Meet-ups this month', value: seen.filter(o => o.date.startsWith(m)).length, unit: 'meet-ups', date: t },
     { key: 'outings-year', label: 'Meet-ups this year', value: seen.filter(o => o.date.startsWith(y)).length, unit: 'meet-ups', date: t },
-    { key: 'friends-overdue', label: 'Friends overdue', value: od.length, goal: 0, unit: 'friends', date: t },
+    { key: 'people-month', label: 'People you were in touch with this month', value: friends.filter(f => F.lastContact(s, f.id, now).startsWith(m)).length, unit: 'people', date: t },
     { key: 'friends', label: 'Friends', value: friends.length, unit: 'people', date: t },
   ];
   metrics.push({ key: 'week-streak', label: 'Weeks in a row in touch with someone', value: L.weekStreak(s, now), unit: 'weeks', date: t });
   if (polls.length) metrics.push({ key: 'polls-open', label: 'Open polls', value: polls.length, unit: 'polls', date: t });
   const next = up[0] ? { title: `${up[0].what || 'Meet-up'} with ${names(up[0].who).join(', ') || 'friends'}`, minutes: 120, ...(up[0].start != null ? { at: new Date(+fromKey(up[0].date) + up[0].start * 60000).toISOString() } : {}) }
-    : best ? { title: `Invite ${names(best.who).slice(0, 3).join(', ')} (${dayWord(best.date, now)} ${F.hhmm(best.window[0])})`, minutes: 5 } : null;
+    : best ? { title: `Invite ${names(best.who).slice(0, 3).join(', ')} (${dayWord(best.date, now)} ${F.hhmm(best.window[0])})`, minutes: 5 } : hi && !said ? { title: `Say hi to ${F.shortName(hi.f)}`, minutes: 2 } : null;
   const base = SITE_URL;
   const actions = [
     { id: 'free', label: 'Who is free', url: `${base}#free`, icon: '🍊' },
@@ -64,7 +75,7 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
     { id: 'invite', label: 'Plan a meet-up', url: `${base}?do=invite`, icon: '💬', minutes: 5 },
     { id: 'log', label: 'Log an outing', url: `${base}?do=log`, icon: '📝', minutes: 2 },
     { id: 'birthdays', label: 'Birthdays', url: `${base}?do=birthdays`, icon: '🎂' },
-    { id: 'call', label: 'Log a call', url: `${base}?do=call`, icon: '📞', minutes: 1 },
+    { id: 'hi', label: 'Say hi to someone', url: `${base}?do=hi`, icon: '👋', minutes: 1 },
   ];
   return {
     app: 'clementine', title: 'Sudachi', icon: '🫂', color: '#ff4d5e', url: base, contract: CONTRACT,
@@ -72,12 +83,13 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
     updatedAt: now.toISOString(),
     summary: bits.join(' · ').slice(0, 140),
     today: { date: t, done: !due.length },
-    next, metrics, pending: pending.slice(0, 10), inbox, actions,
+    next, metrics, pending: pending.slice(0, 10), inbox, actions, dates: buildDates(s, now),
     extra: {
       birthdays: bd.map(b => ({ name: b.name, label: b.label, birthday: b.birthday, date: keyOf(b.date), inDays: b.inDays, ...(b.age ? { age: b.age } : {}) })).slice(0, 8),
       upcoming: up.slice(0, 5).map(o => ({ date: o.date, ...(o.start != null ? { start: F.hhmm(o.start) } : {}), what: o.what || 'Meet-up', who: names(o.who) })),
       freeTonight: F.freeWith(s, startOfDay(now), { busy: busyOf(startOfDay(now)), now }).slice(0, 6).map(x => ({ name: F.shortName(x.f), from: F.hhmm(x.window[0]), to: F.hhmm(x.window[1]) })),
-      overdue: od.slice(0, 5).map(x => ({ name: F.shortName(x.f), days: x.d })),
+      overdue: [],   // kept for older readers; nobody is "overdue" any more
+      hello: hi && !said ? { name: F.shortName(hi.f), why: hi.why } : null,
       money: (() => { const b = F.balances(s); let owed = 0, owe = 0; for (const v of Object.values(b)) v > 0 ? owed += v : owe -= v; return { owedToYou: Math.round(owed), youOwe: Math.round(owe) }; })(),
       roster: R.has() ? R.updatedAt() : null,
       supplies: { need: L.bringNeeds(s, now) },   // what you bring to plans this week: Zest can put it on its list (and say when it is bought)

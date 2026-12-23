@@ -447,5 +447,6 @@ async function bestDeviceCopy() {
 }
 /** Erase this device's IndexedDB copy (Settings › Erase this device). localStorage is cleared by the caller. */
 export async function eraseDevice() {
+  clearTimeout(idbTimer); idbRaw = null; if (idbWriting) await idbWriting.catch(() => {});   // nothing still waiting may write it back
   await new Promise(res => { try { const r = indexedDB.deleteDatabase('clementine'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
 }

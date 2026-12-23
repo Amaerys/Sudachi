@@ -8,7 +8,7 @@ import * as SU from './social-ui.js';
 import * as PE from './person-ui.js';
 import * as LU from './life-ui.js';
 
-let ctx = null, seg = 'friends', query = '', unit = 'all', showN = 60;
+let ctx = null, seg = 'friends', query = '', unit = 'all', showN = 60, moreSegs = false;
 export function initPeople(c) { ctx = c; }
 const S = () => ctx.S();
 const { field } = SU;
@@ -55,7 +55,7 @@ function friendsSeg() {
   const s = S(), all = F.friendList(s), q = query.trim().toLowerCase();
   const list = q ? all.filter(f => has(f.name, q) || has(f.nick, q) || has(f.place, q) || has(f.notes, q)) : all, fam = list.filter(f => f.kind === 'family'), rest = list.filter(f => f.kind !== 'family');
   return [h('input', { type: 'search', class: 'dir-search', placeholder: `Search ${all.length} friends and family`, value: query, 'data-nodirty': '', onInput: (e) => { query = e.target.value; ctx.render(); const i = document.querySelector('#view-people .dir-search'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
-    h('div', { class: 'row wrap pp-add' }, h('button', { class: 'btn sm primary', onClick: () => SU.friendSheet(null) }, '+ Friend'), h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null, { kind: 'family', every: 7 }) }, '+ Family'), R.has() ? h('button', { class: 'btn sm', onClick: () => { seg = 'colleagues'; ctx.render(); } }, '+ Colleague') : null, SU.contactsButton('btn sm')),
+    h('details', { class: 'pp-new', open: !all.length }, h('summary', { class: 'btn sm' }, '+ Add someone'), h('div', { class: 'row wrap pp-add' }, h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null) }, 'Friend'), h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null, { kind: 'family' }) }, 'Family'), R.has() ? h('button', { class: 'btn sm', onClick: () => { seg = 'colleagues'; ctx.render(); } }, 'Colleague') : null, SU.contactsButton('btn sm'))),
     !all.length ? h('div', { class: 'card small muted' }, 'Nobody yet. Add friends and family here, or open Colleagues and make someone from the roster a friend: their shifts then come from Opus by themselves.') : null,
     rest.length ? [h('div', { class: 'tiny dim pp-head' }, `Friends (${rest.length})`), SU.friendsList(rest)] : null,
     fam.length ? [h('div', { class: 'tiny dim pp-head' }, `Family (${fam.length})`), SU.friendsList(fam)] : null,
@@ -99,6 +99,13 @@ export async function googleBirthdaysSheet() {
       ctx.cheer(e.currentTarget); ctx.update(x => adds.reduce((y, it) => F.addFriend(y, { name: it.name, birthday: it.date, kind: 'other', every: 30 }), F.applyBirthdays(x, chosen)));
       box.close(); toast(`Saved ${chosen.length} date${chosen.length === 1 ? '' : 's'}${adds.length ? `, added ${adds.length} friend${adds.length === 1 ? '' : 's'}` : ''}`, 'ok'); } }, 'Save ticked')));
 }
+/** Only the birthday, nothing else: type it, or ask them. */
+export function birthdaySheet(f) {
+  const bd = h('input', { inputmode: 'numeric', placeholder: '14/03 or 14/03/1990', 'aria-label': `${f.name}’s birthday`, value: F.fmtBirthday(f.birthday) }), ask = `Hey ${F.shortName(f)}, when is your birthday? I want to put it in my calendar`, u = F.waWith(f, ask, S().settings?.cc);
+  const save = () => { const b = F.parseBirthday(bd.value.trim()); if (!b) return toast('Try 14/03 or 14/03/1990', 'err'); ctx.update(x => F.updateFriend(x, f.id, { birthday: b })); box.close(); toast(`${F.shortName(f)}: ${F.fmtBirthday(b)}`, 'ok', { action: { label: 'Undo', run: () => ctx.update(x => F.updateFriend(x, f.id, { birthday: f.birthday || '' })) } }); };
+  bd.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+  const box = ctx.sheet([h('div', { class: 'pf-head' }, PE.ring(f, { size: 56 }), h('h2', {}, `${F.shortName(f)}’s birthday`)), field('Day and month', bd), h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn primary grow', onClick: save }, 'Save'), u ? h('a', { class: 'btn', href: u, target: '_blank', rel: 'noopener', onClick: () => SU.inTouch(f.id) }, '💬 Ask them') : null)]);
+}
 function birthdaysSeg() {
   const s = S(), list = F.birthdays(s, new Date(), 366), missing = F.friendList(s).filter(f => !f.birthday);
   const byMonth = new Map(); for (const b of list) { const k = `${b.date.getFullYear()}-${b.date.getMonth()}`; if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(b); }
@@ -107,9 +114,9 @@ function birthdaysSeg() {
   const row = (b) => h('div', { class: 'row nudge clickable', onClick: () => b.friend ? PE.profileSheet(b.friend) : personSheet(b.key) }, b.friend ? PE.ring(b.friend, { size: 36 }) : h('span', { class: 'ch-ic sm' }, b.birthday ? '🎂' : '📅'),
     h('div', { class: 'grow' }, h('div', { class: 'name' }, b.birthday ? b.name : `${b.name}: ${b.label}`, b.age ? h('span', { class: 'dim' }, b.birthday ? ` turns ${b.age}` : ` (${b.age} years)`) : null), h('div', { class: 'tiny dim' }, when(b))), plan(b));
   const months = [...byMonth.values()].map(l => h('div', { class: 'card' }, h('div', { class: 'title' }, `${MONTHS[l[0].date.getMonth()]} ${l[0].date.getFullYear()}`), l.map(row)));
-  return [h('div', { class: 'row wrap', style: { marginBottom: '10px' } }, h('button', { class: 'btn sm primary', onClick: googleBirthdaysSheet }, 'Get birthdays from Google'), h('span', { class: 'tiny dim grow' }, 'From your Google Contacts, via Calendar. You review before anything is saved.')),
+  return [h('div', { class: 'pp-google' }, h('button', { class: 'btn', onClick: googleBirthdaysSheet }, 'Get birthdays from Google'), h('div', { class: 'tiny dim' }, 'From your Google Contacts. You review before anything is saved.')),
     list.length ? months : h('div', { class: 'card small muted' }, 'No birthdays saved yet. Get them from Google above, or add them on friends’ and colleagues’ cards (14/03, or 14/03/1990 to see their age).'),
-    missing.length ? h('details', { class: 'card' }, h('summary', { class: 'small' }, `No birthday saved for ${missing.length} friend${missing.length > 1 ? 's' : ''}`), h('div', { class: 'chips', style: { marginTop: '8px' } }, missing.map(f => h('button', { class: 'chip', onClick: () => SU.friendSheet(f) }, F.shortName(f))))) : null];
+    missing.length ? h('details', { class: 'card', open: missing.length > list.length }, h('summary', { class: 'small' }, `No birthday saved for ${missing.length} friend${missing.length > 1 ? 's' : ''}`), h('div', { class: 'chips', style: { marginTop: '8px' } }, missing.map(f => h('button', { class: 'chip', onClick: () => birthdaySheet(f) }, F.shortName(f))))) : null];
 }
 function groupSheet(g) {
   const s = S(), fr = F.friendList(s), v = { name: g?.name || '', icon: g?.icon || '👥', members: new Set(g?.members || []) };
@@ -127,7 +134,9 @@ function groupsSeg() {
     h('button', { class: 'btn', onClick: () => F.friendList(s).length ? groupSheet(null) : toast('Add some friends first', 'err') }, '+ New group')];
 }
 export function renderPeople() {
-  const SEGS = [['friends', 'Friends'], ['circles', 'Circles'], ['family', 'Trees'], ['colleagues', 'Colleagues'], ['birthdays', 'Birthdays'], ['groups', 'Groups']];
+  const s = S(), used = { circles: F.friendList(s).some(f => f.circle), family: Object.keys(s.ties || {}).length > 0, groups: Object.keys(s.groups || {}).length > 0 };
+  // Circles, trees and groups stay behind ··· until you use them
+  const ALL = [['friends', 'Friends'], ['circles', 'Circles'], ['family', 'Trees'], ['colleagues', 'Colleagues'], ['birthdays', 'Birthdays'], ['groups', 'Groups']], SEGS = ALL.filter(([id]) => moreSegs || !(id in used) || used[id] || seg === id);
   const body = SU.safe(SEGS.find(x => x[0] === seg)?.[1] || 'People', () => seg === 'circles' ? LU.circlesView() : seg === 'family' ? LU.treesView() : seg === 'colleagues' ? colleaguesSeg() : seg === 'birthdays' ? birthdaysSeg() : seg === 'groups' ? groupsSeg() : friendsSeg());
-  return [h('h1', {}, 'People'), h('div', { class: 'seg scroll', role: 'tablist' }, SEGS.map(([id, l]) => h('button', { class: seg === id ? 'active' : '', role: 'tab', 'aria-selected': seg === id ? 'true' : 'false', onClick: () => { if (seg !== id) { seg = id; query = ''; showN = 60; } ctx.render(); } }, l))), ...[body].flat(Infinity)];
+  return [h('h1', {}, 'People'), h('div', { class: 'seg scroll', role: 'tablist' }, SEGS.map(([id, l]) => h('button', { class: seg === id ? 'active' : '', role: 'tab', 'aria-selected': seg === id ? 'true' : 'false', onClick: () => { if (seg !== id) { seg = id; query = ''; showN = 60; } ctx.render(); } }, l)), SEGS.length < ALL.length ? h('button', { 'aria-label': 'More: circles, family tree, groups', title: 'Circles, trees, groups', onClick: () => { moreSegs = true; ctx.render(); } }, '···') : null), ...[body].flat(Infinity)];
 }

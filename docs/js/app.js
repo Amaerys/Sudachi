@@ -24,7 +24,7 @@ import * as AV from './avatar.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.4.1';
+export const VERSION = '1.5.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -58,6 +58,7 @@ async function boot() {
   applyTheme(); watchSheets();
   await store.init().catch(e => console.warn('device store', e));   // IndexedDB's copy (other tabs, a big state) before the first screen
   applyTiming();
+  try { const k = 'clementine.lastOpen', was = +localStorage.getItem(k) || S().google?.lastSync || 0; rt.away = was ? Math.floor((Date.now() - was) / 864e5) : 0; localStorage.setItem(k, String(Date.now())); } catch {}   // after weeks away Today says welcome back, once
   for (const b of document.querySelectorAll('nav.tabs button')) b.addEventListener('click', () => go(b.dataset.view));
   $('#btnRefresh').addEventListener('click', () => refreshAll(true));
   $('#btnMore').addEventListener('click', () => show('more'));
@@ -73,6 +74,7 @@ async function boot() {
     if (/^[1-5]$/.test(e.key) && tabs[+e.key - 1]) { show(tabs[+e.key - 1]); e.preventDefault(); }
     else if (e.key === 'r') { if (!rt.online) toast('Offline — Sudachi syncs when you are back online'); else refreshAll(true); }
     else if (e.key === ',') show('more');
+    else if (e.key === 'h') { SU.helloNow(); e.preventDefault(); }
     else if (e.key === 'f') { SU.findSheet(); e.preventDefault(); }
     else if (e.key === 'i') { SU.inviteSheet([]); e.preventDefault(); }
     else if (e.key === 'l') { SU.outingSheet(null); e.preventDefault(); }
@@ -83,7 +85,7 @@ async function boot() {
   });
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
-  const sub = { reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), freePart: SU.freePart };
+  const sub = { reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), freePart: SU.freePart };
   SU.initSocial(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
@@ -139,7 +141,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 function handleIncoming() {
   try {
     const q = new URLSearchParams(location.search);
@@ -155,7 +157,8 @@ function handleIncoming() {
     if (!target) return;
     rt.handled = true; go(target[0], target[1]);
     const later = (fn) => setTimeout(fn, 300);
-    if (target[1] === 'find') later(() => SU.findSheet());
+    if (target[1] === 'hi') later(() => SU.helloNow());
+    else if (target[1] === 'find') later(() => SU.findSheet());
     else if (target[1] === 'invite') later(() => SU.inviteSheet([]));
     else if (target[1] === 'log') later(() => SU.outingSheet(null));
     else if (target[1] === 'poll') later(() => XU.newPoll());
@@ -185,8 +188,8 @@ const OLD = { social: 'today', friends: 'people', settings: 'more' };
 function applyTabs(c) {
   const nav = document.querySelector('nav.tabs'); if (!nav) return;
   for (const id of c.tabs.order) { const b = nav.querySelector(`button[data-view="${id}"]`); if (b) nav.insertBefore(b, nav.querySelector('button[data-view="more"]')); }
-  for (const b of nav.querySelectorAll('button[data-view]')) b.hidden = c.tabs.hidden.includes(b.dataset.view);
-  nav.style.setProperty('--tabs', String(CZ.TABS.length - c.tabs.hidden.length));
+  for (const b of nav.querySelectorAll('button[data-view]')) b.hidden = c.tabs.hidden.includes(b.dataset.view) || c.tabs.auto.includes(b.dataset.view);
+  nav.style.setProperty('--tabs', String(CZ.visibleTabs(S()).length));
 }
 /** Open a tab, and optionally a part of it: go('people', 'birthdays'), go('free', 'family'). */
 function go(view, part) {
@@ -197,7 +200,7 @@ function go(view, part) {
 function show(view, opts = {}) {
   view = OLD[view] || view;
   if (!VIEWS.includes(view)) view = 'today';
-  rt.view = view;
+  rt.view = view; document.documentElement.dataset.view = view;   // the controller's L1/R1 and the + button read it
   for (const s of document.querySelectorAll('section.view')) s.classList.toggle('active', s.id === `view-${view}`);
   for (const b of document.querySelectorAll('nav.tabs button')) { b.classList.toggle('active', b.dataset.view === view); if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   // System Back steps back inside the app (Galen 7.1.0): any tab other than Today sits on its own history entry, so Back
@@ -560,7 +563,7 @@ function closeTopSheet() {
   bg.remove(); return true;
 }
 function shortcutsSheet() {
-  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
+  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
   const pad = [['A', 'Press the focused button'], ['B', 'Back, or close the sheet'], ['D-pad', 'Move the focus'], ['L1 / R1', 'Previous or next tab'], ['Start', 'Settings']];
   sheet([h('h2', {}, 'Keys and controller'), h('div', { class: 'kv keys' }, [...rows, ['+', 'Add or log anything']].flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)])),
     h('h3', { style: { marginTop: '14px' } }, 'Steam Deck or any controller'), h('div', { class: 'kv keys' }, pad.flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)]))]);
@@ -595,7 +598,7 @@ function watchSheets() {
 function openSearch() {
   if (document.querySelector('.search')) return;
   const s = S(), seen = new Set(), all = [];
-  for (const f of F.friendList(s)) { all.push({ key: f.id, name: f.name, sub: [f.nick, F.FRIEND_KINDS.find(k => k.id === f.kind)?.label].filter(Boolean).join(' · '), open: () => SU.friendSheet(f) }); if (f.rotaKey) seen.add(f.rotaKey); }
+  for (const f of F.friendList(s)) { all.push({ key: f.id, name: f.name, sub: [f.nick, F.FRIEND_KINDS.find(k => k.id === f.kind)?.label].filter(Boolean).join(' · '), open: () => PE.profileSheet(f) }); if (f.rotaKey) seen.add(f.rotaKey); }
   for (const p of R.people()) if (!seen.has(p.key)) { const c = F.contactOf(s, p.key); all.push({ key: p.key, name: R.bare(p.name), sub: [c.nick, R.UNIT_LABEL[p.unit]].filter(Boolean).join(' · '), open: () => PU.personSheet(p.key) }); }
   let sel = 0, hits = [];
   const list = h('div', { class: 'res' });
@@ -673,17 +676,18 @@ function customiseCard() {
   const chip = (on, label, onClick, extra = {}) => h('button', { class: `chip ${on ? 'sel' : ''}`, 'aria-pressed': on ? 'true' : 'false', onClick, ...extra }, label);
   const tabRow = ([id, label]) => { const hidden = c.tabs.hidden.includes(id), i = c.tabs.order.indexOf(id);
     return h('div', { class: 'cz-row' }, h('span', { class: 'grow' }, label), h('button', { class: 'btn sm ghost', 'aria-label': `Move ${label} up`, disabled: i === 0, onClick: () => set('tabs', { order: CZ.move(c.tabs.order, id, -1) }) }, '↑'), h('button', { class: 'btn sm ghost', 'aria-label': `Move ${label} down`, disabled: i === c.tabs.order.length - 1, onClick: () => set('tabs', { order: CZ.move(c.tabs.order, id, 1) }) }, '↓'),
-      id === 'today' ? h('span', { class: 'tiny dim cz-fixed' }, 'always') : chip(!hidden, hidden ? 'Hidden' : 'Shown', () => set('tabs', { hidden: CZ.toggleIn(c.tabs.hidden, id) }))); };
+      id === 'today' ? h('span', { class: 'tiny dim cz-fixed' }, 'always') : c.tabs.auto.includes(id) ? chip(false, 'Shows when used', () => set('tabs', { show: [...c.tabs.show, id] }), { title: 'Tap to always show it' }) : chip(!hidden, hidden ? 'Hidden' : 'Shown', () => set('tabs', { hidden: CZ.toggleIn(c.tabs.hidden, id), show: c.tabs.show.filter(x => x !== id) }))); };
   return h('div', { class: 'card cz' }, h('div', { class: 'title' }, 'Customise'), h('div', { class: 'tiny dim' }, 'Synced to all your devices.'),
     sec('Your day', 'when you are up, when you call it a night, the shortest meet-up',
       h('div', { class: 'tiny dim' }, 'Who is free and every suggestion use these. After a night shift Sudachi always lets you sleep about 8 hours first.'),
       h('div', { class: 'cz-row' }, h('span', { class: 'grow small' }, 'Up from'), hmIn(c.social.wake, 'Up from', (m) => set('social', { wake: m }))),
       h('div', { class: 'cz-row' }, h('span', { class: 'grow small' }, 'Out until'), hmIn(c.social.late, 'Out until', (m) => set('social', { late: m <= 6 * 60 ? m + 1440 : m }))),
       h('div', { class: 'cz-row' }, h('span', { class: 'grow small' }, 'Shortest meet-up worth suggesting'), h('select', { 'aria-label': 'Shortest meet-up', onChange: (e) => set('social', { minMeet: +e.target.value }) }, [[60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours']].map(([v, l]) => h('option', { value: v, selected: c.social.minMeet === v }, l)))),
+      h('div', { class: 'cz-row' }, h('span', { class: 'grow small' }, 'Evenings between two long shifts'), chip(c.social.evenings, c.social.evenings ? 'Free' : 'For rest', () => set('social', { evenings: !c.social.evenings }))),
       h('div', { class: 'cz-row' }, h('span', { class: 'grow small' }, 'Days in the Who is free grid'), h('select', { 'aria-label': 'Days in the grid', onChange: (e) => set('social', { days: +e.target.value }) }, [[0, 'Fit the screen'], [7, '7'], [10, '10'], [14, '14'], [21, '21']].map(([v, l]) => h('option', { value: v, selected: c.social.days === v }, l))))),
     sec('Today', 'which faces show, which cards, in what order',
       h('button', { class: 'btn sm', onClick: () => SU.facesSheet() }, 'Choose who shows in “Free with you today”'),
-      h('div', { class: 'tiny dim', style: { margin: '10px 0 4px' } }, 'Today shows what is next, how it stands and what needs you (worst first, three at a time). Choose what it may bring up:'),
+      h('div', { class: 'tiny dim', style: { margin: '10px 0 4px' } }, 'Choose what Today may bring up:'),
       h('div', { class: 'chips' }, CZ.SECTIONS.map(([id, lab]) => { const on = !c.today.sections.hidden.includes(id); return chip(on, lab, () => set('today', { sections: { ...c.today.sections, hidden: CZ.toggleIn(c.today.sections.hidden, id) } })); }))),
     sec('Look', 'colour, shapes, spacing, celebrations',
       h('div', { class: 'tiny dim' }, 'Accent colour'), h('div', { class: 'cz-accents', role: 'radiogroup', 'aria-label': 'Accent colour' }, CZ.ACCENTS.map(([id, l, hex]) => h('button', { class: `cz-acc ${c.look.accent === id ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(c.look.accent === id), style: { '--c': hex }, onClick: () => set('look', { accent: id }) }, h('i'), l))),
@@ -741,13 +745,14 @@ function diagnosticsCard() {
     ['Queued calendar writes', String((s.outbox || []).length)],
     ['Version', VERSION], ['Online', rt.online ? 'yes' : 'no'], ['Installed', window.matchMedia('(display-mode: standalone)').matches ? 'yes (home screen)' : 'browser tab'],
   ];
-  return h('div', { class: 'card' }, h('div', { class: 'title' }, 'Diagnostics'), h('div', { class: 'kv' }, ...rows.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])),
+  return h('details', { class: 'card' }, h('summary', { class: 'title' }, 'Diagnostics'), h('div', { class: 'kv' }, ...rows.flatMap(([a, b]) => [h('b', {}, a), h('span', {}, b)])),
     h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onClick: () => refreshAll(true) }, 'Sync now'), h('button', { class: 'btn sm', onClick: async () => { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; for (const r of regs) await r.unregister(); const ks = await caches.keys(); for (const k of ks) await caches.delete(k); location.reload(); } }, 'Reinstall app files')));
 }
 function renderMore() {
   const s = S(), signed = G.isSignedIn();
   const out = [h('h1', {}, 'Settings'), cloudCard(), h('div', { class: 'card' }, uiPicker()), customiseCard()];
-  out.push(LP.loopCard({ sendNow: async () => { if (!G.isSignedIn()) return toast('Sign in to Google first', 'err'); try { await claudeLoop({ force: true }); toast('Packet sent; reviews checked', 'ok'); render(); } catch (e) { toast(e.message, 'err'); } }, last: loopMem().sentLabel || '' }));
+  const loop = LP.loopCard({ sendNow: async () => { if (!G.isSignedIn()) return toast('Sign in to Google first', 'err'); try { await claudeLoop({ force: true }); toast('Packet sent; reviews checked', 'ok'); render(); } catch (e) { toast(e.message, 'err'); } }, last: loopMem().sentLabel || '' });
+  if (CZ.custom(s).loop.on || Object.keys(s.reviews || {}).length) out.push(loop);
   const cid = h('input', { type: 'text', value: s.settings.clientId, placeholder: '1234567890-xxxx.apps.googleusercontent.com', spellcheck: false, 'aria-label': 'OAuth client ID' });
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Google'),
     h('div', { class: 'small muted' }, 'Drive keeps Sudachi in step on all your devices and with your other apps (My Apps › hub › clementine), and brings who-works-when from Opus. Calendar takes your events out of your free time and holds your planned meet-ups.'),
@@ -771,6 +776,7 @@ function renderMore() {
     h('div', { class: 'small muted' }, 'Sudachi owns every contact card and everything social. It writes hub/clementine/status.json (what Citrus shows: birthdays, meet-ups, who is free) and contacts.json (phone, WhatsApp, Snapchat, Instagram by rota key, never notes). It reads Opus’s shifts.json for who works when, and never writes into another app’s files.'),
     R.has() ? null : h('div', { class: 'small', style: { marginTop: '6px' } }, rt.hub.shiftsError ? `Roster: ${rt.hub.shiftsError}.` : 'Roster: sign in to read it from Opus.'),
     h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('a', { class: 'btn sm', href: `${CITRUS_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Citrus'), h('a', { class: 'btn sm', href: `${MANDARIN_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Opus'), signed ? h('button', { class: 'btn sm', onClick: () => publish().then(() => toast('Published', 'ok')).catch(e => toast(e.message, 'err')) }, 'Publish now') : null)));
+  if (!out.includes(loop)) out.push(h('details', { class: 'card lp-off' }, h('summary', { class: 'title' }, 'Weekly review from Claude (off)'), loop));   // needs a scheduled Claude run, so it stays folded and off until asked for
   out.push(diagnosticsCard());
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Backup and data'),
     h('div', { class: 'row wrap' },
@@ -789,7 +795,7 @@ function eraseSheet() {
   const { close } = sheet([h('h2', {}, 'Erase Sudachi on this device?'),
     h('p', { class: 'small' }, `This removes Sudachi's data from this browser only: friends, cards, outings, plans, settings and the interface choice (${ownKeys().length} saved items).`),
     h('p', { class: 'small muted' }, signed ? 'Your Google Drive copy is not touched. If you sign in again here, the next sync brings everything back from Drive.' : 'You are not using Google sync, so nothing else holds a copy: download a backup first if you may want it back.'),
-    h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn', onClick: downloadBackup }, '⬇ Backup first'), h('button', { class: 'btn danger grow', onClick: () => { for (const k of ownKeys()) try { localStorage.removeItem(k); } catch {} close(); location.reload(); } }, 'Erase this device'), h('button', { class: 'btn ghost', onClick: () => close() }, 'Cancel'))]);
+    h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn', onClick: downloadBackup }, '⬇ Backup first'), h('button', { class: 'btn danger grow', onClick: async () => { await store.eraseDevice(); for (const k of ownKeys()) try { localStorage.removeItem(k); } catch {} location.reload(); } }, 'Erase this device'), h('button', { class: 'btn ghost', onClick: () => close() }, 'Cancel'))]);
 }
 function toggleRow(label, on, cb) {
   const t = h('button', { class: `toggle ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label, onClick: () => { on = !on; t.classList.toggle('on', on); t.setAttribute('aria-checked', on ? 'true' : 'false'); cb(on); } });

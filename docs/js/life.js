@@ -237,11 +237,11 @@ export function parseShared({ title = '', text = '', url = '' } = {}) {
   const all = `${title}\n${text}\n${url}`.trim(), clean = (x) => String(x || '').replace(/\s+/g, ' ').trim();
   const link = url || (all.match(/https?:\/\/\S+/) || [''])[0];
   let place = '';
-  const gm = /\/maps\/place\/([^/@?]+)/.exec(link); if (gm) place = decodeURIComponent(gm[1].replace(/\+/g, ' '));
+  const gm = /\/maps\/place\/([^/@?]+)/.exec(link); if (gm) { const raw = gm[1].replace(/\+/g, ' '); try { place = decodeURIComponent(raw); } catch { place = raw; } }
   if (!place && /maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|maps\.apple\.com/.test(link)) place = clean(title) || clean(text.replace(link, '').split('\n')[0]);
+  const card = /BEGIN:VCARD/i.test(all) ? F.parseVCF(all)[0] : null; if (card) return { text: '', url: '', place: '', phone: card.phone.replace(/[\s-]/g, ''), name: card.name, birthday: card.birthday };
   const phone = (all.match(/(?:\+|00)?\d[\d\s-]{7,}\d/) || [''])[0].replace(/[\s-]/g, '');
-  const name = /^BEGIN:VCARD/im.test(all) ? (/^FN[^:]*:(.*)$/im.exec(all)?.[1] || '').trim() : '';
-  return { text: clean(text.replace(link, '')) || clean(title), url: link, place: clean(place).slice(0, 80), phone: phone.length >= 9 ? phone : '', name };
+  return { text: clean(text.replace(link, '')) || clean(title), url: link, place: clean(place).slice(0, 80), phone: phone.length >= 9 ? phone : '', name: '' };
 }
 
 // ════════════════════════════════════════ apps working together (status.json loops, never writes: Calamansi 2.0.0)

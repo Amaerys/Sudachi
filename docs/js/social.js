@@ -147,9 +147,9 @@ export const scheduleEnd = () => R.coverEnd();
 
 // ───────────────────────────── when is someone free?
 const H = 60, AFTER = 45, BEFORE = 90;
-let MIN_WINDOW = 90, WAKE = 8 * H, LATE = 24 * H;
+let MIN_WINDOW = 90, WAKE = 8 * H, LATE = 24 * H, EVENINGS = false;
 /** Your own day: when you're up, when you call it a night, and the shortest meet-up worth suggesting (Settings › Timing). */
-export function setTiming({ wake = 8 * H, late = 24 * H, minMeet = 90 } = {}) { WAKE = wake; LATE = late; MIN_WINDOW = minMeet; }
+export function setTiming({ wake = 8 * H, late = 24 * H, minMeet = 90, evenings = false } = {}) { WAKE = wake; LATE = late; MIN_WINDOW = minMeet; EVENINGS = !!evenings; }
 export const timing = () => ({ wake: WAKE, late: LATE, minMeet: MIN_WINDOW });
 /** The shift (or lack of one) of a person on a date: { status: 'off'|'work'|'leave'|'unknown', start, end, type } with minutes from that day's midnight (end may pass 1440). */
 function personShift(s, f, date) {
@@ -168,6 +168,8 @@ function personShift(s, f, date) {
 }
 /** Is the person coming off a real night (yesterday's shift still running into this morning)? Then the day is for sleep first — never "a day off". */
 const nightTail = (prev) => prev.status === 'work' && prev.end > 1440 ? prev.end - 1440 : 0;
+/** The evening between two long day shifts (home at 21:00, up again before 08:00) is for food and sleep: nobody meets then. */
+const restEvening = (s, f, date, today) => { if (EVENINGS || today.end - today.start < 10 * H) return false; const next = personShift(s, f, addDays(date, 1)); return next.status === 'work' && next.start < 12 * H; };
 /** Free windows [from, to] in minutes for someone on a date, allowing for travel, sleep after a night and a rest before one. */
 export function freeWindows(s, f, date) {
   const today = personShift(s, f, date), prev = personShift(s, f, addDays(date, -1)), wins = [];
@@ -176,7 +178,7 @@ export function freeWindows(s, f, date) {
   if (today.status === 'leave' || today.status === 'off') wins.push([Math.min(from, 20 * H), LATE]);
   else if (today.status === 'work') {
     if (today.type === 'N' || today.start >= 17 * H) { const to = today.start - BEFORE - (today.type === 'N' ? 2 * H : 0); if (to - Math.max(from, 14 * H) >= MIN_WINDOW) wins.push([Math.max(from, 14 * H), to]); }   // before an evening or night: only the afternoon
-    else { if (today.start - BEFORE - from >= MIN_WINDOW) wins.push([from, today.start - BEFORE]); const after = today.end + AFTER; if (today.end <= LATE && LATE - after >= MIN_WINDOW) wins.push([after, LATE]); }
+    else { if (today.start - BEFORE - from >= MIN_WINDOW) wins.push([from, today.start - BEFORE]); const after = today.end + AFTER; if (today.end <= LATE && LATE - after >= MIN_WINDOW && !restEvening(s, f, date, today)) wins.push([after, LATE]); }
   } else return [];
   return wins.filter(w => w[1] - w[0] >= MIN_WINDOW);
 }
@@ -195,7 +197,7 @@ const myKey = () => R.meKey();
 export function myWindows(s, date, busy = []) {
   const key = myKey();
   let wins = key ? freeWindows(s, { rotaKey: key }, date) : [[WAKE, LATE]];
-  if (key && !wins.length && personShift(s, { rotaKey: key }, date).status === 'unknown') wins = [[WAKE, LATE]];   // no rota for that day: assume you are free, like without Mandarin
+  // a day your rota does not cover stays unknown (no windows): never offered as if it were a day off
   for (const [bs, be] of busy) wins = wins.flatMap(([a, b]) => be <= a || bs >= b ? [[a, b]] : [[a, Math.min(b, bs)], [Math.max(a, be), b]]).filter(w => w[1] - w[0] >= MIN_WINDOW);
   return wins;
 }
@@ -287,9 +289,10 @@ export const outingDue = (o, now = new Date()) => { if (!o.planned) return false
 export function deleteOuting(s, id) { const outings = { ...(s.outings || {}) }; delete outings[id]; return { ...s, outings, deleted: { ...(s.deleted || {}), [`outing:${id}`]: Date.now() } }; }
 export const outingList = (s) => rec(s.outings).sort((a, b) => b.date.localeCompare(a.date) || (b.start ?? 0) - (a.start ?? 0));
 export function lastSeen(s, id, now = new Date()) { const t = keyOf(now); const l = outingList(s).filter(o => !o.planned && o.date <= t && o.who.includes(id))[0]; return l ? l.date : ''; }
-/** Days past the gap you said you want (0 if you set none or are on time). */
+/** Days past the gap you said you want (0 if you set none, are on time, or nothing was ever logged with them: an empty log is not a debt). */
 export function overdue(s, f, now = new Date()) {
-  const every = cadence(f); if (!every) return 0; const ls = lastContact(s, f.id, now), since = ls ? Math.round((startOfDay(now) - fromKey(ls)) / 864e5) : Math.round((startOfDay(now) - startOfDay(new Date(f.createdAt || now))) / 864e5);
+  const every = cadence(f); if (!every) return 0; const ls = lastContact(s, f.id, now); if (!ls) return 0;
+  const since = Math.round((startOfDay(now) - fromKey(ls)) / 864e5);
   return Math.max(0, since - every);
 }
 export function friendStats(s, f, now = new Date()) {
@@ -385,21 +388,27 @@ export const LANGS = [['en', 'English'], ['ar', 'عربي'], ['both', 'Both']];
 const both = (lang, en, ar) => lang === 'ar' ? ar : lang === 'both' ? (en && ar ? `${en}\n\n${ar}` : en || ar) : en;
 function inviteAr({ names, choices, what, fmtT }) {
   const to = names.length ? names.join('، ') : 'الجميع', line = (c) => `${fmtDayAr(c.date)} ${fmtT(c.window[0])}–${fmtT(c.window[1])}`;
-  if (choices.length === 1) return `هلا ${to}! أنا فاضي ${line(choices[0])}${what ? ` — ${what}؟` : ' — وش رأيكم نطلع؟'}`;
+  if (choices.length === 1) return `هلا ${to}! أنا فاضي ${line(choices[0])}${what ? `. ${what}؟` : '. وش رأيكم نطلع؟'}`;
   return `هلا ${to}! ${what ? `${what}؟ ` : 'نتقابل؟ '}أي وقت يناسبكم؟\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nردّوا بالرقم 👍`;
 }
 export function inviteText({ names = [], choices = [], what = '', fmtDay = (d) => keyOf(d), fmtT = hhmm, lang = 'en' }) {
   if (lang !== 'en') return both(lang, lang === 'both' ? inviteText({ names, choices, what, fmtDay, fmtT }) : '', inviteAr({ names, choices, what, fmtT }));
   const to = names.length ? names.join(', ') : 'everyone', line = (c) => `${fmtDay(c.date)} ${fmtT(c.window[0])}–${fmtT(c.window[1])}`;
-  if (choices.length === 1) return `Hey ${to}! I’m free ${line(choices[0])}${what ? ` — ${what}?` : ' — are you up for something?'}`;
+  if (choices.length === 1) return `Hey ${to}! I’m free ${line(choices[0])}${what ? `. ${what}?` : '. Up for something?'}`;
   return `Hey ${to}! ${what ? `${what}? ` : 'Shall we meet up? '}Which works for you?\n${choices.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nReply with a number 👍`;
 }
-/** Read .vcf contacts (FN + TEL + optional BDAY/NICKNAME). BDAY may be 19900105, 1990-01-05 or vCard 4's --0105. */
+/** Read .vcf contacts (FN + TEL + optional BDAY / NICKNAME), and nothing else from the card: addresses, e-mails and photos are not
+ *  even looked at. Handles what phones really export: folded lines, "item1.TEL", the mobile number first when there are several,
+ *  and quoted-printable names (Android writes Arabic names that way). BDAY may be 19900105, 1990-01-05 or vCard 4's --0105. */
 export function parseVCF(text) {
-  const out = []; for (const card of String(text || '').split(/BEGIN:VCARD/i).slice(1)) {
-    const g = (k) => { const m = new RegExp(`^${k}[^:\\r\\n]*:(.*)$`, 'im').exec(card); return m ? m[1].trim() : ''; };
-    const name = g('FN') || g('N').split(';').filter(Boolean).reverse().join(' '); if (!name) continue; const bd = g('BDAY').split('T')[0].replace(/[^\d-]/g, ''); const tel = g('TEL');
-    out.push({ name, phone: tel, nick: g('NICKNAME'), birthday: parseBirthday(bd) });
+  const qp = (v) => { try { return decodeURIComponent(v.replace(/%/g, '%25').replace(/=([0-9A-F]{2})/gi, '%$1')); } catch { return v; } };
+  const esc = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  const out = []; for (const raw of String(text || '').split(/BEGIN:VCARD/i).slice(1)) {
+    const card = raw.split(/END:VCARD/i)[0].replace(/=\r?\n(?=[=\w])/g, '').replace(/\r?\n[ \t]/g, '');
+    const all = (k) => [...card.matchAll(new RegExp(`^(?:[\\w-]+\\.)?${k}((?:;[^:\\r\\n]*)?):(.*)$`, 'gim'))].map(m => ({ par: m[1].toUpperCase(), v: esc(/QUOTED-PRINTABLE/i.test(m[1]) ? qp(m[2]) : m[2]) })).filter(x => x.v);
+    const g = (k) => all(k)[0]?.v || '';
+    const name = g('FN') || g('N').split(';').filter(Boolean).reverse().join(' '); if (!name) continue; const bd = g('BDAY').split('T')[0].replace(/[^\d-]/g, ''), tels = all('TEL');
+    out.push({ name, phone: (tels.find(t => /CELL|MOBILE/.test(t.par)) || tels[0])?.v.replace(/^tel:/i, '') || '', nick: g('NICKNAME'), birthday: parseBirthday(bd) });
   } return out;
 }
 

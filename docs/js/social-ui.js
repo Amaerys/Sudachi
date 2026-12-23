@@ -12,6 +12,7 @@ import * as CARD from './card.js';
 import { RECORD_MAPS } from './store.js';
 import * as L from './life.js';
 import * as LU from './life-ui.js';
+import * as HI from './hello.js';
 
 let ctx = null, showAllFriends = false, gridAll = false, histN = 40, freeSeg = 'grid';
 export function initSocial(c) { ctx = c; }
@@ -42,14 +43,47 @@ const cc = () => S().settings?.cc || '966';
 export const safe = (label, fn) => { try { return fn(); } catch (e) { console.error(`Sudachi: ${label}`, e); return h('div', { class: 'card sc-broken' }, h('div', { class: 'small muted' }, `${label} could not be shown (${e.message}).`)); } };
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
-// ───────────── buttons for reaching someone
+// ───────────── buttons for reaching someone. Opening WhatsApp, a call or a chat from here counts as being in touch by itself.
+/** Run once you are looking at Sudachi again (after WhatsApp opened over it), or at once when nothing opened. */
+const whenBack = (fn) => setTimeout(() => { if (!document.hidden) return fn(); const on = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', on); setTimeout(fn, 350); }; document.addEventListener('visibilitychange', on); }, 700);
+/** Note that you were in touch with someone today. The same way twice on one day counts once. An Undo waits for you when you come back. */
+export function inTouch(who, kind = 'message') {
+  const ids = [].concat(who).filter(id => S().friends?.[id]); if (!ids.length) return;
+  setTimeout(() => {   // after the tap itself: the link must open first, then the screen may redraw
+    const k = keyOf(new Date()), had = F.touchList(S()).filter(t => t.date === k && t.kind === kind), fresh = ids.filter(id => !had.some(t => t.who.includes(id))); if (!fresh.length) return;
+    const id = 't' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    ctx.update(x => F.logTouch(x, { id, who: fresh, kind }));
+    whenBack(() => toast(`Counted as in touch with ${fresh.map(i => nameOf(i)).join(', ')}`, 'ok', { ms: 9000, action: { label: 'Undo', run: () => ctx.update(x => F.deleteTouch(x, id)) } }));
+  }, 60);
+}
+const langNow = () => CZ.custom(S()).social.lang;
+const linesFor = (f, now = new Date()) => HI.openers(S(), f, now, { lang: langNow(), busyOf, own: CZ.custom(S()).social.own });
+/** WhatsApp with a first line ready to send: one link, and the tap is logged. `text` is a function so an edit is always in it. */
+const waLink = (f, text, cls, ...kids) => h('a', { class: cls, href: F.waWith(f, text(), cc()), target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp ${f.name}`, onClick: (e) => { e.currentTarget.href = F.waWith(f, text(), cc()); inTouch(f.id); } }, ...kids);
+/** Write to someone: what they are doing now, a few first lines that fit, your own edit, then WhatsApp. */
+export function helloSheet(f) {
+  f = S().friends?.[f.id] || f; const now = new Date(), st = HI.nowState(S(), f, now), last = F.lastContact(S(), f.id, now), l = F.links(f, cc());
+  let lines = linesFor(f, now), cur = lines[0]?.id;
+  const why = h('div', { class: 'tiny dim hi-why' }), ta = h('textarea', { class: 'inp hi-text', rows: 3, dir: 'auto', 'data-nofocus': '', 'data-nodirty': '', 'aria-label': 'Message' }), chips = h('div', { class: 'chips hi-chips', role: 'radiogroup', 'aria-label': 'What to say' });
+  const paint = (id) => { cur = id; const o = lines.find(x => x.id === id) || lines[0]; ta.value = o.text; why.textContent = o.why || ''; chips.replaceChildren(...lines.map(x => h('button', { type: 'button', class: `chip ${x.id === o.id ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(x.id === o.id), onClick: () => paint(x.id) }, x.chip))); };
+  const keepOwn = () => { const own = HI.ownPattern(ta.value, f, lines); if (own && ctx.S().settings?.custom?.social?.own !== own) ctx.update(x => CZ.setCustom(x, 'social', { own })); };
+  const box = ctx.sheet([h('div', { class: 'pf-head' }, av(f, { size: 56 }), h('div', { class: 'grow' }, h('h2', {}, F.shortName(f)), h('div', { class: 'small muted' }, [st.text ? st.text[0].toUpperCase() + st.text.slice(1) : '', last ? `in touch ${HI.sinceWords(last, now)}` : ''].filter(Boolean).join(' · ')))),
+    chips, ta, why, langChips(() => { lines = linesFor(f, now); paint(cur); }),
+    h('div', { class: 'row wrap sh-foot' },
+      l.wa ? h('a', { class: 'btn primary grow', href: l.wa, target: '_blank', rel: 'noopener', onClick: (e) => { e.currentTarget.href = F.waWith(f, ta.value, cc()); keepOwn(); inTouch(f.id); setTimeout(() => box.close(), 80); } }, '💬 Open WhatsApp') : h('button', { class: 'btn primary grow', onClick: () => { box.close(); friendSheet(f); } }, 'Add their number'),
+      l.tel ? h('a', { class: 'btn', href: l.tel, onClick: () => { inTouch(f.id, 'call'); setTimeout(() => box.close(), 80); } }, '📞 Call') : null,
+      l.wa ? null : h('button', { class: 'btn', onClick: async () => { try { await navigator.clipboard.writeText(ta.value); toast('Copied'); } catch { ta.select(); } } }, 'Copy'),
+      h('button', { class: 'btn', title: 'Count today as in touch without opening anything', onClick: () => { box.close(); inTouch(f.id, 'call'); } }, 'Already talked')),
+    h('div', { class: 'tiny dim' }, 'You see the message in WhatsApp before it goes. Opening it counts as being in touch.')]);
+  paint(cur);
+}
 export function reach(f, size = 'sm') {
-  const l = F.links(f, cc()), mk = (href, label, text, what) => href ? h('a', { class: `btn ${size} ghost sc-btn ${label}`, href, target: '_blank', rel: 'noopener', 'aria-label': `${what} ${f.name}` }, text) : h('span', { class: `btn ${size} ghost sc-btn off`, 'aria-hidden': 'true' }, text);
-  return h('div', { class: 'sc-reach' }, mk(l.tel, 'call', '📞', 'Call'), mk(l.wa, 'wa', '💬', 'WhatsApp'), mk(l.snap, 'snap', '👻', 'Snapchat'), mk(l.insta, 'ig', '📸', 'Instagram'));
+  const l = F.links(f, cc()), mk = (href, label, text, what) => href ? h('a', { class: `btn ${size} ghost sc-btn ${label}`, href, target: '_blank', rel: 'noopener', 'aria-label': `${what} ${f.name}`, onClick: () => { if (f.id) inTouch(f.id, what === 'Call' ? 'call' : 'message'); } }, text) : null;
+  return !(l.tel || l.wa || l.snap || l.insta) ? h('div') : h('div', { class: 'sc-reach' }, mk(l.tel, 'call', '📞', 'Call'), mk(l.wa, 'wa', '💬', 'WhatsApp'), mk(l.snap, 'snap', '👻', 'Snapchat'), mk(l.insta, 'ig', '📸', 'Instagram'));
 }
 
 /** One button for a list row: WhatsApp if there is a number, else nothing (the full row of four lives on the card). */
-export function reachMini(f) { const l = F.links(f, cc()); return l.wa ? h('a', { class: 'btn sm ghost sc-mini', href: l.wa, target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp ${f.name}`, title: `WhatsApp ${f.name}` }, '💬') : null; }
+export function reachMini(f) { return h('button', { class: 'btn sm ghost sc-mini', 'aria-label': `Say hi to ${f.name}`, title: `Say hi to ${f.name}`, onClick: (e) => { e.stopPropagation(); helloSheet(f); } }, '💬'); }
 
 // ───────────── picking someone's rota row: searchable, grouped, spelling-tolerant
 export function rotaPicker(cur, onPick, q0 = '') {
@@ -136,8 +170,10 @@ export function friendSheet(f, preset = {}) {
   const paintFace = () => faceBtn.replaceChildren(PU.ring({ name: name.value || '?', avatar, kind: kind.value }, { size: 64 }), h('span', { class: 'pf-pen', 'aria-hidden': 'true' }, '✎'));
   name.addEventListener('input', () => { if (!avatar || avatar.type === 'initials') paintFace(); });
   const box = ctx.sheet([h('div', { class: 'fe-top' }, faceBtn, h('h2', {}, f ? f.name : (v.kind === 'family' ? 'New family member' : 'New friend'))), h('div', { class: 'grid2' }, field('Name', name), field('Nickname', nick)), h('div', { class: 'grid2' }, field('Type', kind), field('', h('label', { class: 'chip', style: { marginTop: '22px' } }, fav, ' ⭐ Favourite'))),
-    h('div', { class: 'grid2' }, field('Phone', phone, phoneHint(phone)), field('WhatsApp', wa, phoneHint(wa))), h('div', { class: 'grid2' }, field('Snapchat', snap, handleHint(snap)), field('Instagram', ig, handleHint(ig))),
-    field('Their rota row', rotaBtn), paint, field('Area', place), h('div', { class: 'grid2' }, field('Birthday', bd), field('Circle', circle)), field('Keep in touch every (days, 0 = off)', every), h('div', { class: 'grid2' }, field('How you met', met), field('Food', food)), field('Other dates', datesBox), field('Notes (only on this card, never shared)', notes),
+    h('div', { class: 'grid2' }, field('Phone', phone, phoneHint(phone)), field('WhatsApp', wa, phoneHint(wa))),
+    h('div', { class: 'grid2' }, field('Birthday', bd), field('Circle', circle)), field('Their rota row', rotaBtn), paint,
+    h('details', { class: 'pf-more', open: !!(v.place || v.met || v.food || v.notes || (v.dates || []).length || v.snap || v.insta) }, h('summary', {}, 'More about them'),
+    h('div', { class: 'grid2' }, field('Snapchat', snap, handleHint(snap)), field('Instagram', ig, handleHint(ig))), field('Area', place), field('Comes up after about (days, 0 = never)', every), h('div', { class: 'grid2' }, field('How you met', met), field('Food', food)), field('Other dates', datesBox), field('Notes (only on this card, never shared)', notes)),
     h('div', { class: 'row wrap' }, h('button', { class: 'btn primary grow', onClick: save }, 'Save'), f ? h('button', { class: 'btn danger', onClick: remove }, 'Remove') : null)]);
   paintRota(); paintHours(); paintFace();
 }
@@ -148,10 +184,10 @@ const T0 = 8 * 60, T1 = 24 * 60, pct = (m) => Math.max(0, Math.min(100, (m - T0)
 const tl = (wins) => h('span', { class: 'sg-tl' }, wins.map(([a, b]) => h('i', { style: { left: `${pct(a)}%`, width: `${Math.max(4, pct(b) - pct(a))}%` } })));
 const isBday = (f, d) => !!f.birthday && f.birthday.slice(-5) === keyOf(d).slice(5);
 const outingOn = (s, f, d) => F.outingList(s).some(o => o.date === keyOf(d) && (!f || o.who.includes(f.id)));
-const mark = (x) => x.status === 'work' ? String(x.type || 'W')[0].toUpperCase() : x.status === 'leave' ? 'L' : x.afterNight && x.status !== 'unknown' ? 'z' : '';
+const mark = (x) => x.status === 'unknown' && !x.why ? '?' : x.status === 'work' ? String(x.type || 'W')[0].toUpperCase() : x.status === 'leave' ? 'L' : x.afterNight && x.status !== 'unknown' ? 'z' : '';
 const stateText = (x, wins) => { const free = wins.map(win).join(', '), tm = (m) => F.hhmm(m > 1440 ? m - 1440 : m); if (x.status === 'work') return `working${x.start != null ? ` ${tm(x.start)}–${tm(x.end)}` : ''}${x.type === 'N' || x.end > 1440 ? ' (night)' : ''}${free ? `, free ${free}` : ', no free time'}`; if (x.status === 'leave') return `on leave${free ? `, free ${free}` : ''}`; if (x.status === 'off') return `${x.afterNight ? 'off after a night (sleeping first)' : 'day off'}${free ? `, free ${free}` : ''}`; return free || (x.status === 'unknown' ? (x.why ? `${x.why}: no shift info` : 'no shift info') : 'busy'); };
 const freeOf = (x, wins) => wins.length ? (!x.afterNight && wins.some(w => w[1] - w[0] >= 480) ? 'all' : 'part') : x.status === 'unknown' ? 'unknown' : 'busy';
-const gridDays = () => { const d = CZ.custom(S()).social.days; if (d) return d; const w = window.innerWidth; return w < 360 ? 7 : w < 520 ? 10 : w < 1000 ? 14 : 21; };   // Settings › Customise can fix it
+const gridDays = () => { const d = CZ.custom(S()).social.days; if (d) return d; const w = window.innerWidth, end = F.scheduleEnd(), known = end ? Math.round((end - startOfDay(new Date())) / 864e5) + 3 : 99, fit = (n) => Math.max(7, Math.min(n, known > 2 ? known : 7)); return fit(w < 520 ? 7 : w < 1000 ? 14 : 21); };   // Settings › Customise can fix it
 const GRID_MAX = 25;
 
 function gridCard(list = null) {
@@ -166,11 +202,11 @@ function gridCard(list = null) {
     h('div', { class: 'sg-wrap', style: { '--n': N } },
       h('div', { class: 'sg-row sg-head' }, h('span', { class: 'sg-name' }), dl.map((d, i) => h('button', { class: `sg-day ${[5, 6].includes(d.getDay()) ? 'we' : ''} ${allFree[i] ? 'best' : ''} ${i === 0 ? 'today' : ''}`, 'aria-label': `${dayLabel(d)}${i === 0 ? ' (today)' : ''}: ${meets[i]} of ${all.length} can meet you`, onClick: () => daySheet(d, list) }, h('small', {}, DAY_SHORT[d.getDay()][0]), h('span', { class: 'sg-dn' }, d.getDate()), h('i', { class: `sg-n ${meets[i] ? '' : 'zero'}` }, meets[i])))),
       h('div', { class: 'sg-row me' }, h('span', { class: 'sg-name' }, 'You'), dl.map((d, i) => cell(me[i], me[i].windows, `You, ${dayLabel(d)}: ${stateText(me[i], me[i].windows)}`, d, { outing: outingOn(s, null, d) }))),
-      ...fr.map((f, r) => { const off = st[r].filter(x => x.free === 'all').length; return h('div', { class: 'sg-row' }, h('button', { class: 'sg-name', title: `${f.name}: ${off} whole days off in the next ${N} days`, onClick: () => friendSheet(f) }, F.shortName(f), h('small', {}, off ? `${off} off` : st[r].every(x => x.free === 'unknown') ? (f.rotaKey ? 'no info' : 'not linked') : '')),
+      ...fr.map((f, r) => { const off = st[r].filter(x => x.free === 'all').length; return h('div', { class: 'sg-row' }, h('button', { class: 'sg-name', title: `${f.name}: ${off} whole days off in the next ${N} days`, onClick: () => PU.profileSheet(f) }, F.shortName(f), h('small', {}, off ? `${off} off` : st[r].every(x => x.free === 'unknown') ? (f.rotaKey ? 'no info' : 'not linked') : '')),
         dl.map((d, i) => cell(st[r][i], st[r][i].windows, `${F.shortName(f)}, ${dayLabel(d)}: ${stateText(st[r][i], st[r][i].windows)}${isBday(f, d) ? ' · birthday' : ''}`, d, { bday: isBday(f, d), outing: outingOn(s, f, d) }))); })),
     all.length > GRID_MAX ? h('button', { class: 'btn sm ghost', style: { marginTop: '4px' }, onClick: () => { gridAll = !gridAll; ctx.render(); } }, gridAll ? 'Show fewer' : `Show all ${all.length}`) : null,
-    h('div', { class: 'sg-key' }, [['all', '', 'day off'], ['part', '', 'partly free'], ['part wk', 'D', 'working · letter = shift'], ['busy wk', 'N', 'working, no gap'], ['unknown', '', 'no info']].map(([c, t, l]) => h('span', { class: 'sg-k' }, h('i', { class: `sg-cell ${c}` }, h('b', {}, t)), l)),
-      h('span', { class: 'sg-k' }, h('i', { class: 'sg-cell part' }, h('b', {}, 'z')), 'sleeping after a night'), h('span', { class: 'sg-k' }, h('i', { class: 'sg-cell part' }, h('span', { class: 'sg-tl' }, h('i', { style: { left: '60%', width: '40%' } }))), 'green line = free hours 08–24'), h('span', { class: 'sg-k' }, h('i', { class: 'sg-n' }, '3'), 'can meet you that day')));
+    h('details', { class: 'sg-more' }, h('summary', { class: 'small muted' }, 'What the colours mean'), h('div', { class: 'sg-key' }, [['all', '', 'day off'], ['part', '', 'partly free'], ['part wk', 'D', 'free after a shift'], ['busy wk', 'D', 'on shift, no time'], ['unknown', '?', 'no rota yet']].map(([c, t, l]) => h('span', { class: 'sg-k' }, h('i', { class: `sg-cell ${c}` }, h('b', {}, t)), l)),
+      h('span', { class: 'sg-k' }, h('i', { class: 'sg-cell part' }, h('b', {}, 'z')), 'sleeping after a night'), h('span', { class: 'sg-k' }, h('i', { class: 'sg-cell part' }, h('span', { class: 'sg-tl' }, h('i', { style: { left: '60%', width: '40%' } }))), 'green line = free hours 08–24'), h('span', { class: 'sg-k' }, h('i', { class: 'sg-n' }, '3'), 'can meet you that day'))));
 }
 
 /** One day, everyone on a 08:00–24:00 line: red = working, green = free, orange band = when you are all free (only on the rows of those who are). */
@@ -233,29 +269,17 @@ export function findSheet(preset) {
 }
 
 // ───────────── best times and invitations
+const some = (l, n = 4) => l.length > n + 1 ? `${l.slice(0, n).join(', ')} +${l.length - n}` : l.join(', ');
 export function meetCard(m) {
   const names = m.who.map(nameOf), busy = m.busy || m.missing, unk = m.unknown || [], r = rel(m.date);
   return h('div', { class: 'meet' }, h('div', { class: 'meet-when' }, h('b', {}, dayLabel(m.date)), r ? h('span', { class: 'dim tiny' }, r) : null), h('div', { class: 'grow' }, h('div', { class: 'name' }, win(m.window), m.dayLong ? ' · all day' : ''),
-    h('div', { class: 'tiny dim' }, names.join(', ')), busy.length || unk.length ? h('div', { class: 'tiny dim meet-miss' }, [busy.length ? `not free: ${busy.map(nameOf).join(', ')}` : '', unk.length ? `no info: ${unk.map(nameOf).join(', ')}` : ''].filter(Boolean).join(' · ')) : null), h('button', { class: 'btn sm primary', onClick: () => inviteSheet(m.who, m) }, 'Invite'));
+    h('div', { class: 'tiny dim' }, some(names)), busy.length || unk.length ? h('div', { class: 'tiny dim meet-miss' }, [busy.length ? `not free: ${some(busy.map(nameOf))}` : '', unk.length ? `no info: ${some(unk.map(nameOf))}` : ''].filter(Boolean).join(' · ')) : null), h('button', { class: 'btn sm primary', onClick: () => inviteSheet(m.who, m) }, 'Invite'));
 }
 function bestCard(n = 5, daysAhead = 21) {
-  const s = S(), list = F.meetups(s, { busyOf, days: daysAhead }).slice(0, n);
-  return h('div', { class: 'card' }, h('div', { class: 'title' }, 'Best times to meet'), list.length ? list.map(m => meetCard(m)) : h('div', { class: 'small muted' }, 'No overlap yet. Link friends to their rota row, or enter their days off, and the best slots appear here.'));
+  const s = S(), list = F.meetups(s, { busyOf, days: daysAhead }).slice(0, n).sort((a, b) => a.date - b.date || a.window[0] - b.window[0]), end = F.scheduleEnd(), short = end && end < addDays(new Date(), 10);
+  return h('div', { class: 'card' }, h('div', { class: 'title' }, 'Best times to meet'), list.length ? list.map(m => meetCard(m)) : h('div', { class: 'small muted' }, short ? 'No shared free time in the days Opus knows.' : 'No overlap yet. Link friends to their rota row, or enter their days off, and the best slots appear here.'),
+    short ? h('div', { class: 'tiny dim', style: { marginTop: '8px' } }, `The rota in Opus ends ${dayLabel(end)}. Later days show up once the next one is loaded there.`) : null);
 }
-function nudgeCard() {
-  const s = S(), od = F.friendList(s).map(f => ({ f, d: F.overdue(s, f) })).filter(x => x.d > 0).sort((a, b) => b.d - a.d), bd = F.birthdays(s, new Date(), 21).slice(0, 5), tn = X.treatNudge(s);
-  const bal = Object.entries(F.balances(s)).filter(([id]) => s.friends?.[id]);
-  if (!od.length && !bd.length && !tn?.due && !bal.length) return null;
-  const when = (b) => b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `${dayLabel(b.date)}, in ${days(b.inDays)}`;
-  return h('div', { class: 'card' }, h('div', { class: 'title' }, 'Don’t let it slip'),
-    bd.map(b => h('div', { class: 'row nudge' }, b.friend ? av(b.friend, { size: 36 }) : h('span', { class: 'ch-ic sm' }, '🎂'), h('div', { class: 'grow' }, h('div', { class: 'name' }, b.birthday ? `${b.name}’s birthday` : `${b.name}: ${b.label}`, b.age ? h('span', { class: 'dim' }, b.birthday ? ` (turns ${b.age})` : ` (${b.age} years)`) : null), h('div', { class: 'tiny dim' }, when(b))),
-      b.friend ? reachMini(b.friend) : null, b.friend ? h('button', { class: 'btn sm', onClick: () => PU.profileSheet(b.friend) }, 'Open') : h('button', { class: 'btn sm ghost', onClick: () => ctx.personSheet(b.key) }, 'Card'))),
-    bal.slice(0, 3).map(([id, v]) => { const f = s.friends[id]; return h('div', { class: 'row nudge' }, av(f, { size: 36 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, F.shortName(f)), h('div', { class: `tiny ${v > 0 ? 'ok' : 'late'}` }, v > 0 ? `owes you ${Math.round(v * 100) / 100} SAR` : `you owe ${Math.round(-v * 100) / 100} SAR`)), h('button', { class: 'btn sm', onClick: () => PU.settleSheet(f) }, 'Settle')); }),
-    od.slice(0, 4).map(({ f, d }) => { const lc = F.lastContact(s, f.id); return h('div', { class: 'row nudge' }, av(f, { size: 36 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, F.shortName(f)), h('div', { class: 'tiny dim' }, `${lc ? `last in touch ${relDay(fromKey(lc))}` : 'not in touch yet'}, ${d > 60 ? 'long overdue' : `${days(d)} overdue`}`)), reachMini(f), h('button', { class: 'btn sm ghost', title: 'Log a call or message', onClick: () => { ctx.update(x => F.logTouch(x, { who: [f.id], kind: 'call' })); toast(`Logged: in touch with ${F.shortName(f)} today`, 'ok', { action: { label: 'Details', run: () => PU.touchSheet([f.id]) } }); } }, 'Talked'), h('button', { class: 'btn sm', onClick: () => inviteSheet([f.id]) }, 'Invite')); }),
-    od.length > 4 ? h('button', { class: 'btn sm ghost', onClick: () => { ctx.go('people'); } }, `${od.length - 4} more overdue`) : null,
-    tn?.due ? h('div', { class: 'row nudge' }, h('span', { class: 'ch-ic sm' }, '🍰'), h('div', { class: 'grow' }, h('div', { class: 'name' }, 'Treat for the team?'), h('div', { class: 'tiny dim' }, `${days(tn.since)} since the last one (usually every ${tn.usual})`)), h('button', { class: 'btn sm', onClick: () => ctx.go('plans') }, 'Log')) : null);
-}
-
 export function inviteSheet(ids, meet = null, what = '') {
   const s = S(), fr = F.friendList(s), sel = new Set(ids || []); let choice = meet ? [meet] : [], idea = what, touched = false;
   const body = h('div'), msgBox = h('textarea', { rows: 5, class: 'inp', dir: 'auto', 'aria-label': 'Message', onInput: () => { touched = true; } }), calc = () => (meet ? [] : F.meetups(S(), { ids: [...sel], busyOf, days: 21 }).filter(m => m.all || sel.size === 1).slice(0, 4));
@@ -285,7 +309,7 @@ export function inviteSheet(ids, meet = null, what = '') {
       h('div', { class: 'tiny dim', style: { margin: '10px 0 4px' } }, 'What to do'), h('div', { class: 'chips' }, ideas.map(i => h('button', { class: `chip ${idea === i.title ? 'sel' : ''}`, title: i.why, onClick: () => { idea = idea === i.title ? '' : i.title; paint(); if (touched) toast('Your own text is kept — tap “Fresh text” to rewrite it'); } }, `${i.icon} ${i.title}`))), idea ? h('div', { class: 'tiny dim' }, ideas.find(i => i.title === idea)?.why || '') : null,
       h('div', { style: { height: '10px' } }), langChips(() => rebuildMsg(true)), msgBox,
       h('div', { class: 'row wrap', style: { marginTop: '6px', gap: '6px' } }, h('button', { class: 'btn sm ghost', onClick: () => rebuildMsg(true) }, '↺ Fresh text'), h('span', { class: 'grow' }), h('button', { class: 'btn sm', onClick: async () => { try { await navigator.clipboard.writeText(msgBox.value); toast('Message copied'); } catch { msgBox.select(); toast('Select and copy the message', 'err'); } } }, 'Copy')),
-      sel.size ? h('div', { class: 'sc-walist' }, [...sel].map(id => { const f = S().friends[id]; if (!f) return null; const u = F.waWith(f, msgBox.value, cc()); return u ? h('a', { class: 'btn sc-wa', href: u, target: '_blank', rel: 'noopener', title: `WhatsApp ${f.name}`, onClick: (e) => { e.currentTarget.href = F.waWith(f, msgBox.value, cc()); } }, h('span', {}, '💬'), h('span', { class: 'sc-wa-n' }, F.shortName(f))) : h('span', { class: 'btn sc-wa off', title: 'No usable number saved' }, h('span', { class: 'sc-wa-n' }, F.shortName(f)), h('small', {}, 'no number')); })) : null,
+      sel.size ? h('div', { class: 'sc-walist' }, [...sel].map(id => { const f = S().friends[id]; if (!f) return null; const u = F.waWith(f, msgBox.value, cc()); return u ? h('a', { class: 'btn sc-wa', href: u, target: '_blank', rel: 'noopener', title: `WhatsApp ${f.name}`, onClick: (e) => { e.currentTarget.href = F.waWith(f, msgBox.value, cc()); inTouch(f.id); } }, h('span', {}, '💬'), h('span', { class: 'sc-wa-n' }, F.shortName(f))) : h('span', { class: 'btn sc-wa off', title: 'No usable number saved' }, h('span', { class: 'sc-wa-n' }, F.shortName(f)), h('small', {}, 'no number')); })) : null,
       h('div', { class: 'row wrap', style: { marginTop: '8px' } }, saveBtn));
     rebuildMsg(); syncSave();
   };
@@ -354,17 +378,17 @@ async function planCalendar(id) {
 }
 
 // ───────────── screens
-/** One friend as a row: ring, name, the one line that matters (overdue, birthday soon, next free time), WhatsApp. Tap = profile. */
+/** One friend as a row: ring, name, the one line that matters (birthday soon, next free time), WhatsApp. Tap = profile. */
 export function friendCard(f, { next = true } = {}) {
-  const s = S(), now = new Date(), od = F.overdue(s, f, now), kindLabel = F.FRIEND_KINDS.find(k => k.id === f.kind)?.label, lc = F.lastContact(s, f.id, now);
+  const s = S(), now = new Date(), st = HI.nowState(s, f, now), kindLabel = F.FRIEND_KINDS.find(k => k.id === f.kind)?.label, lc = F.lastContact(s, f.id, now);
   const b = F.birthdays({ friends: { [f.id]: f } }, now, 30)[0], nx = next ? F.meetups(s, { ids: [f.id], busyOf, days: 14 })[0] : null, bal = F.balances(s)[f.id] || 0;
   const manual = Object.keys(f.sched || {}).length > 0 || (f.weeklyOff || []).length > 0, unlinked = !f.rotaKey && R.has() && ['gp', 'nurse', 'colleague'].includes(f.kind) && !manual;
   const line = b ? h('span', { class: 'fr-hl' }, `${b.birthday ? '🎂 birthday' : b.label} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`)
-    : od ? h('span', { class: 'late' }, od > 60 ? 'long overdue' : `${days(od)} overdue`) : bal ? h('span', { class: bal > 0 ? 'ok' : 'late' }, bal > 0 ? `owes you ${Math.round(bal)} SAR` : `you owe ${Math.round(-bal)} SAR`)
-    : nx ? h('span', {}, `free together ${dayLabel(nx.date)} ${F.hhmm(nx.window[0])}`) : null;
+    : bal ? h('span', { class: bal > 0 ? 'ok' : 'late' }, bal > 0 ? `owes you ${Math.round(bal)} SAR` : `you owe ${Math.round(-bal)} SAR`)
+    : nx ? h('span', {}, `free together ${dayLabel(nx.date)}, ${nx.dayLong ? 'all day' : `from ${F.hhmm(nx.window[0])}`}`) : null;
   return h('div', { class: 'fr-row', role: 'button', tabindex: '0', 'aria-label': `${f.name}: open`, onClick: (e) => { if (e.target.closest('a, .btn')) return; PU.profileSheet(f); }, onKeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) PU.profileSheet(f); } },
     av(f, { size: 44 }), h('div', { class: 'grow fr-body' }, h('div', { class: 'name' }, f.nick || F.shortName(f), f.fav ? h('span', { class: 'fr-star', 'aria-label': 'favourite' }, ' ★') : null, f.nick && f.nick !== f.name ? h('span', { class: 'dim small' }, ` ${f.name}`) : null),
-      h('div', { class: 'tiny dim fr-meta' }, [kindLabel, lc ? `in touch ${relDay(fromKey(lc))}` : 'not in touch yet'].join(', ')), line ? h('div', { class: 'tiny fr-line' }, line) : null,
+      h('div', { class: 'tiny dim fr-meta' }, [st.text, lc ? `in touch ${HI.sinceWords(lc, now)}` : '', !st.text && !lc ? kindLabel : ''].filter(Boolean).join(' · ')), line ? h('div', { class: 'tiny fr-line' }, line) : null,
       unlinked ? h('button', { class: 'chip warn sc-link', onClick: () => rotaPicker(f.rotaKey, (key) => { const clash = key && F.friendList(S()).find(x => x.rotaKey === key && x.id !== f.id); if (clash) return toast(`That rota row is already ${F.shortName(clash)}'s`, 'err'); ctx.update(x => F.updateFriend(x, f.id, { rotaKey: key })); toast(key ? `${F.shortName(f)} linked to ${rotaName(key)}` : `${F.shortName(f)} unlinked`); }, f.name.split(' ')[0]) }, 'Link to their rota row') : null),
     reachMini(f), h('span', { class: 'fr-go', 'aria-hidden': 'true' }, '›'));
 }
@@ -380,9 +404,10 @@ function weekStrip(s, now) {
   const cols = Array.from({ length: 7 }, (_, i) => addDays(start, i)).map(d => {
     const me = F.meState(s, d, busyOf(d)), wins = F.clipToNow(me.windows, d, now);
     const with_ = wins.length ? fr.filter(f => F.dayState(s, f, d).windows.some(w => wins.some(m => Math.min(m[1], w[1]) - Math.max(m[0], w[0]) >= minMeet))) : [];
-    const lab = me.status === 'work' ? (me.type === 'N' || me.end > 1440 ? 'Night' : 'Day') : me.status === 'leave' ? 'Leave' : me.status === 'off' ? (me.afterNight ? 'Sleep' : 'Off') : '—';
-    return h('button', { class: `cw-d ${me.status} ${me.afterNight ? 'post' : ''} ${+d === +start ? 'today' : ''} ${[5, 6].includes(d.getDay()) ? 'we' : ''}`, 'aria-label': `${dayLabel(d)}: ${lab}, ${with_.length} free with you`, onClick: () => daySheet(d) },
+    const lab = me.status === 'work' ? (me.type === 'N' || me.end > 1440 ? 'Night' : 'Day') : me.status === 'leave' ? 'Leave' : me.status === 'off' ? (me.afterNight ? 'Sleep' : 'Off') : R.has() ? '?' : '—';
+    return h('button', { class: `cw-d ${me.status} ${me.afterNight ? 'post' : ''} ${+d === +start ? 'today' : ''} ${[5, 6].includes(d.getDay()) ? 'we' : ''}`, 'aria-label': `${dayLabel(d)}: ${lab === '?' ? 'rota not loaded' : lab}, ${with_.length} free with you`, title: lab === '?' ? 'Rota not loaded in Opus yet' : '', onClick: () => daySheet(d) },
       h('small', {}, DAY_SHORT[d.getDay()]), h('b', {}, d.getDate()), h('span', { class: 'cw-s' }, lab),
+      h('span', { class: 'cw-n' }, with_.length ? `${with_.length} free` : ''),
       h('span', { class: 'cw-faces' }, with_.slice(0, 3).map(f => h('i', { style: { '--h': PU.hueFor(f) }, title: F.shortName(f) }, f.avatar?.type === 'emoji' ? f.avatar.emoji : F.shortName(f)[0])), with_.length > 3 ? h('em', {}, `+${with_.length - 3}`) : null));
   });
   return h('div', { class: 'cw', role: 'group', 'aria-label': 'This week' }, cols);
@@ -391,10 +416,10 @@ function weekStrip(s, now) {
 /** Tap a face on Today: what you can do with that person right now. */
 function faceMenu(x, today) {
   const f = x.f, k = keyOf(today), cfg = CZ.custom(S()).today, set = (patch) => ctx.update(st => CZ.setCustom(st, 'today', patch));
-  const box = ctx.sheet([h('div', { class: 'pf-head' }, av(f, { size: 64, frac: x.frac }), h('div', { class: 'grow' }, h('h2', {}, F.shortName(f)), h('div', { class: 'small muted' }, x.window ? `Free with you ${win(x.window)}` : 'Not free with you today'))),
+  const box = ctx.sheet([h('div', { class: 'pf-head' }, av(f, { size: 64, frac: x.frac }), h('div', { class: 'grow' }, h('h2', {}, F.shortName(f)), h('div', { class: 'small muted' }, x.window ? `Free with you ${k === keyOf(new Date()) ? 'today' : dayLabel(today)}, ${win(x.window)}` : 'Not free with you then'))),
     h('div', { class: 'fm-acts' },
-      x.window ? h('button', { class: 'btn primary', onClick: () => { box.close(); inviteSheet([f.id], { date: today, key: k, window: x.window, who: [f.id] }); } }, '💬 Invite for today') : h('button', { class: 'btn primary', onClick: () => { box.close(); inviteSheet([f.id]); } }, '💬 Find another day'),
-      reachMini(f) ? h('a', { class: 'btn', href: F.links(f, cc()).wa, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null,
+      x.window ? h('button', { class: 'btn primary', onClick: () => { box.close(); inviteSheet([f.id], { date: today, key: k, window: x.window, who: [f.id] }); } }, k === keyOf(new Date()) ? 'Invite for today' : `Invite for ${dayLabel(today)}`) : h('button', { class: 'btn primary', onClick: () => { box.close(); inviteSheet([f.id]); } }, 'Find another day'),
+      h('button', { class: 'btn', onClick: () => { box.close(); helloSheet(f); } }, '💬 Say hi'),
       h('button', { class: 'btn', onClick: () => { box.close(); PU.profileSheet(f); } }, 'Profile')),
     h('div', { class: 'tiny dim', style: { margin: '14px 0 6px' } }, 'On Today'),
     h('div', { class: 'fm-acts' },
@@ -432,58 +457,76 @@ let showAllNeeds = false;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const relLow = (k) => { const t = relDay(fromKey(k)); return /^(Today|Tomorrow|Yesterday)$/.test(t) ? t.toLowerCase() : t; };
 const weekStartKey = (now) => { const d = startOfDay(now); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return keyOf(d); };   // weeks start on Saturday
-function nextUp(s, now, today, faces, mineLeft, cz) {
-  const up = HUB.upcoming(s, now), soon = up.find(o => o.date <= keyOf(addDays(today, 1))), best = faces.find(x => x.window);
+/** Who Today already offered and you passed on ("Someone else"), for this day only, on this device only. */
+const HI_KEY = 'clementine.hi';
+const passed = () => { try { const j = JSON.parse(localStorage.getItem(HI_KEY) || '{}'); return j.d === keyOf(new Date()) && Array.isArray(j.ids) ? j.ids : []; } catch { return []; } };
+const pass = (id) => { const l = passed(); try { localStorage.setItem(HI_KEY, JSON.stringify({ d: keyOf(new Date()), ids: [...new Set([...l, id])] })); } catch {} };
+/** The hello: one person, why now, and the line itself. One tap sends you to WhatsApp with it. */
+function hello(s, now, again = false) {
+  const k = keyOf(now), skip = passed(), fr = F.friendList(s), done = fr.filter(f => F.lastContact(s, f.id, now) === k);
+  let list = HI.goodPeople(s, now, { busyOf, skip, lang: langNow(), cc: cc() });
+  const born = list.find(x => x.line.id === 'bday');
+  if (done.length && !born && !again && !passed().includes('more')) return [h('div', { class: 'nx-kicker' }, 'In touch today'),
+    h('div', { class: 'nx-main' }, h('div', { class: 'nx-who' }, done.slice(0, 3).map(f => av(f, { size: 46 }))), h('div', { class: 'grow' }, h('div', { class: 'nx-title' }, some(done.map(f => F.shortName(f)), 3)), h('div', { class: 'small muted' }, 'One hello a day is plenty.'))),
+    list.length ? h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn', onClick: () => { pass('more'); ctx.render(); } }, 'Someone else too')) : null];
+  if (!list.length) { if (skip.filter(x => x !== 'more').length) return [h('div', { class: 'nx-kicker' }, 'Say hi'), h('div', { class: 'nx-title' }, 'That is everyone for today'), h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn', onClick: () => { try { localStorage.removeItem(HI_KEY); } catch {} ctx.render(); } }, 'Start again'))]; return null; }
+  const { f, why, state, line } = list[0], l = F.links(f, cc());
+  return [h('div', { class: 'nx-kicker' }, line.id === 'bday' ? 'Birthday today' : 'Say hi'),
+    h('div', { class: 'nx-main' }, h('button', { class: 'hi-face', 'aria-label': `${f.name}: open`, onClick: () => PU.profileSheet(f) }, av(f, { size: 56 })), h('div', { class: 'grow' }, h('div', { class: 'nx-title' }, F.shortName(f)), h('div', { class: 'small muted' }, [why, state.text && !/night|tonight|leave/.test(line.id) && !(/off today$/.test(why) && state.kind === 'off') ? state.text : ''].filter(Boolean).join(' · ') || F.FRIEND_KINDS.find(x => x.id === f.kind)?.label))),
+    h('button', { class: 'hi-bubble', dir: 'auto', 'aria-label': `Message: ${line.text}. Tap to change it`, onClick: () => helloSheet(f) }, line.text, h('small', { 'aria-hidden': 'true' }, 'Tap to change')),
+    h('div', { class: 'row wrap nx-acts' }, l.wa ? waLink(f, () => line.text, 'btn primary grow', '💬 Open WhatsApp') : h('button', { class: 'btn primary grow', onClick: () => friendSheet(f) }, 'Add their number'),
+      list.length > 1 ? h('button', { class: 'btn', onClick: () => { pass(f.id); ctx.render(); } }, 'Someone else') : null)];
+}
+/** Home-screen shortcut and Citrus link (?do=hi): the hello for the best person right now. */
+export function helloNow() { const x = HI.goodPeople(S(), new Date(), { busyOf, skip: passed(), cc: cc() })[0]; x ? helloSheet(x.f) : ctx.go('people'); }
+function nextUp(s, now, today, cz) {
+  const up = HUB.upcoming(s, now), soon = up.find(o => o.date <= keyOf(addDays(today, 1)));
   const when = (o) => `${relDay(fromKey(o.date))}${o.start != null ? ` at ${F.hhmm(o.start)}` : ''}`;
-  let body;
+  let body = null;
   if (soon) {
     body = [h('div', { class: 'nx-kicker' }, `Next · ${when(soon)}`),
       h('div', { class: 'nx-main' }, h('div', { class: 'nx-who' }, soon.who.slice(0, 3).map(id => S().friends?.[id] ? av(S().friends[id], { size: 46 }) : null)), h('div', { class: 'grow' }, h('div', { class: 'nx-title' }, `${soon.what || 'Meet-up'}${soon.who.length ? ` with ${soon.who.map(w => nameOf(w, soon)).join(', ')}` : ''}`),
         h('div', { class: 'small muted' }, [soon.where, L.rsvpLine(soon), soon.bring?.length ? `${soon.bring.filter(b => !b.done).length} to bring` : ''].filter(Boolean).join(' · ') || 'Planned'))),
-      h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn primary', onClick: () => outingSheet(soon) }, 'Open the plan'), soon.who.length ? h('button', { class: 'btn', onClick: () => LU.rsvpSheet(soon) }, '🙋 Who’s coming') : null,
+      h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn primary', onClick: () => outingSheet(soon) }, 'Open the plan'), soon.who.length > 1 ? h('button', { class: 'btn', onClick: () => LU.rsvpSheet(soon) }, '🙋 Who’s coming') : null,
         up.length > 1 ? h('button', { class: 'btn ghost', onClick: () => ctx.go('outings') }, `${plural(up.length - 1, 'more plan')}`) : null)];
-  } else if (best) {
-    const f = best.f, od = F.overdue(s, f), lc = F.lastContact(s, f.id);
-    body = [h('div', { class: 'nx-kicker' }, 'Free with you today'),
-      h('div', { class: 'nx-main' }, av(f, { size: 56, frac: best.frac }), h('div', { class: 'grow' }, h('div', { class: 'nx-title' }, `${F.shortName(f)}, ${win(best.window)}`),
-        h('div', { class: 'small muted' }, od ? `${days(od)} overdue for a catch-up` : lc ? `last in touch ${relLow(lc)}` : 'not in touch yet'))),
-      h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn primary', onClick: () => inviteSheet([f.id], { date: today, key: keyOf(today), window: best.window }) }, '💬 Invite'), reachMini(f), h('button', { class: 'btn ghost', onClick: () => PU.profileSheet(f) }, 'Open'))];
-  } else {
-    body = [h('div', { class: 'nx-kicker' }, mineLeft.length ? 'Today' : 'No free time left today'),
-      h('div', { class: 'nx-title' }, mineLeft.length ? 'Nobody is free at the same time as you' : up[0] ? `Next plan: ${up[0].what || 'meet-up'}, ${when(up[0]).toLowerCase()}` : 'Plan something for another day'),
-      h('div', { class: 'row wrap nx-acts' }, up[0] && !mineLeft.length ? h('button', { class: 'btn primary', onClick: () => outingSheet(up[0]) }, 'Open the plan') : h('button', { class: 'btn primary', onClick: () => findSheet() }, '🔎 Find a day'), h('button', { class: 'btn', onClick: () => PU.touchSheet() }, '📞 Log a call'))];
-  }
-  const title = cz.today.show === 'pinned' ? 'Your pinned people' : cz.today.show === 'favs' ? 'Your favourites' : best && !soon ? 'Everyone free today' : 'Free with you today';
-  return h('section', { class: 'card hero nx lead' }, ...body,
-    h('div', { class: 'nx-faces' }, h('div', { class: 'nx-fh' }, h('span', {}, title), h('button', { class: 'gl-more', 'aria-label': 'Choose who shows here', onClick: () => facesSheet() }, 'Edit')),
-      faces.length ? h('div', { class: 'td-faces' }, faces.map(x => h('button', { class: `td-face ${x.window ? '' : 'busy'}`, onClick: () => faceMenu(x, today), 'aria-label': `${x.f.name}${x.window ? `, free with you ${win(x.window)}` : ', not free today'}` },
-        av(x.f, { size: 52, frac: x.frac, dim: !x.window }), h('b', {}, F.shortName(x.f)), h('small', {}, x.window ? `from ${F.hhmm(x.window[0])}` : 'busy')))) : h('div', { class: 'small muted' }, cz.today.show === 'pinned' ? 'Pin people with Edit to see them here.' : mineLeft.length ? 'Nobody free at the same time as you today.' : 'You are busy for the rest of the day.')));
+  } else if (!cz.today.sections.hidden.includes('overdue')) body = hello(s, now);
+  const next = up.find(o => o !== soon);
+  if (!body) body = [h('div', { class: 'nx-kicker' }, 'Today'), h('div', { class: 'nx-title' }, next ? `Next plan: ${next.what || 'meet-up'}, ${when(next).toLowerCase()}` : 'Nothing planned'), h('div', { class: 'row wrap nx-acts' }, next ? h('button', { class: 'btn primary', onClick: () => outingSheet(next) }, 'Open the plan') : h('button', { class: 'btn primary', onClick: () => findSheet() }, '🔎 Find a day'))];
+  // who is free when you are: today when that is still possible, else the next day you share some free time
+  const nt = HI.nextTogether(s, now, { busyOf, cfg: cz.today }), pins = nt ? [] : F.todayFaces(s, today, { busy: busyOf(today), now, cfg: cz.today }), end = F.scheduleEnd(), n = nt ? Math.round((nt.date - today) / 864e5) : 0;
+  const day = nt ? `${n === 0 ? 'today' : n === 1 ? 'tomorrow' : dayLabel(nt.date)}${nt.me.status === 'work' && nt.me.end <= 1440 ? ', after your shift' : nt.me.afterNight ? ', after your sleep' : n && nt.me.status === 'off' ? ', your day off' : ''}` : '';
+  const face = (x, d) => h('button', { class: `td-face ${x.window ? '' : 'busy'}`, onClick: () => faceMenu(x, d), 'aria-label': `${x.f.name}${x.window ? `, free with you ${win(x.window)}` : ', not free'}` }, av(x.f, { size: 52, frac: x.frac, dim: !x.window }), h('b', {}, F.shortName(x.f)), h('small', {}, x.window ? (x.window[1] - x.window[0] >= 480 ? 'all day' : `from ${F.hhmm(x.window[0])}`) : 'busy'));
+  const gap = end && end < addDays(today, 7) && !nt;
+  return h('section', { class: 'card hero nx lead' }, ...body.filter(Boolean),
+    h('div', { class: 'nx-faces' }, h('div', { class: 'nx-fh' }, h('span', { class: 'grow' }, nt ? `Free with you ${day}` : gap ? 'Who is free' : 'Your people'), h('button', { class: 'gl-more', 'aria-label': 'Choose who shows here', onClick: () => facesSheet() }, 'Edit')),
+      nt || pins.length ? h('div', { class: 'td-faces' }, (nt ? nt.faces : pins).map(x => face(x, nt ? nt.date : today))) : null,
+      nt ? (nt.faces.filter(x => x.window).length > 1 ? h('button', { class: 'btn sm nx-plan', onClick: () => { const w = nt.faces.filter(x => x.window); findSheet(w.slice(0, 3).map(x => x.f.id)); } }, 'Plan something') : null)
+        : h('div', { class: 'small muted' }, gap ? `The rota in Opus ends ${dayLabel(end)}. Load the next one there and this fills by itself.` : cz.today.show === 'pinned' && !pins.length ? 'Pin people with Edit to see them here.' : 'No shared free time in the next 3 weeks.')));
 }
-/** How it stands, as rings: who you were in touch with this week, your circles, your streak. Tap → People › Circles. */
+/** What went well, as rings: people this week, people this month (or your circles), weeks in a row. Shown only when there is
+ *  something to show: three zeros after a busy month help nobody. */
 function glance(s, now) {
-  const fr = F.friendList(s), wk = weekStartKey(now), cs = L.circles(s, now).filter(c => c.id), placed = cs.reduce((n, c) => n + c.people.length, 0), ok = cs.reduce((n, c) => n + c.ok, 0);
-  const touched = fr.filter(f => { const l = F.lastContact(s, f.id, now); return l && l >= wk; }).length, goal = Math.max(3, Math.min(10, cs.slice(0, 2).reduce((n, c) => n + c.people.length, 0) || 5));
-  const streak = L.weekStreak(s, now), next = streak < 4 ? 4 : streak < 12 ? 12 : Math.ceil((streak + 1) / 10) * 10;
-  const withCadence = fr.filter(f => F.cadence(f)), late = withCadence.filter(f => F.overdue(s, f, now) > 0).length;
+  const fr = F.friendList(s), wk = weekStartKey(now), mk = keyOf(now).slice(0, 8) + '01', cs = L.circles(s, now).filter(c => c.id), placed = cs.reduce((n, c) => n + c.people.length, 0), ok = cs.reduce((n, c) => n + c.ok, 0);
+  const since = (k) => fr.filter(f => { const l = F.lastContact(s, f.id, now); return l && l >= k; }).length, week = since(wk), month = since(mk), streak = L.weekStreak(s, now); if (!week && !streak) return null;
+  const next = streak < 4 ? 4 : streak < 12 ? 12 : Math.ceil((streak + 1) / 10) * 10;
   const ring = (cls, frac, big, label) => h('div', { class: `gl-ring ${cls}` }, h('svg', { viewBox: '0 0 36 36', 'aria-hidden': 'true' }, h('circle', { cx: 18, cy: 18, r: 15.5, class: 'bg' }), h('circle', { cx: 18, cy: 18, r: 15.5, class: 'fg', style: { strokeDasharray: `${Math.max(0, Math.min(1, frac)) * 97.4} 100` } })),
     h('div', { class: 'gl-txt' }, h('b', {}, big), h('span', {}, label)));
-  const open = () => ctx.go('people', 'circles');
-  return h('section', { class: 'card gl', role: 'button', tabindex: '0', 'aria-label': 'How you are doing with your people. Open your circles', onClick: open, onKeydown: (e) => { if (e.key === 'Enter') open(); } },
-    h('div', { class: 'gl-h' }, h('span', {}, 'How it stands'), h('span', { class: 'gl-more' }, 'Circles ›')),
-    h('div', { class: 'gl-rings' }, ring('r-week', touched / goal, `${touched}`, `in touch this week (aim ${goal})`),
-      placed ? ring('r-circ', ok / placed, `${ok}/${placed}`, 'circles in touch') : ring('r-circ', withCadence.length ? (withCadence.length - late) / withCadence.length : 0, `${withCadence.length - late}/${withCadence.length}`, 'not overdue'),
+  const open = () => ctx.go('people', placed ? 'circles' : 'friends');
+  return h('section', { class: 'card gl', role: 'button', tabindex: '0', 'aria-label': 'You and your people. Open the list', onClick: open, onKeydown: (e) => { if (e.key === 'Enter') open(); } },
+    h('div', { class: 'gl-h' }, h('span', {}, 'You and your people'), h('span', { class: 'gl-more' }, placed ? 'Circles ›' : 'People ›')),
+    h('div', { class: 'gl-rings' }, ring('r-week', week / 3, `${week}`, 'this week'),
+      placed ? ring('r-circ', ok / placed, `${ok}`, 'close by lately') : ring('r-circ', month / Math.max(3, Math.min(8, fr.length)), `${month}`, 'this month'),
       ring('r-streak', streak / next, `${streak}`, `week${streak === 1 ? '' : 's'} in a row`)));
 }
 /** Only what needs you, worst first: three at most, the rest behind "more". Each says one thing and offers one action. */
 function needsYou(s, now, due, cz) {
   const hidden = cz.today.sections.hidden, items = [];
-  const add = (id, sev, ic, title, sub, label, run, face = null) => { if (!hidden.includes(id)) items.push({ id, sev, ic, title, sub, label, run, face }); };
-  for (const o of due.slice(0, 3)) add('due', 3, '📅', `Did ${o.what ? o.what.toLowerCase() : 'the meet-up'} happen?`, `${relDay(fromKey(o.date))}${o.who.length ? `, with ${o.who.map(w => nameOf(w, o)).join(', ')}` : ''}`, 'Yes, log it', (e) => { ctx.cheer(e.currentTarget); ctx.update(x => F.logOuting(x, { ...o, planned: false })); toast('Logged: last-seen dates updated', 'ok', { action: { label: 'It didn’t', run: () => cancelOuting(S().outings[o.id] || o, 'Marked as not happened') } }); });
-  for (const b of F.birthdays(s, now, 7).slice(0, 4)) add('birthdays', b.inDays === 0 ? 3.2 : b.inDays === 1 ? 2.6 : 1.9 - b.inDays * 0.05, '🎂', `${b.birthday ? `${b.name}’s birthday` : `${b.name}: ${b.label}`} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`, b.age ? (b.birthday ? `turns ${b.age}` : `${b.age} years`) : b.friend?.gifts?.length ? `gift idea: ${b.friend.gifts[0].text || b.friend.gifts[0]}` : '', b.friend ? (b.inDays <= 1 ? 'Say it' : 'Open') : 'Card', () => b.friend ? (b.inDays <= 1 && F.links(b.friend, cc()).wa ? window.open(F.links(b.friend, cc()).wa, '_blank', 'noopener') : PU.profileSheet(b.friend)) : ctx.personSheet(b.key), b.friend);
+  const add = (id, sev, ic, title, sub, label, run, face = null, alt = null) => { if (!hidden.includes(id)) items.push({ id, sev, ic, title, sub, label, run, face, alt }); };
+  // one question at a time, newest first, however many plans went by while you were away
+  for (const o of due.slice(0, 1)) add('due', 3, '📅', `Did ${o.what ? o.what.toLowerCase() : 'the meet-up'} happen?`, `${relDay(fromKey(o.date))}${o.who.length ? `, with ${o.who.map(w => nameOf(w, o)).join(', ')}` : ''}${due.length > 1 ? ` · 1 of ${due.length}` : ''}`, 'Yes', (e) => { ctx.cheer(e.currentTarget); ctx.update(x => F.logOuting(x, { ...o, planned: false })); toast('Logged: last-seen dates updated', 'ok', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'outings', 'outing', o.id, o)) } }); }, null, ['No', () => cancelOuting(o, 'Taken off')]);
+  const k0 = keyOf(now), planSoon = HUB.upcoming(s, now).some(o => o.date <= keyOf(addDays(startOfDay(now), 1))), helloOn = !planSoon && !hidden.includes('overdue');
+  for (const b of F.birthdays(s, now, 7).filter(b => !(b.friend && b.birthday && b.inDays === 0 && (helloOn || F.lastContact(s, b.friend.id, now) === k0))).slice(0, 4)) add('birthdays', b.inDays === 0 ? 3.2 : b.inDays === 1 ? 2.6 : 1.9 - b.inDays * 0.05, '🎂', `${b.birthday ? `${b.name}’s birthday` : `${b.name}: ${b.label}`} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`, b.age ? (b.birthday ? `turns ${b.age}` : `${b.age} years`) : b.friend?.gifts?.length ? `gift idea: ${b.friend.gifts[0].text || b.friend.gifts[0]}` : '', b.friend ? (b.inDays === 0 ? 'Say it' : 'Open') : 'Card', () => b.friend ? (b.inDays === 0 ? helloSheet(b.friend) : PU.profileSheet(b.friend)) : ctx.personSheet(b.key), b.friend);
   for (const x of L.asksNow(s, now).slice(0, 3)) add('asks', x.why === 'seeing' ? 2.4 : 2.1, '👂', x.a.text, `${F.shortName(x.f)}, ${x.why === 'seeing' ? `you see them ${relLow(x.date)}` : 'to ask'}`, 'Asked', (e) => { ctx.cheer(e.currentTarget); ctx.update(y => L.doneAsk(y, x.a.id, true)); toast('Asked', 'ok', { action: { label: 'Undo', run: () => ctx.update(y => L.doneAsk(y, x.a.id, false)) } }); }, x.f);
-  const od = F.friendList(s).map(f => ({ f, d: F.overdue(s, f, now) })).filter(x => x.d > 0).sort((a, b) => b.d - a.d);
-  if (od.length) { const { f, d } = od[0], lc = F.lastContact(s, f.id, now); add('overdue', 1.4 + Math.min(1.1, d / 45), '💬', `${F.shortName(f)}: ${d > 60 ? 'long overdue' : `${days(d)} overdue`}`, lc ? `last in touch ${relLow(lc)}` : 'not in touch yet', 'Log a call', () => PU.touchSheet([f.id]), f); }
-  if (od.length > 1) add('overdue', 1.2, '🫂', `${plural(od.length - 1, 'other person')} overdue`, od.slice(1, 5).map(x => F.shortName(x.f)).join(', ') + (od.length > 5 ? '…' : ''), 'See them', () => ctx.go('people', 'circles'));
   const bal = Object.entries(F.balances(s)).filter(([id, v]) => s.friends?.[id] && Math.abs(v) > 0.009).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   if (bal.length) { const [id, v] = bal[0], f = s.friends[id]; add('money', 1.3, '💸', v > 0 ? `${F.shortName(f)} owes you ${Math.round(v * 100) / 100} SAR` : `You owe ${F.shortName(f)} ${Math.round(-v * 100) / 100} SAR`, bal.length > 1 ? `and ${plural(bal.length - 1, 'other share')} open` : 'from a shared bill', 'Settle up', () => PU.settleSheet(f), f); }
   for (const p of X.pollList(s).filter(p => p.status === 'open').slice(0, 2)) { const r = X.pollResult(p); add('polls', 1.1, '🗳', `Poll: ${p.title}`, r.best >= 0 ? `best so far: ${r.counts[r.best].length} of ${p.who.length} can make it` : r.answered.length ? `${r.answered.length} of ${p.who.length} answered` : 'no answers ticked yet', 'Pick a time', () => ctx.go('plans')); }
@@ -492,10 +535,10 @@ function needsYou(s, now, due, cz) {
   const rv = Object.values(s.reviews || {}).filter(r => !r.read).sort((a, b) => b.week.start.localeCompare(a.week.start))[0]; if (rv) add('review', 1.6, '🍊', 'Your weekly review is in', rv.headline || `${rv.answers.length} suggestions from Claude`, 'Read', () => ctx.reviewSheet(rv.id));
   const tn = X.treatNudge(s); if (tn?.due) add('treat', 0.9, '🍰', 'A treat for the team?', `${days(tn.since)} since the last one (usually every ${tn.usual})`, 'Plans', () => ctx.go('plans'));
   items.sort((a, b) => b.sev - a.sev);
-  if (!items.length) return h('section', { class: 'card nd nd-empty' }, h('div', { class: 'nd-h' }, 'Needs you'), h('div', { class: 'small muted' }, 'Nothing. Your people are in touch, the bills are square. 🍊'));
+  if (!items.length) return null;   // nothing waiting: say nothing
   const shown = showAllNeeds ? items : items.slice(0, 3);
   return h('section', { class: 'card nd' }, h('div', { class: 'nd-h' }, 'Needs you', h('span', { class: 'nd-n' }, String(items.length))),
-    shown.map(x => h('div', { class: `nd-row sev${Math.floor(x.sev)}` }, x.face ? av(x.face, { size: 34 }) : h('span', { class: 'nd-ic', 'aria-hidden': 'true' }, x.ic), h('div', { class: 'grow' }, h('div', { class: 'nd-t' }, x.title), x.sub ? h('div', { class: 'nd-s' }, x.sub) : null), h('button', { class: 'btn sm', onClick: x.run }, x.label))),
+    shown.map(x => h('div', { class: `nd-row sev${Math.floor(x.sev)}` }, x.face ? av(x.face, { size: 34 }) : h('span', { class: 'nd-ic', 'aria-hidden': 'true' }, x.ic), h('div', { class: 'grow' }, h('div', { class: 'nd-t' }, x.title), x.sub ? h('div', { class: 'nd-s' }, x.sub) : null), x.alt ? h('button', { class: 'btn sm ghost', onClick: x.alt[1] }, x.alt[0]) : null, h('button', { class: 'btn sm', onClick: x.run }, x.label))),
     items.length > 3 ? h('button', { class: 'nd-more', onClick: () => { showAllNeeds = !showAllNeeds; ctx.render(); } }, showAllNeeds ? 'Show less' : `${items.length - 3} more`) : null);
 }
 /** Every way to add something, behind one + button (Zest 1.2.0). */
@@ -504,32 +547,36 @@ export function addSheet() {
   const pick = (then) => go(() => { const fr = F.friendList(S()); if (!fr.length) return friendSheet(null); const b2 = ctx.sheet([h('h2', {}, 'Who is it about?'), h('div', { class: 'ci-row' }, fr.map(f => h('button', { class: 'ci-person', onClick: () => { b2.close(); then(f); } }, av(f, { size: 40 }), h('b', {}, F.shortName(f)))))]); });
   const item = (ic, t, sub, run, key) => h('button', { class: 'ad-item', onClick: run }, h('span', { class: 'ad-ic', 'aria-hidden': 'true' }, ic), h('span', { class: 'grow' }, h('b', {}, t), h('small', {}, sub)), key ? h('kbd', {}, key) : null);
   const box = ctx.sheet([h('h2', {}, 'Add'), h('div', { class: 'ad-grid' },
+    item('👋', 'Say hi', 'a first line for someone, on WhatsApp', pick((f) => helloSheet(f)), 'h'),
     item('💬', 'Plan a meet-up', 'pick people and a time', go(() => inviteSheet([])), 'i'),
     item('📞', 'Log a call or message', 'counts as being in touch', go(() => PU.touchSheet()), 'c'),
+    item('🔎', 'Find a day', 'for any mix of people', go(() => findSheet()), 'f'),
+    item('🗓', 'Share my free time', 'as text for a chat', go(() => PU.availabilitySheet()), 'a'),
     item('📝', 'Log an outing', 'who, where, how it was, the bill', go(() => outingSheet(null)), 'l'),
-    item('🙂', 'Add a person', 'friend, family or colleague', go(() => friendSheet(null)), 'a'),
+    item('🙂', 'Add a person', 'friend, family or colleague', go(() => friendSheet(null))),
+    h('details', { class: 'ad-more' }, h('summary', {}, 'More'),
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
-    item('🗓', 'Share my free time', 'as text for a chat', go(() => PU.availabilitySheet())),
-    item('🔎', 'Find a day', 'for any mix of people', go(() => findSheet()), 'f'))]);
+    item('🗳', 'Polls, places to try, treats', 'a time poll, a wishlist, food for the team', go(() => ctx.go('plans')))))]);
 }
 export function renderToday() {
   freshBusy();
   const s = S(), now = new Date(), fr = F.friendList(s), due = F.outingList(s).filter(o => F.outingDue(o, now)), cz = CZ.custom(s);
   const today = startOfDay(now), me = F.meState(s, today, busyOf(today)), mineLeft = F.clipToNow(me.windows, today, now);
-  const myDay = me.status === 'work' ? `you work ${F.hhmm(me.start % 1440)}–${F.hhmm(me.end % 1440)}${me.type === 'N' || me.end > 1440 ? ' tonight' : ''}` : me.status === 'off' ? (me.afterNight ? 'off, after your night' : 'your day off') : me.status === 'leave' ? 'on leave' : R.has() ? 'no rota for today' : '';
+  const mins = now.getHours() * 60 + now.getMinutes(), myDay = me.status === 'work' && mins >= me.end ? 'your shift is done' : me.prevTail > mins ? `your night ends at ${F.hhmm(me.prevTail)}` : me.status === 'work' ? `you work ${F.hhmm(me.start % 1440)}–${F.hhmm(me.end % 1440)}${me.type === 'N' || me.end > 1440 ? ' tonight' : ''}` : me.status === 'off' ? (me.afterNight ? 'off, after your night' : 'your day off') : me.status === 'leave' ? 'on leave' : R.has() ? 'rota not in Opus yet' : '';
   const out = [h('header', { class: 'td-head' }, h('div', { class: 'grow' }, h('h1', {}, 'Today'), h('p', { class: 'td-sub' }, `${DAY_NAMES[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}${myDay ? `, ${myDay}` : ''}`)),
     h('button', { class: 'td-me', 'aria-label': 'Your face and Customise', title: 'Your face (Settings › Customise)', onClick: () => ctx.editMe() }, PU.meFace(s, 54, mineLeft.length ? Math.min(1, mineLeft.reduce((t, w) => t + w[1] - w[0], 0) / Math.max(1, F.timing().late - F.timing().wake)) : 0)))];
   if (!fr.length && !Object.keys(s.contacts || {}).length) {
     out.push(h('div', { class: 'card hero nx lead' }, h('div', { class: 'nx-kicker' }, 'Start here'), h('div', { class: 'nx-title' }, 'Your people, and when you can see them'),
-      h('p', { class: 'small muted' }, 'Add the people you keep up with. Colleagues linked to their rota row show their shifts by themselves (from Opus); your friends come over from Citrus the first time you sign in.'),
-      h('div', { class: 'row wrap nx-acts' }, h('button', { class: 'btn primary grow', onClick: () => friendSheet(null) }, 'Add a friend'), h('button', { class: 'btn grow', onClick: () => friendSheet(null, { kind: 'family', every: 7 }) }, 'Add family'), contactsButton(), ctx.signedIn() ? null : h('button', { class: 'btn grow', onClick: () => ctx.go('more') }, 'Sign in with Google'))));
+      h('p', { class: 'small muted' }, 'Add the people you keep up with. Colleagues linked to their rota row show their shifts by themselves (from Opus).'),
+      h('div', { class: 'row wrap nx-acts' }, ctx.signedIn() ? null : h('button', { class: 'btn primary grow', onClick: () => ctx.go('more') }, 'Sign in with Google'), h('button', { class: `btn grow ${ctx.signedIn() ? 'primary' : ''}`, onClick: () => friendSheet(null) }, 'Add a friend'), contactsButton()),
+      ctx.signedIn() ? null : h('p', { class: 'tiny dim', style: { marginTop: '8px' } }, 'Used Sudachi before? Sign in first: your people come back from your Drive.')));
     return out;
   }
-  const faces = F.todayFaces(s, today, { busy: busyOf(today), now, cfg: cz.today });
+  const back = ctx.awayDays?.() || 0; if (back >= 14) out[0].querySelector('.td-sub').append(h('span', { class: 'td-back' }, 'Welcome back. Nothing is late here.'));
   const hide = cz.today.sections.hidden;
-  out.push(h('div', { class: 'td-calm' }, safe('Next up', () => nextUp(s, now, today, faces, mineLeft, cz)), hide.includes('rings') ? null : safe('How it stands', () => glance(s, now)), safe('Needs you', () => needsYou(s, now, due, cz)),
+  out.push(h('div', { class: 'td-calm' }, safe('Next up', () => nextUp(s, now, today, cz)), hide.includes('rings') ? null : safe('How it stands', () => glance(s, now)), safe('Needs you', () => needsYou(s, now, due, cz)),
     hide.includes('week') ? null : safe('The week', () => h('section', { class: 'card td-week' }, h('div', { class: 'gl-h' }, h('span', {}, 'The week'), h('button', { class: 'gl-more', onClick: () => ctx.go('free') }, 'Who is free ›')), weekStrip(s, now)))));
   return out;
 }
@@ -537,9 +584,11 @@ export function renderToday() {
 /** Free: the grid of who is free when, and the best times. */
 export function renderFree() {
   freshBusy();
-  const s = S(), fr = F.friendList(s), segs = [['grid', 'Friends'], ['family', 'Family'], ['work', 'Colleagues']];
+  // Family and Colleagues only when they are different lists from everyone
+  const s = S(), fr = F.friendList(s), fam = fr.filter(f => f.kind === 'family').length, work = fr.filter(f => ['gp', 'nurse', 'colleague'].includes(f.kind)).length;
+  const segs = [['grid', 'Everyone'], ...(fam && fam < fr.length ? [['family', 'Family']] : []), ...(work && work < fr.length ? [['work', 'Colleagues']] : [])]; if (!segs.some(x => x[0] === freeSeg)) freeSeg = 'grid';
   const list = freeSeg === 'family' ? fr.filter(f => f.kind === 'family') : freeSeg === 'work' ? fr.filter(f => ['gp', 'nurse', 'colleague'].includes(f.kind)) : fr;
-  return [h('h1', {}, 'Who is free'), h('div', { class: 'seg', role: 'tablist' }, segs.map(([id, l]) => h('button', { class: freeSeg === id ? 'active' : '', role: 'tab', 'aria-selected': freeSeg === id ? 'true' : 'false', onClick: () => { freeSeg = id; ctx.render(); } }, l))),
+  return [h('h1', {}, 'Who is free'), segs.length < 2 ? null : h('div', { class: 'seg', role: 'tablist' }, segs.map(([id, l]) => h('button', { class: freeSeg === id ? 'active' : '', role: 'tab', 'aria-selected': freeSeg === id ? 'true' : 'false', onClick: () => { freeSeg = id; ctx.render(); } }, l))),
     !fr.length ? h('div', { class: 'card' }, h('div', { class: 'small muted' }, 'Add friends in People first: colleagues linked to their rota row show their shifts by themselves.'), h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('button', { class: 'btn primary grow', onClick: () => ctx.go('people') }, 'Open People'), h('button', { class: 'btn grow', onClick: () => findSheet() }, '🔎 Find a day with colleagues')))
       : [list.length ? safe('Who is free', () => gridCard(freeSeg === 'grid' ? null : list)) : h('div', { class: 'card small muted' }, freeSeg === 'family' ? 'No family members yet. Add them in People (type “Family”).' : 'No colleagues among your friends yet.'), safe('Best times', () => bestCard())]];
 }
@@ -557,14 +606,14 @@ export function renderOutings() {
   const perMonth = Array.from({ length: 12 }, (_, m) => yr.filter(o => +o.date.slice(5, 7) === m + 1).length), maxM = Math.max(1, ...perMonth);
   const bal = Object.entries(F.balances(s)).filter(([id]) => s.friends?.[id]).sort((a, b) => b[1] - a[1]);
   const touches = F.touchList(s);
-  return [h('h1', {}, 'Outings'), h('div', { class: 'row wrap' }, h('button', { class: 'btn primary grow', onClick: () => outingSheet(null) }, 'Log an outing'), h('button', { class: 'btn grow', onClick: () => inviteSheet([]) }, 'Plan one'), h('button', { class: 'btn grow', onClick: () => PU.touchSheet() }, 'Log a call')),
+  return [h('h1', {}, 'Outings'), h('div', { class: 'row wrap ou-acts' }, h('button', { class: 'btn primary grow', onClick: () => inviteSheet([]) }, 'Plan a meet-up'), h('button', { class: 'btn grow', onClick: () => outingSheet(null) }, 'Log one')),
     h('div', { class: 'deck' },
       up.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Coming up'), h('div', { class: 'list' }, up.map(row))) : null,
       safe('Places', LU.placesCard),
       bal.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Money'), bal.map(([id, v]) => { const f = s.friends[id]; return h('div', { class: 'row nudge' }, av(f, { size: 34 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, F.shortName(f)), h('div', { class: `tiny ${v > 0 ? 'ok' : 'late'}` }, v > 0 ? `owes you ${Math.round(v * 100) / 100} SAR` : `you owe ${Math.round(-v * 100) / 100} SAR`)), h('button', { class: 'btn sm', onClick: () => PU.settleSheet(f) }, 'Settle up')); })) : null,
       yr.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, `${y} so far`), h('div', { class: 'yr' }, perMonth.map((n, m) => h('div', { class: `yr-m ${m === now.getMonth() ? 'now' : ''}`, title: `${MONTHS[m]}: ${n}` }, h('i', { style: { height: `${Math.round(n / maxM * 100)}%` } }), h('small', {}, MONTHS[m][0])))),
         h('div', { class: 'small' }, `${yr.length} meet-up${yr.length === 1 ? '' : 's'}, ${touches.filter(t => t.date.startsWith(y)).length} calls and messages`), tops.length ? h('div', { class: 'small muted' }, `Most with ${tops.map(([id, n]) => `${nameOf(id)} (${n})`).join(', ')}`) : null, places.length ? h('div', { class: 'small muted' }, `Favourite spots: ${places.map(([p, n]) => `${p} (${n})`).join(', ')}`) : null) : null),
-    safe('Stickers', LU.stickersCard),
-    h('div', { class: 'card' }, h('div', { class: 'title' }, 'History'), past.length ? [h('div', { class: 'list' }, past.slice(0, histN).map(row)), past.length > histN ? h('button', { class: 'btn sm ghost', onClick: () => { histN += 80; ctx.render(); } }, `Show more (${past.length - histN} older)`) : null] : h('div', { class: 'small muted' }, 'Nothing logged yet. Log a meet-up and the last-seen dates and keep-in-touch reminders work by themselves.')),
+    h('div', { class: 'card' }, h('div', { class: 'title' }, 'History'), past.length ? [h('div', { class: 'list' }, past.slice(0, histN).map(row)), past.length > histN ? h('button', { class: 'btn sm ghost', onClick: () => { histN += 80; ctx.render(); } }, `Show more (${past.length - histN} older)`) : null] : h('div', { class: 'small muted' }, 'No meet-ups yet. After a planned one Today asks if it happened, and it lands here with one tap.')),
+    L.stickers(s, now).some(x => x.got) ? safe('Stickers', LU.stickersCard) : null,
     touches.length ? h('details', { class: 'card' }, h('summary', { class: 'title' }, `Calls and messages (${touches.length})`), h('div', { class: 'list' }, touches.slice(0, 60).map(touchRow))) : null];
 }

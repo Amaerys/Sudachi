@@ -28,7 +28,7 @@ for (const [w, hgt, time] of [[390, 844, '2026-11-16T09:30:00+03:00'], [320, 640
     await p.click('nav.tabs button[data-view=people]'); await sleep(100); await p.click(`#view-people .seg button:has-text("${seg}")`); await sleep(250);
     await clean(p, '#view-people', `People › ${seg}`); await p.screenshot({ path: `${shots}/${w}-people-${seg}.png`, fullPage: true });
   }
-  for (const seg of ['Family', 'Colleagues', 'Friends']) { await p.click('nav.tabs button[data-view=free]'); await sleep(100); await p.click(`#view-free .seg button:has-text("${seg}")`); await sleep(250); await clean(p, '#view-free', `Free › ${seg}`); }
+  for (const seg of ['Family', 'Colleagues', 'Everyone']) { await p.click('nav.tabs button[data-view=free]'); await sleep(100); await p.click(`#view-free .seg button:has-text("${seg}")`); await sleep(250); await clean(p, '#view-free', `Free › ${seg}`); }
   // sheets
   const sheetCheck = async (open, what) => { await open(); await sleep(400); const t = await clean(p, '.sheet', what); await p.screenshot({ path: `${shots}/${w}-${what.replace(/\W+/g, '-')}.png` }); await p.keyboard.press('Escape'); await sleep(350); if (await p.locator('.sheet').count()) { await p.keyboard.press('Escape'); await sleep(350); } return t; };
   await p.click('nav.tabs button[data-view=free]'); await sleep(200);

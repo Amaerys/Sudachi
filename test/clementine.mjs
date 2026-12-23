@@ -55,7 +55,10 @@ s = F.addFriend(s, { id: 'fz', name: 'Zed Zane', kind: 'family', weeklyOff: [5, 
 F.setTiming(CZ.custom(s).social);
 const mon = new Date(2026, 10, 16), tue = new Date(2026, 10, 17), wed = new Date(2026, 10, 18), fri = new Date(2026, 10, 20);
 check(F.dayState(s, s.friends.fa, mon).free === 'all', 'Ann off on Monday → free all day');
-check(JSON.stringify(F.freeWindows(s, s.friends.fa, tue)) === JSON.stringify([[1245, 1440]]), 'Ann on a day shift → free after 20:00 + travel');
+check(!F.freeWindows(s, s.friends.fa, tue).length, 'Ann between two long day shifts → the evening is for rest, never offered');
+F.setTiming({ ...CZ.custom(s).social, evenings: true }); check(JSON.stringify(F.freeWindows(s, s.friends.fa, tue)) === JSON.stringify([[1245, 1440]]), '…unless you say those evenings count: free after 20:00 + travel'); F.setTiming(CZ.custom(s).social);
+check(JSON.stringify(F.freeWindows(s, s.friends.fa, new Date(2026, 10, 19))) === JSON.stringify([[1245, 1440]]), 'the evening before a day off is free');
+check(!F.myWindows(s, new Date(2026, 11, 5)).length && !F.meetups(s, { from: new Date(2026, 11, 1), days: 10, now: NOW }).length, 'a day my rota does not cover is never offered as free');
 check(F.meState(s, wed).afterNight && F.meState(s, wed).windows[0][0] >= 16 * 60, 'after my night I sleep first: nothing before 16:00 on Wednesday');
 check(F.meState(s, wed).free !== 'all', 'the day after a night is never "a day off"');
 check(F.dayState(s, s.friends.fn, new Date(2026, 10, 19)).status === 'off', 'pulled out: your hand-entered day is used instead');
