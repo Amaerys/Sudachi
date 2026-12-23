@@ -15,7 +15,7 @@ Sudachi owns every contact card and everything social:
 
 ## 1.14 (23/12/2026)
 - **Your story** with someone (on their page, or hold their face): what you did together, their big days, gifts and your photos, by year. Photos are made small, stay on your devices and in your own Drive (folder `photos`), and are never shown to other apps. They are not inside a downloaded backup file.
-- **Plan my evening** (Today, the + sheet, or the key `e`): your real free hours between two shifts, who is free in them, and one idea with each, from your places, wishlist, MyLibrary and Zest. Something for yourself too.
+- **Plan my evening** (Today, the + sheet, or the key `e`): your real free hours between two shifts, who is free in them, and one idea with each, from your places, wishlist, MyLibrary and Zest. Something for yourself too. When you don't have somebody's hours, it offers to ask them (1.14.1).
 - **Germany circle** (+ > More, then People > Germany): people who can help on the way, what each knows, what you want to ask them, and a first line in German. It starts empty.
 - **Shifts you took for each other**, once Opus writes `swaps.json`: a line on their page, and a thank you when someone worked for you.
 

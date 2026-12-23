@@ -23,7 +23,7 @@ export function nextFree(s, date, { now = new Date(), busyOf = () => [] } = {}) 
 
 /** Up to three evenings with people, and what you could do alone. mood: '' | 'out' | 'home'. skip: keys already shown (Others). */
 export function evening(s, date, { now = new Date(), busyOf = () => [], mood = '', skip = [], data = T.load() } = {}) {
-  const h = hours(s, date, { now, busy: busyOf(date) }), seen = new Set(skip), out = { ...h, ideas: [], solo: [], hello: null, easy: h.after || h.homeBy != null };
+  const h = hours(s, date, { now, busy: busyOf(date) }), seen = new Set(skip), out = { ...h, ideas: [], ask: [], solo: [], hello: null, easy: h.after || h.homeBy != null };
   const today = keyOf(date) === keyOf(now), fits = (x) => !mood || (mood === 'home') === isHome(x), lean = (x) => isHome(x) === out.easy ? 4 : 0;
   // alone: what you are on, what is on your list, a dish you like
   const solo = [...data.media.filter(m => m.state === 'now').map(m => ({ icon: '', kind: m.kind, what: `Carry on with ${m.title}`, why: 'You are on it now, says MyLibrary.' })), ...data.media.filter(m => m.state === 'want').map(m => ({ kind: m.kind, what: `Start ${m.title}`, why: 'On your list in MyLibrary.' })), ...data.dishes.filter(d => d.stars >= 4).map(d => ({ icon: '🍳', what: `Cook ${d.title}`, why: `You gave it ${d.stars}★ in Zest.` }))].map(x => ({ ...x, icon: x.icon || T.mediaIcon(x.kind), key: `solo ${x.what}` }));
@@ -43,6 +43,13 @@ export function evening(s, date, { now = new Date(), busyOf = () => [], mood = '
     if (out.ideas.length >= 3) break; const t = x.what.toLowerCase(); if (titles.has(t) || (x.who.length === 1 && used.has(x.who[0]))) continue;
     if (!mood && (isHome(x) ? homes : outs) >= 2) continue; isHome(x) ? homes++ : outs++; titles.add(t); x.who.forEach(id => used.add(id)); out.ideas.push(x);
   }
-  if (!out.ideas.length && today) out.hello = HI.goodPeople(s, now, { busyOf })[0]?.f || null;
+  // still room: people whose hours nobody knows (no rota, no weekly hours). Asked, never called free. Germany is a long way for a coffee.
+  const far = new Set(s.groups?.germany && !s.groups.germany.deleted ? s.groups.germany.members || [] : []), k = keyOf(date), planned = (id) => F.outingList(s).some(o => o.planned && o.date === k && o.who.includes(id));
+  if (out.ideas.length < 3) for (const f of F.friendList(s).filter(f => f.onToday !== 'never' && !far.has(f.id) && !used.has(f.id) && !planned(f.id) && F.dayState(s, f, date).status === 'unknown').sort((a, b) => like(b) - like(a))) {
+    if (out.ask.length >= 3 - out.ideas.length) break; if (seen.has(`ask ${f.id}`)) continue;
+    const x = T.suggest(s, [f.id], { data, now, n: 4 }).find(x => fits(x) && !titles.has(x.what.toLowerCase())), what = x?.what || (mood === 'home' ? '' : 'Coffee'); if (!what) continue;
+    titles.add(x ? what.toLowerCase() : `coffee ${f.id}`); out.ask.push({ who: [f.id], what, food: x?.food || '', window: [h.window[0], Math.min(h.window[1], h.window[0] + 150)], key: `ask ${f.id}` });
+  }
+  if (!out.ideas.length && !out.ask.length && today) out.hello = HI.goodPeople(s, now, { busyOf })[0]?.f || null;
   return out;
 }

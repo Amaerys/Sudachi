@@ -1513,7 +1513,7 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 /* plan my evening (evening-ui.js) */
 .ev > * + * { margin-top: 10px; } .ev-when { display: flex; align-items: center; gap: 6px; color: var(--muted); } .ev-list { display: grid; gap: 10px; }
 .ev-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card2); } .ev-row .grow b, .ev-row small { display: block; overflow-wrap: anywhere; } .ev-row .grow b { font-size: 16px; line-height: 1.25; } .ev-row small { font-size: 12.5px; }
-.ev-who { display: flex; flex: none; } .ev-who > * + * { margin-left: -14px; } .ev-solo h3 { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.ev-who { display: flex; flex: none; } .ev-who > * + * { margin-left: -14px; } .ev-solo { display: grid; gap: 10px; } .ev-solo h3 { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 @media (min-width: 900px) { .ev-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
 /* your story and its photos (story-ui.js) */
 .ph { padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--card2); display: block; cursor: pointer; position: relative; } .ph img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s; } .ph.on img { opacity: 1; } .ph.away { outline: 1px dashed var(--line); outline-offset: -1px; }

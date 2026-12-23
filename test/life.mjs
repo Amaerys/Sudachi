@@ -105,5 +105,7 @@ const A = { ...s, life: { ...s.life, la: { id: 'la', who: 'fa', kind: 'job', dat
 const M = mergeStates(A, B);
 check(M.life.la && M.ties.kb, 'life events and ties merge per record');
 
+{ const sq = (split) => L.stickers({ friends: { q1: fr('q1', 'Quill Moss') }, outings: { qo: { id: 'qo', date: '2026-01-02', who: ['q1'], what: 'Coffee', planned: false, at, cost: { total: 60, paidBy: 'me', split, settled: ['q1'] } } } }, NOW).find(x => x.id === 'square');
+  check(!sq(['me']).got && sq(['me', 'q1']).got, 'a bill nobody split is not all square yet'); }
 if (bad()) { console.log(`${bad()} check(s) FAILED`); process.exit(1); }
 console.log('all good'); process.exit(0);   // the store's BroadcastChannel would keep Node running
