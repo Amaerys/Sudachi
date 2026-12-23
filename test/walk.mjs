@@ -40,4 +40,5 @@ await press($$('.fr-row').find(r => /Annie/.test(text(r)))); { const tg = $('.sh
 await press(byText('button', 'Know your people')); ok('a card, answer hidden', $('.rc-card') && !$('.rc-a'), text('.sheet'));
 { let n = 0; while ($('.rc-card') && n < 40) { await press($('.rc-card')); if (!$('.rc-a')) break; await press(byText('.rc-acts button', n ? 'Knew it' : 'Show it again')); n++; } ok('ten cards, one shown again', n === 11, n); ok('it ends, with nothing counted', /That is all of them/.test(text('.rc')), text('.rc')); }
 await closeAll(); ok('nothing about the round is kept', !Object.keys(localStorage).some(k => /recall|round/.test(k)));
+{ const b = $('nav.tabs button[data-view="plans"]'); if (b && !b.hidden) { await press(b); const c = $$('#view-plans .chip').find(x => /Food|Eat|Restaurant|Place/.test(text(x))) || $$('#view-plans .chip')[1]; if (c) { await press(c); ok('the wishlist filter is kept', /wish\.kind/.test(localStorage.getItem('clementine.view') || ''), text(c)); } } }
 void errors; done(`walk ${width}px ${at.slice(0, 16)}`);
