@@ -44,7 +44,7 @@ export function contactSheet(p) {
     ctx.update(s => F.setContact(s, key, { phone: phone.value, whatsapp: wa.value, snap: snap.value, insta: ig.value, nick: nick.value, birthday: bp, note: note.value, name: p.name })); box.close();
     toast(dropped.length ? `${dropped.join(' and ')}: no username found, left empty` : 'Card saved', dropped.length ? 'err' : 'ok', dropped.length ? {} : { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'contacts', 'contact', key, prev)) } });
   };
-  const box = ctx.sheet([h('h2', {}, R.bare(p.name)), h('div', { class: 'tiny dim' }, 'Mandarin and Citrus show the phone, WhatsApp, Snapchat and Instagram buttons from this card. The note stays here.'),
+  const box = ctx.sheet([h('h2', {}, R.bare(p.name)), h('div', { class: 'tiny dim' }, 'Opus and Citrus show the phone, WhatsApp, Snapchat and Instagram buttons from this card. The note stays here.'),
     h('div', { class: 'grid2' }, field('Phone', phone, SU.phoneHint(phone)), field('WhatsApp', wa, SU.phoneHint(wa))), h('div', { class: 'grid2' }, field('Snapchat', snap, SU.handleHint(snap)), field('Instagram', ig, SU.handleHint(ig))),
     h('div', { class: 'grid2' }, field('Nickname', nick), field('Birthday', bd)), field('Note', note),
     h('div', { class: 'row wrap' }, h('button', { class: 'btn primary grow', onClick: save }, 'Save'), F.hasCard(c) || c.nick ? h('button', { class: 'btn danger', onClick: () => { const prev = S().contacts?.[key]; ctx.update(s => F.setContact(s, key, {})); box.close(); toast('Card cleared', '', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'contacts', 'contact', key, prev)) } }); } }, 'Clear card') : null)]);
@@ -56,7 +56,7 @@ function friendsSeg() {
   const list = q ? all.filter(f => has(f.name, q) || has(f.nick, q) || has(f.place, q) || has(f.notes, q)) : all, fam = list.filter(f => f.kind === 'family'), rest = list.filter(f => f.kind !== 'family');
   return [h('input', { type: 'search', class: 'dir-search', placeholder: `Search ${all.length} friends and family`, value: query, 'data-nodirty': '', onInput: (e) => { query = e.target.value; ctx.render(); const i = document.querySelector('#view-people .dir-search'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
     h('div', { class: 'row wrap pp-add' }, h('button', { class: 'btn sm primary', onClick: () => SU.friendSheet(null) }, '+ Friend'), h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null, { kind: 'family', every: 7 }) }, '+ Family'), R.has() ? h('button', { class: 'btn sm', onClick: () => { seg = 'colleagues'; ctx.render(); } }, '+ Colleague') : null, SU.contactsButton('btn sm')),
-    !all.length ? h('div', { class: 'card small muted' }, 'Nobody yet. Add friends and family here, or open Colleagues and make someone from the roster a friend: their shifts then come from Mandarin by themselves.') : null,
+    !all.length ? h('div', { class: 'card small muted' }, 'Nobody yet. Add friends and family here, or open Colleagues and make someone from the roster a friend: their shifts then come from Opus by themselves.') : null,
     rest.length ? [h('div', { class: 'tiny dim pp-head' }, `Friends (${rest.length})`), SU.friendsList(rest)] : null,
     fam.length ? [h('div', { class: 'tiny dim pp-head' }, `Family (${fam.length})`), SU.friendsList(fam)] : null,
     q && !list.length ? h('div', { class: 'empty small' }, `Nobody called “${query}”.`) : null];
@@ -73,7 +73,7 @@ function colleaguesSeg() {
       h('span', { class: 'pp-ic' }, l.tel ? '📞' : '', l.wa ? '💬' : '', l.snap ? '👻' : '', l.insta ? '📸' : '', c.birthday ? '🎂' : '')); };
   return [h('input', { type: 'search', class: 'dir-search', placeholder: `Search ${counts.all} colleagues (spelling can be rough)`, value: query, 'data-nodirty': '', onInput: (e) => { query = e.target.value; showN = 60; ctx.render(); const i = document.querySelector('#view-people .dir-search'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
     h('div', { class: 'chips', style: { margin: '6px 0' } }, [['all', 'All'], ['GPs', 'GPs'], ['Specialists', 'Specialists'], ['Nurses', 'Nurses'], ...(gone.length ? [['Not in the roster', 'Not in the roster']] : [])].filter(([k]) => k === 'all' || counts[k]).map(([k, l]) => h('button', { class: `chip ${unit === k ? 'sel' : ''}`, onClick: () => { unit = k; showN = 60; ctx.render(); } }, `${l} ${counts[k] || 0}`))),
-    !R.has() ? h('div', { class: 'card small muted' }, 'No roster from Mandarin yet. Once Mandarin has your rotas (and you are signed in to the same Google account), everyone you work with appears here with their shifts.') : null,
+    !R.has() ? h('div', { class: 'card small muted' }, 'No roster from Opus yet. Once Opus has your rotas (and you are signed in to the same Google account), everyone you work with appears here with their shifts.') : null,
     h('div', { class: 'list' }, rows.slice(0, showN).map(row)), rows.length > showN ? h('button', { class: 'btn ghost', onClick: () => { showN += 200; ctx.render(); } }, `Show ${rows.length - showN} more`) : null,
     q && !rows.length ? h('div', { class: 'empty small' }, `Nobody called “${query}” in the roster.`) : null];
 }

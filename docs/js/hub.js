@@ -9,7 +9,7 @@ import * as CZ from './custom.js';
 import * as R from './roster.js';
 import * as L from './life.js';
 
-export const SITE_URL = 'https://clementine-social.github.io/Clementine/';
+export const SITE_URL = 'https://sudachi.citrusgrove.dev/';
 export const CONTRACT = 2;
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 const part = (m) => m < 12 * 60 ? 'morning' : m < 17 * 60 ? 'afternoon' : 'evening';

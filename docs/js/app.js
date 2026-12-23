@@ -24,9 +24,9 @@ import * as AV from './avatar.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.4.0';
-const CITRUS_URL = 'https://amaerys.github.io/citrus-maxima/';
-const MANDARIN_URL = 'https://mandarin-work.github.io/Mandarin/';
+export const VERSION = '1.4.1';
+const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
+const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
 // ---------------- runtime state (not persisted) ----------------
 const rt = {
@@ -174,7 +174,7 @@ function authBanner() {
 /** "← Citrus" while you came from Citrus: one tap back, and Citrus toasts "Back from Sudachi" and refreshes its hub. */
 function backBar() {
   if (!rt.fromCitrus && !rt.fromMandarin) return null;
-  const to = rt.fromCitrus ? ['Citrus', `${CITRUS_URL}?from=clementine`] : ['Mandarin', `${MANDARIN_URL}?from=clementine`];
+  const to = rt.fromCitrus ? ['Citrus', `${CITRUS_URL}?from=clementine`] : ['Opus', `${MANDARIN_URL}?from=clementine`];
   return h('div', { class: 'back-bar' }, h('a', { class: 'btn sm ghost', href: to[1] }, `← ${to[0]}`), h('button', { class: 'btn sm ghost', 'aria-label': 'Hide', onClick: () => { rt.fromCitrus = rt.fromMandarin = false; try { sessionStorage.removeItem('clementine.fromCitrus'); } catch {} render(); } }, '✕'));
 }
 
@@ -433,8 +433,8 @@ async function claudeLoop({ force = false } = {}) {
 async function syncHub({ full = false } = {}) {
   const root = S().settings.driveFolder;
   const sh = await G.readOtherFile(root, 'mandarin', 'shifts.json').catch(() => null);
-  if (sh?.data) { if (R.set(sh.data)) { rt.hub.shiftsAt = sh.modifiedTime || ''; rt.hub.shiftsError = ''; } else rt.hub.shiftsError = 'Mandarin’s shifts.json could not be read'; }
-  else rt.hub.shiftsError = 'Mandarin has not published shifts.json yet';
+  if (sh?.data) { if (R.set(sh.data)) { rt.hub.shiftsAt = sh.modifiedTime || ''; rt.hub.shiftsError = ''; } else rt.hub.shiftsError = 'Opus’s shifts.json could not be read'; }
+  else rt.hub.shiftsError = 'Opus has not published shifts.json yet';
   rt.hub.at = Date.now();
   // Zest's buys tick your bring list (Zest publishes extra.shopping.bought; Sudachi changes only its own plans)
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
@@ -734,7 +734,7 @@ function diagnosticsCard() {
     ['Unsaved to Drive', rt.saveDirty ? 'yes — saves on the next sync' : 'no'],
     ['This device', `${store.persistence.ok ? 'saved' : '⚠ ' + store.persistence.lastError} · ${Math.round(store.persistence.bytes / 1024)} KB${rt.storagePersisted ? ' · protected from clean-up' : ''}`],
     ['Sync issues', (rt.lastProblems || []).length ? rt.lastProblems.join(' · ') : 'none'],
-    ['Roster from Mandarin', R.has() ? `${R.people().length} people · you: ${R.meName() || 'not picked in Mandarin'} · to ${R.coverEnd() ? fmtDate(R.coverEnd()) : '?'} · published ${R.updatedAt() ? new Date(R.updatedAt()).toLocaleString('en-GB') : '?'}` : (rt.hub.shiftsError || 'not read yet')],
+    ['Roster from Opus', R.has() ? `${R.people().length} people · you: ${R.meName() || 'not picked in Opus'} · to ${R.coverEnd() ? fmtDate(R.coverEnd()) : '?'} · published ${R.updatedAt() ? new Date(R.updatedAt()).toLocaleString('en-GB') : '?'}` : (rt.hub.shiftsError || 'not read yet')],
     ['Published to the hub', rt.publishedAt ? `status.json and contacts.json at ${new Date(rt.publishedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'not yet this session'],
     ['Your data', `${n('friends')} friends · ${n('contacts')} colleague cards · ${n('groups')} groups · ${n('outings')} outings · ${n('polls')} polls · ${n('wishlist')} wishlist · ${n('treats')} treats`],
     ['Taken over from Citrus', s.migrated ? (s.migrated.from === 'skipped' ? 'skipped' : `${new Date(s.migrated.at).toLocaleDateString('en-GB')} · ${MIG.describe(s.migrated.counts || {})}`) : 'not yet'],
@@ -750,7 +750,7 @@ function renderMore() {
   out.push(LP.loopCard({ sendNow: async () => { if (!G.isSignedIn()) return toast('Sign in to Google first', 'err'); try { await claudeLoop({ force: true }); toast('Packet sent; reviews checked', 'ok'); render(); } catch (e) { toast(e.message, 'err'); } }, last: loopMem().sentLabel || '' }));
   const cid = h('input', { type: 'text', value: s.settings.clientId, placeholder: '1234567890-xxxx.apps.googleusercontent.com', spellcheck: false, 'aria-label': 'OAuth client ID' });
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Google'),
-    h('div', { class: 'small muted' }, 'Drive keeps Sudachi in step on all your devices and with your other apps (My Apps › hub › clementine), and brings who-works-when from Mandarin. Calendar takes your events out of your free time and holds your planned meet-ups.'),
+    h('div', { class: 'small muted' }, 'Drive keeps Sudachi in step on all your devices and with your other apps (My Apps › hub › clementine), and brings who-works-when from Opus. Calendar takes your events out of your free time and holds your planned meet-ups.'),
     h('div', { class: 'row wrap', style: { marginTop: '8px' } },
       signed ? h('button', { class: 'btn', onClick: () => { G.signOut(); saveWatch(null); render(); } }, 'Sign out') : h('button', { class: 'btn primary', onClick: async () => { try { if (cid.value.trim() !== s.settings.clientId) { store.update(x => ({ ...x, settings: { ...x.settings, clientId: cid.value.trim() } }), { remote: false }); } await G.init(cid.value.trim() || s.settings.clientId); await G.signIn({ renew: G.wasSignedIn() }).catch(() => G.signIn()); toast('Signed in', 'ok'); refreshAll(true, { full: true }); } catch (e) { toast(e.message, 'err'); } } }, G.wasSignedIn() ? 'Reconnect Google' : 'Sign in with Google'),
       signed ? h('button', { class: 'btn', onClick: () => refreshAll(true) }, '↻ Sync now') : null),
@@ -758,7 +758,7 @@ function renderMore() {
     h('details', { class: 'adv' }, h('summary', { class: 'small' }, 'Advanced'), h('div', { class: 'field' }, h('label', {}, 'OAuth client ID (the one Google Cloud client all your apps share)'), cid, h('div', { class: 'tiny dim' }, 'Only the client ID, never the secret. This site must be in the client’s "Authorised JavaScript origins".')),
       h('button', { class: 'btn sm', onClick: async () => { store.update(x => ({ ...x, settings: { ...x.settings, clientId: cid.value.trim() } }), { remote: false }); try { await G.init(cid.value.trim()); toast('Saved', 'ok'); } catch (e) { toast(e.message, 'err'); } } }, 'Save ID'),
       h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Country code for local numbers'), h('input', { value: s.settings.cc || '966', inputmode: 'numeric', 'aria-label': 'Country code', onChange: (e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4) || '966'; store.update(x => ({ ...x, settings: { ...x.settings, cc: v } })); } }), h('div', { class: 'tiny dim' }, '05… numbers become +966 5… for Call and WhatsApp.')),
-      h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Drive folder'), h('input', { value: s.settings.driveFolder, 'aria-label': 'Drive folder', onChange: (e) => { const v = e.target.value.trim() || 'My Apps'; if (/[\/\\]/.test(v) || v.length > 60) { e.target.value = s.settings.driveFolder; return toast('One folder name only (no “/”)', 'err'); } if (v !== 'My Apps' && !confirm(`Your apps share one folder, “My Apps”. Use “${v}” for Sudachi anyway? Mandarin's roster and Citrus will not be found there.`)) { e.target.value = s.settings.driveFolder; return; } store.update(x => ({ ...x, settings: { ...x.settings, driveFolder: v } })); } }), h('div', { class: 'tiny dim' }, 'Keep “My Apps”: every app reads the hub there. Sudachi keeps its files in My Apps/hub/clementine/.')))));
+      h('div', { class: 'field', style: { marginTop: '10px' } }, h('label', {}, 'Drive folder'), h('input', { value: s.settings.driveFolder, 'aria-label': 'Drive folder', onChange: (e) => { const v = e.target.value.trim() || 'My Apps'; if (/[\/\\]/.test(v) || v.length > 60) { e.target.value = s.settings.driveFolder; return toast('One folder name only (no “/”)', 'err'); } if (v !== 'My Apps' && !confirm(`Your apps share one folder, “My Apps”. Use “${v}” for Sudachi anyway? Opus's roster and Citrus will not be found there.`)) { e.target.value = s.settings.driveFolder; return; } store.update(x => ({ ...x, settings: { ...x.settings, driveFolder: v } })); } }), h('div', { class: 'tiny dim' }, 'Keep “My Apps”: every app reads the hub there. Sudachi keeps its files in My Apps/hub/clementine/.')))));
   if (signed) {
     const cals = rt.calendars, writable = cals.filter(c => /owner|writer/.test(c.accessRole || 'owner'));
     out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Calendars'),
@@ -768,9 +768,9 @@ function renderMore() {
       h('div', { class: 'row wrap', style: { marginTop: '10px' } }, h('button', { class: 'btn sm', onClick: backupsSheet }, '⟲ Daily backups'), h('button', { class: 'btn sm', onClick: repairSheet }, '🩺 Check Drive'))));
   }
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Your apps'),
-    h('div', { class: 'small muted' }, 'Sudachi owns every contact card and everything social. It writes hub/clementine/status.json (what Citrus shows: birthdays, meet-ups, who is free) and contacts.json (phone, WhatsApp, Snapchat, Instagram by rota key, never notes). It reads Mandarin’s shifts.json for who works when, and never writes into another app’s files.'),
-    R.has() ? null : h('div', { class: 'small', style: { marginTop: '6px' } }, rt.hub.shiftsError ? `Roster: ${rt.hub.shiftsError}.` : 'Roster: sign in to read it from Mandarin.'),
-    h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('a', { class: 'btn sm', href: `${CITRUS_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Citrus'), h('a', { class: 'btn sm', href: `${MANDARIN_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Mandarin'), signed ? h('button', { class: 'btn sm', onClick: () => publish().then(() => toast('Published', 'ok')).catch(e => toast(e.message, 'err')) }, 'Publish now') : null)));
+    h('div', { class: 'small muted' }, 'Sudachi owns every contact card and everything social. It writes hub/clementine/status.json (what Citrus shows: birthdays, meet-ups, who is free) and contacts.json (phone, WhatsApp, Snapchat, Instagram by rota key, never notes). It reads Opus’s shifts.json for who works when, and never writes into another app’s files.'),
+    R.has() ? null : h('div', { class: 'small', style: { marginTop: '6px' } }, rt.hub.shiftsError ? `Roster: ${rt.hub.shiftsError}.` : 'Roster: sign in to read it from Opus.'),
+    h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('a', { class: 'btn sm', href: `${CITRUS_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Citrus'), h('a', { class: 'btn sm', href: `${MANDARIN_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Opus'), signed ? h('button', { class: 'btn sm', onClick: () => publish().then(() => toast('Published', 'ok')).catch(e => toast(e.message, 'err')) }, 'Publish now') : null)));
   out.push(diagnosticsCard());
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Backup and data'),
     h('div', { class: 'row wrap' },
