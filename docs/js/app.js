@@ -43,7 +43,7 @@ import { checkBackup, describeCounts } from './backup-check.js';
 import { startLogoPlay } from './logoplay.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.14.3';
+export const VERSION = '1.14.4';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 

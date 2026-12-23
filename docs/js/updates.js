@@ -12,13 +12,23 @@ function ready() {
   if (!touched && !busy()) return go();
   if (!told) { told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: go } }); }
 }
+/** Is this page from an older release than the files beside it? That happens when a release comes in between the page and its first script:
+ *  the worker then keeps only its own cache, and this page's name is not among them. Once per release, so that it can never go round. */
+async function behind() {
+  try {
+    const mine = document.querySelector('meta[name="release"]')?.content || '', kept = (await caches.keys()).filter(k => /^clementine-[0-9a-f]{10}$/.test(k));
+    if (!mine || !kept.length || kept.includes(`clementine-${mine}`) || sessionStorage.getItem('clementine.behind') === mine) return false;
+    sessionStorage.setItem('clementine.behind', mine); return true;
+  } catch { return false; }
+}
 /** opened: this start came with something to show (a link, a shared chat): it is never thrown away by a restart, the new release says so instead. */
 export async function startUpdates({ opened = false } = {}) {
   if (opened) touched = true;
   const sw = navigator.serviceWorker; if (!sw) return; const had = !!sw.controller; let last = Date.now();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, capture: true, passive: true });
   // the new release may also be let in by the page that was just left (it says so while it goes away): then this one is the old one, and follows
-  sw.addEventListener('controllerchange', () => { if (!had) return; if (going || (!touched && !busy())) return location.reload(); told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: () => location.reload() } }); });
+  const follow = () => { if (!had) return; if (going || (!touched && !busy())) return location.reload(); told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: () => location.reload() } }); };
+  sw.addEventListener('controllerchange', follow); if (had && await behind()) follow();
   try { reg = await sw.register('sw.js'); } catch { return; }
   reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); }); ready();
   reg.update().catch(() => {});   // ask at every start: a browser puts its own look off for minutes when the app is opened often
