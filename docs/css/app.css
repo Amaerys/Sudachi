@@ -1328,3 +1328,16 @@ html.idle *, html.idle *::before, html.idle *::after { animation-play-state: pau
 /* the brand red (the default accent since 26/11/2026) */
 :root, :root[data-accent="red"] { --orange: #ff4d5e; --orange2: #ff8591; --orange-soft: rgba(255, 77, 94, .16); }
 :root[data-ui="paper"][data-accent="red"], :root[data-theme="light"]:not([data-accent]) { --orange: #d7263d; --orange2: #b01c30; --orange-soft: rgba(215, 38, 61, .12); }
+
+/* iPhone (only Safari on iOS supports -webkit-touch-callout): fields under 16px make Safari zoom the page on every tap. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px !important; }
+}
+
+/* Buttons in a wrapping row keep their whole label and move to the next line instead of squeezing over each other. */
+.row.wrap > .btn.grow { min-width: auto; max-width: 100%; }
+.row.wrap > .btn { max-width: 100%; }
+/* The header icons were drawn at their tiny default size; same buttons, glyphs at a readable size. */
+.topbar .btn.icon { padding: 0; } .topbar .btn.icon svg { width: 22px; height: 22px; flex: none; }
+/* No "+" over the Settings screen: it covered the text-size buttons on a phone. */
+body:has(#view-more.active) .fab { display: none; }
