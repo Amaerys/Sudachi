@@ -30,7 +30,7 @@ const headOf = (face, name, sub, pic = null) => h('div', { class: 'pf-head mn-he
  *  the faces on Today, so it can also change who shows there. */
 export function personMenu(f, { at = null, onToday = false, more = [] } = {}) {
   f = S().friends?.[f.id] || f; const now = new Date(), today = startOfDay(now), day = at?.date || today, k = keyOf(day), isToday = k === keyOf(now), l = F.links(f, cc()), sh = f.rotaKey ? R.shiftOf(f.rotaKey, day) : null, unit = R.unitOf(f.rotaKey);
-  const st = HI.nowState(S(), f, now), free = at?.window ? `free with you ${isToday ? 'today' : SU.dayLabel(day)}, ${SU.win(at.window)}` : '', where = sh?.kind === 'work' ? shiftWords(sh, unit) : '';
+  const st = HI.nowState(S(), f, now), where = sh?.kind === 'work' ? shiftWords(sh, unit) : '', free = at?.window ? `free with you ${isToday || where ? '' : `${SU.dayLabel(day)}, `}${SU.win(at.window)}` : '';
   const words = [isToday ? (where && st.kind !== 'off' ? where : st.text) : where ? `${SU.dayLabel(day)}: ${where}` : '', free].filter(Boolean).join(' · ');
   const cfg = CZ.custom(S()).today, set = (patch) => ctx.update(x => CZ.setCustom(x, 'today', patch)), n = F.shortName(f), pin = f.onToday === 'always';
   return menuSheet(headOf(PU.ring(f, { size: 60, frac: at?.frac ?? null }), n, words ? words[0].toUpperCase() + words.slice(1) : '', shiftPic(sh, 34, unit)), [

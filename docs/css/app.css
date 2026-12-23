@@ -1471,3 +1471,5 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 .seg.scroll { overflow-x: auto; scrollbar-width: none; } .seg.scroll button { flex: 1 0 auto; padding-inline: 14px; }
 @media (max-width: 519px) { .sg-row .sg-name { min-height: 42px; } .sg-cell { height: 42px; } .sg-row { grid-template-columns: 84px repeat(var(--n, 14), 42px); } }
 @media (min-width: 1100px) { .sg-row { grid-template-columns: 130px repeat(var(--n, 14), minmax(38px, 1fr)); } }
+.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.cw-d .cw-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-height: 17px; } .cw-d { align-content: start; }
