@@ -63,7 +63,7 @@ export function set(j, { keep = true } = {}) {
 let OT = null;
 export function cleanOvertime(j) {
   if (!isObj(j) || j.kind !== 'team-overtime' || !isObj(j.people)) return null; const people = {}, places = {};
-  for (const [c, p] of Object.entries(isObj(j.places) ? j.places : {})) if (isObj(p)) places[c.toUpperCase()] = { name: str(p.name, 60).toUpperCase() === c.toUpperCase() ? '' : str(p.name, 60), short: str(p.short, 12) || c, icon: str(p.icon, 20) || zoneIconOf(p.name), ...span(mins(p.start), mins(p.end)) };
+  for (const [c, p] of Object.entries(isObj(j.places) ? j.places : {})) if (isObj(p)) places[c.toUpperCase()] = { name: str(p.name, 60).toUpperCase() === c.toUpperCase() ? '' : str(p.name, 60), short: str(p.short, 12).toUpperCase() === c.toUpperCase() ? 'OT' : str(p.short, 12) || 'OT', icon: str(p.icon, 20) || zoneIconOf(p.name), ...span(mins(p.start), mins(p.end)) };
   for (const [k, l] of Object.entries(j.people)) { if (!/^(id|name):/.test(k) || !isObj(l)) continue; const o = {}; for (const [d, c] of Object.entries(l)) if (DAY.test(d) && typeof c === 'string' && c.trim()) o[d] = c.trim().slice(0, 16).toUpperCase(); if (Object.keys(o).length) people[k] = o; }
   return { updatedAt: str(j.updatedAt, 40), people, places };
 }
