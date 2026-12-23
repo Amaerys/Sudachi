@@ -3,6 +3,7 @@
 // handles from hub/clementine. A colleague's card is linked to their rota row by rota key; a friend's card is their friend record.
 import * as KU from './facts-ui.js';
 import { hint } from './hint.js';
+import { recallSheet } from './together-ui.js';
 import { heldKey } from './menu.js';
 import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { recall, keep } from './keep.js';
@@ -61,6 +62,7 @@ function friendsSeg() {
   const list = q ? all.filter(f => has(f.name, q) || has(f.nick, q) || has(f.place, q) || has(f.notes, q)) : all, fam = list.filter(f => f.kind === 'family'), rest = list.filter(f => f.kind !== 'family');
   return [h('input', { type: 'search', class: 'dir-search', placeholder: `Search ${all.length} friends and family`, value: query, 'data-nodirty': '', onInput: (e) => { query = e.target.value; ctx.render(); const i = document.querySelector('#view-people .dir-search'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
     h('details', { class: 'pp-new', open: !all.length }, h('summary', { class: 'btn sm' }, '+ Add someone'), h('div', { class: 'row wrap pp-add' }, h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null) }, 'Friend'), h('button', { class: 'btn sm', onClick: () => SU.friendSheet(null, { kind: 'family' }) }, 'Family'), R.has() ? h('button', { class: 'btn sm', onClick: () => { seg = keep('people.seg', 'colleagues'); ctx.render(); } }, 'Colleague') : null, SU.contactsButton('btn sm'))),
+    all.length ? h('button', { class: 'btn sm rc-open', onClick: () => recallSheet() }, '🃏 Know your people') : null,
     !all.length ? h('div', { class: 'card small muted' }, 'Nobody yet. Add friends and family here, or open Colleagues and make someone from the roster a friend: their shifts then come from Opus by themselves.') : null,
     rest.length ? [h('div', { class: 'tiny dim pp-head' }, `Friends (${rest.length})`), SU.friendsList(rest)] : null,
     fam.length ? [h('div', { class: 'tiny dim pp-head' }, `Family (${fam.length})`), SU.friendsList(fam)] : null,

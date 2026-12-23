@@ -21,6 +21,8 @@ import { shiftPic, shiftWords } from './shift-ui.js';
 import { recall, keep } from './keep.js';
 import { onSwipe } from './hold.js';
 import { hint, about } from './hint.js';
+import { suggest } from './together.js';
+import { recallSheet } from './together-ui.js';
 
 let ctx = null, showAllFriends = false, histN = 40, freeSeg = recall('freeSeg', 'grid');
 export function initSocial(c) { ctx = c; initGrid(c); }
@@ -283,7 +285,7 @@ function bestCard(n = 5, daysAhead = 21) {
 export function inviteSheet(ids, meet = null, what = '') {
   const s = S(), fr = F.friendList(s), sel = new Set(ids || []); let choice = meet ? [meet] : [], idea = what, touched = false;
   const body = h('div'), msgBox = h('textarea', { rows: 5, class: 'inp', dir: 'auto', 'aria-label': 'Message', onInput: () => { touched = true; } }), calc = () => (meet ? [] : F.meetups(S(), { ids: [...sel], busyOf, days: 21 }).filter(m => m.all || sel.size === 1).slice(0, 4));
-  const ideasFor = () => { const c = choice[0]; const wish = X.wishList(S()).filter(w => !w.with?.length || w.with.some(id => sel.has(id))).map(w => ({ name: w.name, icon: X.wishIcon(w.kind) })); return F.ideas({ window: c?.window, size: sel.size + 1, date: c?.date, wish, birthday: F.birthdays(S(), new Date(), 14).find(b => b.friend && sel.has(b.friend.id))?.name }); };
+  const ideasFor = () => { const c = choice[0]; const wish = X.wishList(S()).filter(w => !w.with?.length || w.with.some(id => sel.has(id))).map(w => ({ name: w.name, icon: X.wishIcon(w.kind) })); const fit = sel.size ? suggest(S(), [...sel], { n: 4 }).map(x => ({ icon: x.icon, title: x.what, why: [x.why, x.food ? `Check the food: ${x.food}` : ''].filter(Boolean).join(' ') })) : []; return [...fit, ...F.ideas({ window: c?.window, size: sel.size + 1, date: c?.date, wish, birthday: F.birthdays(S(), new Date(), 14).find(b => b.friend && sel.has(b.friend.id))?.name }).filter(i => !fit.some(x => x.title === i.title))].slice(0, 8); };
   // your own wording is never thrown away: once you have typed, only “Fresh text” rewrites it
   const fmtDay = (d) => `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
   const rebuildMsg = (force = false) => { if (touched && !force) return; touched = false; const lang = CZ.custom(S()).social.lang; msgBox.value = choice.length ? F.inviteText({ names: [...sel].map(nameOf), choices: choice, what: idea, fmtDay, fmtT: F.hhmm, lang }) : lang === 'ar' ? `هلا ${[...sel].map(nameOf).join('، ') || 'الجميع'}! ${idea ? idea + '؟ ' : ''}متى تكونون فاضيين؟` : lang === 'both' ? `Hey ${[...sel].map(nameOf).join(', ') || 'everyone'}! ${idea ? idea + '? ' : ''}When are you free?\n\nهلا ${[...sel].map(nameOf).join('، ') || 'الجميع'}! ${idea ? idea + '؟ ' : ''}متى تكونون فاضيين؟` : `Hey ${[...sel].map(nameOf).join(', ') || 'everyone'}! ${idea ? idea + '? ' : ''}When are you free?`; };
@@ -440,6 +442,7 @@ export function addSheet() {
     item('📝', 'Log an outing', 'who, where, how it was, the bill', go(() => outingSheet(null)), 'l'),
     item('🙂', 'Add a person', 'friend, family or colleague', go(() => friendSheet(null))),
     h('details', { class: 'ad-more' }, h('summary', {}, 'More'),
+    item('🃏', 'Know your people', 'small things you saved, as cards', go(() => recallSheet())),
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
