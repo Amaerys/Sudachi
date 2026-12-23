@@ -42,7 +42,7 @@ import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.14.1';
+export const VERSION = '1.14.2';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -452,7 +452,8 @@ function classifyChanges(changes, w) {
     if (roots.has(c.id) && (c.removed || c.trashed || !(c.parents || []).length)) { G.forgetFolders(); return null; }   // one of our folders vanished: rebuild
     const par = c.parents || [];
     if (par.includes(w.me) && (c.name === 'state.json' || /^part-\d\d\.json$/.test(c.name || '')) && (c.props?.rev || '') !== G.seenRev(c.name)) plan.state = true;
-    if (w.mandarin && par.includes(w.mandarin) && (c.name === 'shifts.json' || c.name === 'overtime.json')) plan.hub = true;
+    if (w.mandarin && par.includes(w.mandarin) && ['shifts.json', 'overtime.json', 'swaps.json'].includes(c.name)) plan.hub = true;
+    if (w.citrus && par.includes(w.citrus) && c.name === 'outbox.json') plan.hub = true;   // something typed in Citrus for here
     if (par.includes(w.hub) && c.mimeType === 'application/vnd.google-apps.folder' && (c.name === 'mandarin' || c.name === 'citrus') && c.id !== w.mandarin && c.id !== w.citrus) return null;   // a folder Sudachi reads appeared: full pass
     // a folder tagged for an app Sudachi reads, other than the one it knows (Citrus tagged it, or it is new): look again by tag
     const tag = c.mimeType === 'application/vnd.google-apps.folder' && !c.trashed ? c.props?.citrusApp : '';
