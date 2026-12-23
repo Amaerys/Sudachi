@@ -17,4 +17,7 @@ async function world({ waiting = null, controller = {}, opened = false } = {}) {
 { const x = await world(); x.w.document.body.append(Object.assign(x.w.document.createElement('div'), { className: 'sheet-bg' })); x.sw.dispatchEvent(new Event('controllerchange')); ok('something is open: no restart', !x.log.reloads); }
 { const x = await world({ controller: null }); x.sw.dispatchEvent(new Event('controllerchange')); ok('the first install needs no restart', !x.log.reloads); }
 { const x = await world({ waiting: true, opened: true }); ok('opened by a link or a shared chat while a release waits: nothing is let in, it says so', !x.log.asked.length && /new version/.test(x.w.document.body.textContent)); x.sw.dispatchEvent(new Event('controllerchange')); ok('…and no restart either', !x.log.reloads); }
+{ const hide = (x, v) => { Object.defineProperty(x.w.document, 'visibilityState', { value: v, configurable: true }); x.w.document.dispatchEvent(new x.w.Event('visibilitychange')); }, wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const x = await world({ waiting: true, opened: true }); hide(x, 'hidden'); await wait(60); ok('left for a moment: nothing is let in yet', !x.log.asked.length); hide(x, 'visible'); await wait(1300); ok('back within a second: still nothing', !x.log.asked.length);
+  hide(x, 'hidden'); await wait(1300); ok('still in the background: the release comes in', x.log.asked.join() === 'go', x.log.asked); }
 console.log(bad ? `FAILED ${bad} of ${n}` : `✓ updates: ${n} checks`); process.exit(bad ? 1 : 0);
