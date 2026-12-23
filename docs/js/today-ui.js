@@ -21,6 +21,7 @@ import { foldable, foldedCount, openAll, setFolded, isFolded } from './fold.js';
 import { onHold, onSwipe } from './hold.js';
 import { hint } from './hint.js';
 import { togetherCard } from './together-ui.js';
+import { waiting, itemSheet } from './line-ui.js';
 
 let ctx = null;
 export function initToday(c) { ctx = c; try { matchMedia('(min-width: 900px)').addEventListener('change', () => { if (document.documentElement.dataset.view === 'today') ctx.render(); }); } catch {} }
@@ -109,6 +110,7 @@ function needsYou(s, now, due, cz) {
   for (const o of due.slice(0, 1)) add('due', 3, '📅', `Did ${o.what ? o.what.toLowerCase() : 'the meet-up'} happen?`, `${relDay(fromKey(o.date))}${o.who.length ? `, with ${o.who.map(w => nameOf(w, o)).join(', ')}` : ''}${due.length > 1 ? ` · 1 of ${due.length}` : ''}`, 'Yes', (e) => { ctx.cheer(e.currentTarget); ctx.update(x => F.logOuting(x, { ...o, planned: false })); toast('Logged: last-seen dates updated', 'ok', { action: { label: 'Undo', run: () => ctx.update(x => ctx.revert(x, 'outings', 'outing', o.id, o)) } }); }, null, ['No', () => cancelOuting(o, 'Taken off')]);
   const k0 = keyOf(now), planSoon = HUB.upcoming(s, now).some(o => o.date <= keyOf(addDays(startOfDay(now), 1))), helloOn = !planSoon && !hidden.includes('overdue');
   for (const b of F.birthdays(s, now, 7).filter(b => !(b.friend && b.birthday && b.inDays === 0 && (helloOn || F.lastContact(s, b.friend.id, now) === k0))).slice(0, 4)) add('birthdays', b.inDays === 0 ? 3.2 : b.inDays === 1 ? 2.6 : 1.9 - b.inDays * 0.05, '🎂', `${b.birthday ? `${b.name}’s birthday` : `${b.name}: ${b.label}`} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`, b.age ? (b.birthday ? `turns ${b.age}` : `${b.age} years`) : b.friend?.gifts?.length ? `gift idea: ${b.friend.gifts[0].text || b.friend.gifts[0]}` : '', b.friend ? (b.inDays === 0 ? 'Say it' : 'Open') : 'Card', () => b.friend ? (b.inDays === 0 ? helloSheet(b.friend) : PU.profileSheet(b.friend)) : ctx.personSheet(b.key), b.friend);
+  { const l = waiting(), x = l[0]; if (x) add('citrus', 2.8, '📓', x.r.raw || x.r.what || 'In touch', `From Citrus: ${x.why}${l.length > 1 ? ` · 1 of ${l.length}` : ''}`, 'Choose', () => itemSheet(x.it)); }
   { const q = K.toAsk(s); if (q) add('asks', 2.7, '📓', `Who is ${q.name}?`, `From your journal: “${q.facts[0].text}”`, 'Choose', () => KU.whoSheet(q)); }
   for (const x of L.asksNow(s, now).slice(0, 3)) add('asks', x.why === 'seeing' ? 2.4 : 2.1, '👂', x.a.text, `${F.shortName(x.f)}, ${x.why === 'seeing' ? `you see them ${relLow(x.date)}` : 'to ask'}`, 'Asked', (e) => { ctx.cheer(e.currentTarget); ctx.update(y => L.doneAsk(y, x.a.id, true)); toast('Asked', 'ok', { action: { label: 'Undo', run: () => ctx.update(y => L.doneAsk(y, x.a.id, false)) } }); }, x.f);
   const bal = Object.entries(F.balances(s)).filter(([id, v]) => s.friends?.[id] && Math.abs(v) > 0.009).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));

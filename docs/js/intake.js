@@ -86,6 +86,13 @@ export function wordsOf(it, st = {}) {
   if (it.type === 'rec') return [it.title, [`Recommended to you`, it.kind, it.by].filter(Boolean).join(' · ')];
   return [it.text, it.type === 'fact' ? it.until ? `Until ${day(it.until)}` : it.temp ? 'For now' : '' : it.type === 'ask' ? `${w}${it.due ? `, from ${day(it.due)}` : ''}` : w];
 }
+/** The friend a choice stands for, made when needed: a friend's id, a rota key, 'new' (then `name`) or 'skip'. → { state, id } */
+export function ensure(s, cur, name) {
+  if (!cur || cur === 'skip') return { state: s, id: '' }; if (s.friends?.[cur]) return { state: s, id: cur }; const key = nk(name) || name;
+  if (cur === 'new') { const id = idOf('person', key); return { state: s.friends?.[id] ? s : F.addFriend(s, { id, name: R.bare(name) || name, kind: 'other', every: 0 }), id }; }
+  const by = F.friendList(s).find(f => f.rotaKey === cur); if (by) return { state: s, id: by.id };
+  const pr = R.person(cur); if (!pr) return { state: s, id: '' }; const was = new Set(Object.keys(s.friends || {})), st = F.friendFromPerson(s, { ...pr, key: cur }); return { state: st, id: Object.keys(st.friends).find(x => !was.has(x)) || '' };
+}
 /** Save the ticked items. `to`: name key → friend id | rota key | 'new' | 'skip'. → { state, saved, people: Map(name key → id) } */
 export function apply(s, items, to, now = new Date()) {
   let st = s, saved = 0; const ids = new Map(Object.entries(to)), persons = new Map(items.filter(i => i.type === 'person').map(i => [nk(i.who[0]) || i.who[0], i])), phones = new Map(items.filter(i => i.phone).map(i => [nk(i.who[0]) || i.who[0], i.phone]));

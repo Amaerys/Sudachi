@@ -1504,3 +1504,9 @@ section.view > h1 + .seg, section.view > h1 + .ou-acts, section.view > .seg + .d
 .ch-ic .art { width: 28px; height: 28px; } .ch-ic.sm .art { width: 22px; height: 22px; } .ad-ic .art, .bd-ai .art { width: 28px; height: 28px; } .ad-ic .ic, .bd-ai .ic { width: 26px; height: 26px; } .nd-ic .art { width: 26px; height: 26px; } .ci-ic .art { width: 30px; height: 30px; }
 .st-ic .art { width: 34px; height: 34px; } .st:not(.got) .art { filter: grayscale(1); opacity: .45; } .pl-rank .art { width: 30px; height: 30px; } .st-flame .art, .bd-big .art { width: 26px; height: 26px; vertical-align: -.15em; } .sg-badge .art { width: 14px; height: 14px; display: block; } .sg-cell b .art { width: 18px; height: 18px; display: block; margin: auto; }
 .av-emoji .art { display: block; margin: auto; } .ring .av-emoji { display: grid; place-items: center; } .av-emo { display: grid; place-items: center; min-height: 44px; } .gp-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; } .pp-ic { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0; }
+
+/* one typed line (line-ui.js) */
+.ln { display: grid; gap: 8px; margin: 6px 0 4px; } .ln-h { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ln-in { width: 100%; font-size: 16px; min-height: 48px; } .ln-out { display: grid; gap: 10px; } .ln-out:empty { display: none; }
+.ln-card { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r); background: var(--card2); border: 1px solid var(--line); }
+.ln-what { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; } .ln-when { color: var(--muted); overflow-wrap: anywhere; } .ln-ask { display: grid; gap: 6px; } .ln-sum { align-self: center; font-weight: 600; padding-right: 4px; }

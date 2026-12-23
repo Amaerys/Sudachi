@@ -58,7 +58,7 @@ export function buildMonths(s, now = new Date()) {
   return out;
 }
 /** status.json for Citrus (HUB.md v2). `busyOf(date)` → [[start, end]] minutes you are busy (calendar), optional. */
-export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
+export function buildStatus(s, now = new Date(), { busyOf = () => [], taken = {} } = {}) {
   const c = CZ.custom(s); F.setTiming(c.social);
   const names = (ids) => ids.map(id => s.friends?.[id]).filter(Boolean).map(F.shortName);
   const bd = F.birthdays(s, now, 14), soonB = bd.filter(b => b.inDays <= c.remind.birthdays);
@@ -96,21 +96,22 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [] } = {}) {
     : best ? { title: `Invite ${names(best.who).slice(0, 3).join(', ')} (${dayWord(best.date, now)} ${F.hhmm(best.window[0])})`, minutes: 5 } : hi && !said ? { title: `Say hi to ${F.shortName(hi.f)}`, minutes: 2 } : null;
   const base = SITE_URL;
   const actions = [
-    { id: 'free', label: 'Who is free', url: `${base}#free`, icon: '🍊' },
-    { id: 'find', label: 'Find a day', url: `${base}?do=find`, icon: '🔎', minutes: 2 },
-    { id: 'invite', label: 'Plan a meet-up', url: `${base}?do=invite`, icon: '💬', minutes: 5 },
-    { id: 'log', label: 'Log an outing', url: `${base}?do=log`, icon: '📝', minutes: 2 },
-    { id: 'birthdays', label: 'Birthdays', url: `${base}?do=birthdays`, icon: '🎂' },
-    { id: 'hi', label: 'Say hi to someone', url: `${base}?do=hi`, icon: '👋', minutes: 1 },
+    { id: 'free', label: 'Who is free', url: `${base}#free`, icon: 'people' },
+    { id: 'find', label: 'Find a day', url: `${base}?do=find`, icon: 'search', minutes: 2 },
+    { id: 'invite', label: 'Plan a meet-up', url: `${base}?do=invite`, icon: 'message', minutes: 5 },
+    { id: 'log', label: 'Log an outing', url: `${base}?do=log`, icon: 'log', minutes: 2 },
+    { id: 'birthdays', label: 'Birthdays', url: `${base}?do=birthdays`, icon: 'gift' },
+    { id: 'hi', label: 'Say hi to someone', url: `${base}?do=hi`, icon: 'message', minutes: 1 },
   ];
   return {
-    app: 'clementine', title: 'Sudachi', icon: '🫂', color: '#ff4d5e', url: base, contract: CONTRACT,
+    app: 'clementine', title: 'Sudachi', icon: 'people', color: '#ff4d5e', url: base, contract: CONTRACT,
     drive: { byTag: true },   // claude/drive-layout.md: every folder Sudachi uses is found by its citrusApp tag, so Citrus may move them
     updatedAt: now.toISOString(),
     summary: bits.join(' · ').slice(0, 140),
     today: { date: t, done: !due.length },
     next, metrics, pending: pending.slice(0, 10), inbox, actions, dates: buildDates(s, now),
     extra: {
+      outbox: { contract: 1, accepts: ['outing', 'touch'], taken }, opens: ['person', 'outing'],   // Citrus's one-line box and its search (handover/citrus-outbox-contract.md)
       months: buildMonths(s, now),
       birthdays: bd.map(b => ({ name: b.name, label: b.label, birthday: b.birthday, date: keyOf(b.date), inDays: b.inDays, ...(b.age ? { age: b.age } : {}) })).slice(0, 8),
       upcoming: up.slice(0, 5).map(o => ({ date: o.date, ...(o.start != null ? { start: F.hhmm(o.start) } : {}), what: o.what || 'Meet-up', who: names(o.who) })),

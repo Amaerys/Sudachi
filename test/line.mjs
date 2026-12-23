@@ -1,0 +1,35 @@
+// One typed line (line.js) and what Citrus hands over. Invented people only. Seen from Thursday 24 December 2026, 14:00.
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const L = await import('../docs/js/line.js'), F = await import('../docs/js/social.js');
+let bad = 0, n = 0; const ok = (name, c, x = '') => { n++; if (!c) { bad++; console.log(`✗ ${name}`, JSON.stringify(x).slice(0, 420)); } };
+const now = new Date(2026, 11, 24, 14, 0), P = (id, name, nick = '') => [id, { id, name, nick, kind: 'other', sched: {}, weeklyOff: [] }];
+const s = { friends: Object.fromEntries([P('ann', 'Ann Able', 'Annie'), P('jon', 'Jon Jarl'), P('ivy', 'Ivy Ito'), P('sam1', 'Sam Stone'), P('sam2', 'Sam Swift'), P('mum', 'Mum'), P('may', 'May Moss'), P('omar', 'عمر النور')]), outings: {}, touches: {}, deleted: {} };
+const p = (t) => L.parseLine(t, s, { now }), who = (r) => r?.who.map(x => x.to || `?${x.name}`).join(), is = (t, want) => { const r = p(t), got = r && { type: r.type, what: r.what, who: who(r), where: r.where, date: r.date, start: r.start, planned: r.planned, kind: r.kind, total: r.cost?.total, split: r.cost?.split, by: r.cost?.by?.to || r.cost?.by?.name }; ok(t, r && Object.entries(want).every(([k, v]) => got[k] === v), { got, want }); };
+is('dinner with Annie and Jon tomorrow at 8 at Lantern House', { type: 'outing', what: 'Dinner', who: 'ann,jon', where: 'Lantern House', date: '2026-12-25', start: 1200, planned: true });
+is('coffee with ivy yesterday', { what: 'Coffee', who: 'ivy', date: '2026-12-23', planned: false });
+is('Padel with Jon, Ann and Ivy on Saturday 7pm in Court 3', { what: 'Padel', who: 'jon,ann,ivy', date: '2026-12-26', start: 1140, where: 'Court 3', planned: true });
+is('lunch 240 sar with Annie at the Blue Door, split', { what: 'Lunch', who: 'ann', where: 'Blue Door', total: 240, split: 'all', date: '2026-12-24', planned: false });
+is('coffee with Jon 45 I paid', { what: 'Coffee', who: 'jon', total: 45, split: 'all', by: undefined });
+is('coffee with Jon 45', { total: 45, split: 'me' }); is('dinner with Jon for 180, Jon paid', { total: 180, by: 'jon', split: 'all', who: 'jon' });
+is('annie dinner tonight', { what: 'Dinner', who: 'ann', date: '2026-12-24', planned: true }); is('dinner with annie at 8', { start: 1200, planned: true, where: '' }); is('breakfast with annie at 9', { start: 540, planned: false });
+is('called mum', { type: 'touch', kind: 'call', who: 'mum', date: '2026-12-24' }); is('texted Jon yesterday', { type: 'touch', kind: 'message', who: 'jon', date: '2026-12-23' }); is('I spoke to Ivy on Tuesday', { type: 'touch', kind: 'call', who: 'ivy', date: '2026-12-22' }); is('saw Annie last Friday', { type: 'touch', kind: 'visit', who: 'ann', date: '2026-12-18' });
+is('met Jon for coffee yesterday', { type: 'outing', what: 'Coffee', who: 'jon', date: '2026-12-23' }); is('game night at Jon’s place on 28 December', { what: 'Game night', where: 'Jon’s place', date: '2026-12-28', who: '' });
+is('Abendessen mit Annie morgen um 20 Uhr im Lantern House', { what: 'Dinner', who: 'ann', date: '2026-12-25', start: 1200, where: 'Lantern House', planned: true }); is('Kaffee mit Jon gestern', { what: 'Coffee', who: 'jon', date: '2026-12-23', planned: false });
+is('عشاء مع عمر بكرة الساعة ٨', { what: 'Dinner', who: 'omar', date: '2026-12-25', start: 1200, planned: true }); is('قهوة مع عمر أمس', { what: 'Coffee', who: 'omar', date: '2026-12-23' });
+// two of the same name, and somebody new: a question
+{ const r = p('dinner with Sam tomorrow'); ok('two Sams: asked, not guessed', r.who.length === 1 && !r.who[0].to && r.who[0].options.length === 2 && !L.settled(r), r); ok('the full name settles it', who(p('dinner with Sam Swift tomorrow')) === 'sam2', p('dinner with Sam Swift tomorrow')?.who); }
+{ const r = p('coffee with Nora and Jon tomorrow'); ok('somebody new is a question', who(r) === '?Nora,jon', r?.who); }
+is('brunch may 3', { who: '', date: '2027-05-03' }); is('brunch with May tomorrow', { who: 'may', date: '2026-12-25' });
+is('birthday dinner for Annie on 28/12', { date: '2026-12-28', who: 'ann' }); is('movie night friday 9:30pm', { date: '2026-12-25', start: 1290 }); is('karting in 3 days with jon', { date: '2026-12-27', who: 'jon', where: '' });
+for (const t of ['', 'hi', 'buy milk', 'the weather is nice', '12345', 'called']) ok(`not an outing: ${t}`, p(t) === null, p(t));
+// saving
+{ const r = p('dinner with Sam and Nora tomorrow at 8 for 200, split'), { state: a, id } = L.saveLine(s, r, { id: 'o1', to: { sam: 'sam2', nora: 'new' } }, now), o = a.outings[id], nora = Object.values(a.friends).find(f => f.name === 'Nora'); ok('saved as a plan with both, Nora added', o.planned && o.start === 1200 && nora && o.who.join() === `sam2,${nora.id}` && o.cost.split.length === 3 && o.cost.total === 200, o); }
+{ const r = p('coffee with Sam 45'), { state: a } = L.saveLine(s, r, { id: 'o2', to: { sam: 'skip' } }, now); ok('left out is left out, and nobody owes for a bill nobody shared', a.outings.o2.who.length === 0 && a.outings.o2.cost.split.join() === 'me'); }
+{ const { state: a } = L.saveLine(s, p('dinner with Jon for 180, Jon paid'), { id: 'o3' }, now); ok('Jon paid', a.outings.o3.cost.paidBy === 'jon' && F.balances(a).jon === -90, [a.outings.o3.cost, F.balances(a)]); } { const { state: a } = L.saveLine(s, p('called mum'), { id: 't1' }, now); ok('a call', a.touches.t1.kind === 'call' && a.touches.t1.who.join() === 'mum'); }
+// Citrus
+const item = (x) => ({ id: 'k3f9a', to: 'clementine', type: 'outing', at: '', date: '2026-12-26', time: '20:00', data: { what: 'Dinner', who: ['Annie', 'Jon Jarl'], where: 'Lantern House' }, raw: 'dinner…', ...x });
+{ const r = L.fromCitrus(item({}), s, { now }); ok('an outing from Citrus', r.id === 'cx-k3f9a' && who(r) === 'ann,jon' && r.planned && r.start === 1200 && L.settled(r), r); const a = L.saveLine(s, r, { id: r.id }, now).state; ok('saved once', a.outings['cx-k3f9a'] && L.had(a, 'cx-k3f9a') && L.had(F.deleteOuting(a, 'cx-k3f9a'), 'cx-k3f9a') && !L.had(s, 'cx-k3f9a')); }
+{ const r = L.fromCitrus(item({ type: 'touch', data: { who: ['Sam'], kind: 'met' }, date: '2026-12-23' }), s, { now }); ok('two Sams from Citrus: a question', r.kind === 'visit' && !L.settled(r)); ok('money from Citrus', L.fromCitrus(item({ data: { what: 'Lunch', who: ['Jon'], sar: 90, paidBy: 'me' }, date: '2026-12-23' }), s, { now }).cost.split === 'all'); }
+for (const x of [null, {}, item({ to: 'zest' }), item({ type: 'fuel' }), item({ id: '../x' }), item({ data: null }), item({ data: { who: [] }, type: 'touch' }), item({ data: { what: { a: 1 } } })]) ok('not ours, or broken: left alone', L.fromCitrus(x, s, { now }) === null, x);
+ok('odd values are tamed', (() => { const r = L.fromCitrus(item({ date: '2026-99-99', time: '77:99', data: { what: 'x'.repeat(500), who: 'Annie', sar: 'abc' } }), s, { now }); return r.date === '2026-12-24' && r.what.length === 80 && r.cost === null && r.start <= 1439; })());
+console.log(bad ? `FAILED ${bad} of ${n}` : `✓ line: ${n} checks`); process.exit(bad ? 1 : 0);
