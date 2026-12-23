@@ -191,7 +191,7 @@ export function stickers(s, now = new Date()) {
   const t = keyOf(now), done = F.outingList(s).filter(o => !o.planned && o.date <= t), touches = F.touchList(s), pl = places(s, now), streak = weekStreak(s, now), best = bestStreak(s, now);
   const bdayHit = (() => { for (const f of F.friendList(s)) { if (!f.birthday) continue; const md = f.birthday.slice(-5); if (done.some(o => o.who.includes(f.id) && o.date.slice(5) === md) || touches.some(x => x.who.includes(f.id) && x.date.slice(5) === md)) return 1; } return 0; })();
   const inner = F.friendList(s).filter(f => f.circle === 'inner'), innerOk = inner.length && inner.every(f => { const l = F.lastContact(s, f.id, now); return l && dayDiff(now, fromKey(l)) <= 7; });
-  const bills = done.filter(o => o.cost), square = bills.length && !Object.values(F.balances(s)).some(v => Math.abs(v) > 0.009);
+  const bills = done.filter(o => o.cost && o.cost.split.some(id => id !== o.cost.paidBy)), square = bills.length && !Object.values(F.balances(s)).some(v => Math.abs(v) > 0.009);
   const list = [
     ['first', '🌱', 'First outing', 'Log your first meet-up', done.length, 1],
     ['regular', '🔁', 'Regular', 'Ten meet-ups logged', done.length, 10],
