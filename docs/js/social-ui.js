@@ -18,6 +18,7 @@ import * as HI from './hello.js';
 import { gridCard, initGrid } from './grid-ui.js';
 import { held } from './menu.js';
 import { ico } from './icons.js';
+import { pic, pw } from './art.js';
 import { shiftPic, shiftWords } from './shift-ui.js';
 import { recall, keep } from './keep.js';
 import { onSwipe } from './hold.js';
@@ -127,7 +128,7 @@ function chooseContacts(list) {
   let kind = 'other';
   const box = ctx.sheet([h('h2', {}, 'Pick people'), h('div', { class: 'small muted' }, `${list.length} contacts. Only the ones you tick are added.`),
     h('div', { class: 'chips', style: { margin: '8px 0' } }, [['other', 'Friends'], ['family', 'Family']].map(([k, l]) => h('button', { class: `chip ${kind === k ? 'sel' : ''}`, onClick: (e) => { kind = k; e.currentTarget.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c === e.currentTarget)); } }, `Add as ${l.toLowerCase()}`))),
-    h('div', { class: 'list', style: { maxHeight: '50vh', overflow: 'auto', margin: '10px 0' } }, ticks.map(t => h('label', { class: 'item' }, h('input', { type: 'checkbox', disabled: t.dupe, onChange: (e) => { t.on = e.target.checked; } }), h('div', { class: 'grow' }, h('div', { class: 'name' }, t.c.name), h('div', { class: 'meta' }, t.dupe ? (t.c.birthday && !F.friendList(S()).find(f => f.name.toLowerCase() === t.c.name.toLowerCase())?.birthday ? `already added · birthday ${F.fmtBirthday(t.c.birthday)} will be filled in` : 'already added') : [t.c.phone, t.c.birthday ? `🎂 ${F.fmtBirthday(t.c.birthday)}` : ''].filter(Boolean).join(' · ')))))),
+    h('div', { class: 'list', style: { maxHeight: '50vh', overflow: 'auto', margin: '10px 0' } }, ticks.map(t => h('label', { class: 'item' }, h('input', { type: 'checkbox', disabled: t.dupe, onChange: (e) => { t.on = e.target.checked; } }), h('div', { class: 'grow' }, h('div', { class: 'name' }, t.c.name), h('div', { class: 'meta' }, t.dupe ? (t.c.birthday && !F.friendList(S()).find(f => f.name.toLowerCase() === t.c.name.toLowerCase())?.birthday ? `already added · birthday ${F.fmtBirthday(t.c.birthday)} will be filled in` : 'already added') : [t.c.phone, t.c.birthday ? `birthday ${F.fmtBirthday(t.c.birthday)}` : ''].filter(Boolean).join(' · ')))))),
     h('button', { class: 'btn primary', onClick: () => { const add = ticks.filter(t => t.on).map(t => t.c), fill = ticks.filter(t => t.dupe && t.c.birthday).map(t => ({ c: t.c, f: F.friendList(S()).find(f => f.name.toLowerCase() === t.c.name.toLowerCase()) })).filter(x => x.f && !x.f.birthday); if (!add.length && !fill.length) return toast('Tick at least one', 'err'); ctx.update(s => fill.reduce((x, { c, f }) => F.updateFriend(x, f.id, { birthday: c.birthday }), add.reduce((x, c) => F.addFriend(x, { ...c, kind }), s))); box.close(); toast([add.length ? `${add.length} added` : '', fill.length ? `${fill.length} birthday${fill.length === 1 ? '' : 's'} filled in` : ''].filter(Boolean).join(', ')); } }, 'Add ticked')]);
 }
 
@@ -180,7 +181,7 @@ export function friendSheet(f, preset = {}) {
   const faceBtn = h('button', { type: 'button', class: 'fe-face', 'aria-label': 'Change face', onClick: () => AV.avatarSheet({ cur: avatar, name: name.value || 'New', hue0: PU.hueOf(name.value || 'New'), sheet: ctx.sheet, title: 'Face', onSave: (a) => { avatar = a; paintFace(); } }) });
   const paintFace = () => faceBtn.replaceChildren(PU.ring({ name: name.value || '?', avatar, kind: kind.value }, { size: 64 }), h('span', { class: 'pf-pen', 'aria-hidden': 'true' }, '✎'));
   name.addEventListener('input', () => { if (!avatar || avatar.type === 'initials') paintFace(); });
-  const box = ctx.sheet([h('div', { class: 'fe-top' }, faceBtn, h('h2', {}, f ? f.name : (v.kind === 'family' ? 'New family member' : 'New friend'))), h('div', { class: 'grid2' }, field('Name', name), field('Nickname', nick)), h('div', { class: 'grid2' }, field('Type', kind), field('', h('label', { class: 'chip', style: { marginTop: '22px' } }, fav, ' ⭐ Favourite'))),
+  const box = ctx.sheet([h('div', { class: 'fe-top' }, faceBtn, h('h2', {}, f ? f.name : (v.kind === 'family' ? 'New family member' : 'New friend'))), h('div', { class: 'grid2' }, field('Name', name), field('Nickname', nick)), h('div', { class: 'grid2' }, field('Type', kind), field('', h('label', { class: 'chip', style: { marginTop: '22px' } }, fav, ' ', ico('star', 15), ' Favourite'))),
     h('div', { class: 'grid2' }, field('Phone', phone, phoneHint(phone)), field('WhatsApp', wa, phoneHint(wa))),
     h('div', { class: 'grid2' }, field('Birthday', bd), field('Circle', circle)), field('Their rota row', rotaBtn), paint,
     h('details', { class: 'pf-more', open: !!(v.place || v.met || v.food || v.notes || (v.dates || []).length || v.snap || v.insta) }, h('summary', {}, 'More about them'),
@@ -225,7 +226,7 @@ function dayBody(d, people, step) {
   return [stepper(h('h2', {}, dayLabel(d), r ? h('small', {}, r) : null), +startOfDay(d) > +startOfDay(new Date()) ? () => step(-1) : null, () => step(1)),
     common?.window ? h('div', { class: 'cr-key soon' }, h('div', { class: 'grow' }, h('b', {}, common.all ? `Everyone free ${win(common.window)}` : `${common.free.length} of ${list.length} free with you ${win(common.window)}`), common.missing.length || common.unknown.length ? h('div', { class: 'tiny dim' }, [common.missing.length ? `not free: ${common.missing.map(nm).join(', ')}` : '', common.unknown.length ? `no info: ${common.unknown.map(nm).join(', ')}` : ''].filter(Boolean).join(' · ')) : null), list.length && common.free.length ? h('button', { class: 'btn sm', onClick: () => { closeSheets(); inviteSheet(common.free.filter(f => S().friends?.[f.id]).map(f => f.id), { date: d, key: keyOf(d), window: common.window, who: common.free.map(f => f.id) }); } }, 'Invite') : null)
       : h('div', { class: 'small muted' }, past ? 'Nothing left today that suits you all.' : 'No time when you are all free that day.'),
-    outs.length ? h('div', { class: 'list', style: { margin: '8px 0' } }, outs.map(o => h('div', { class: 'item clickable', onClick: () => { closeSheets(); outingSheet(o); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, `${o.planned ? '📅' : '✓'} ${o.what || 'Meet-up'}${o.start != null ? ` · ${F.hhmm(o.start)}` : ''}`), h('div', { class: 'meta' }, o.who.map(w => nameOf(w, o)).join(', ')))))) : null,
+    outs.length ? h('div', { class: 'list', style: { margin: '8px 0' } }, outs.map(o => h('div', { class: 'item clickable', onClick: () => { closeSheets(); outingSheet(o); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, o.planned ? pw('📅', '') : '✓ ', `${o.what || 'Meet-up'}${o.start != null ? ` · ${F.hhmm(o.start)}` : ''}`), h('div', { class: 'meta' }, o.who.map(w => nameOf(w, o)).join(', ')))))) : null,
     ev ? h('div', { class: 'tiny dim' }, `${ev} event${ev > 1 ? 's' : ''} in your calendar already taken out of your free time.`) : null,
     h('div', { class: 'dl' }, h('div', { class: 'dl-axis' }, h('span', {}), h('div', {}, ['08', '12', '16', '20', '24'].map(t => h('small', {}, t)))), line('You', me, stateText(me, me.windows, 'gp'), !!common?.me && !!common?.window), [...st].filter(({ x }) => x.status !== 'unknown' || x.windows.length).sort((a, b) => !!common?.free.includes(b.f) - !!common?.free.includes(a.f)).map(({ f, x }) => line(nm(f), x, stateText(x, x.windows, R.unitOf(f.rotaKey)), !!common?.free.includes(f), f)))];
 }
@@ -390,7 +391,7 @@ export function friendCard(f, { next = true } = {}) {
   const s = S(), now = new Date(), st = HI.nowState(s, f, now), kindLabel = F.FRIEND_KINDS.find(k => k.id === f.kind)?.label, lc = F.lastContact(s, f.id, now);
   const b = F.birthdays({ friends: { [f.id]: f } }, now, 30)[0], nx = next ? F.meetups(s, { ids: [f.id], busyOf, days: 14 })[0] : null, bal = F.balances(s)[f.id] || 0;
   const manual = Object.keys(f.sched || {}).length > 0 || (f.weeklyOff || []).length > 0, unlinked = !f.rotaKey && R.has() && ['gp', 'nurse', 'colleague'].includes(f.kind) && !manual;
-  const line = b ? h('span', { class: 'fr-hl' }, `${b.birthday ? '🎂 birthday' : b.label} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`)
+  const line = b ? h('span', { class: 'fr-hl' }, b.birthday ? pw('🎂', '') : '', `${b.birthday ? 'birthday' : b.label} ${b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${days(b.inDays)}`}`)
     : bal ? h('span', { class: bal > 0 ? 'ok' : 'late' }, bal > 0 ? `owes you ${Math.round(bal)} SAR` : `you owe ${Math.round(-bal)} SAR`)
     : nx ? h('span', {}, `free together ${dayLabel(nx.date)}, ${nx.dayLong ? 'all day' : `from ${F.hhmm(nx.window[0])}`}`) : null;
   const sh = f.rotaKey ? R.shiftOf(f.rotaKey, now) : null, unit = R.unitOf(f.rotaKey), where = sh?.kind === 'work' && ['working', 'later'].includes(st.kind) ? R.whereOf(sh, unit) : '';
@@ -444,8 +445,8 @@ export function addSheet() {
     item('📝', 'Log an outing', 'who, where, how it was, the bill', go(() => outingSheet(null)), 'l'),
     item('🙂', 'Add a person', 'friend, family or colleague', go(() => friendSheet(null))),
     h('details', { class: 'ad-more' }, h('summary', {}, 'More'),
-    item(ico('cards', 22), 'Know your people', 'small things you saved, as cards', go(() => recallSheet())),
-    item(ico('chat', 22), 'Read a WhatsApp chat', 'plans, birthdays and tips from an exported chat', go(() => ctx.chatHelp())),
+    item(pic('cards'), 'Know your people', 'small things you saved, as cards', go(() => recallSheet())),
+    item(pic('mobile'), 'Read a WhatsApp chat', 'plans, birthdays and tips from an exported chat', go(() => ctx.chatHelp())),
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
@@ -469,7 +470,7 @@ export function renderOutings() {
   const s = S(), list = F.outingList(s), now = new Date(), y = String(now.getFullYear()), today = keyOf(now);
   const up = list.filter(o => o.planned && !F.outingDue(o, now)).reverse(), past = list.filter(o => !(o.planned && !F.outingDue(o, now)));
   const row = (o) => h('div', { class: 'item clickable', onClick: () => outingSheet(o) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, o.what || 'Meet-up', o.where ? h('span', { class: 'dim' }, `, ${o.where}`) : null), h('div', { class: 'meta' }, [`${relDay(fromKey(o.date))}${o.start != null ? ` ${F.hhmm(o.start)}` : ''}`, o.who.map(w => nameOf(w, o)).join(', ') || 'solo', o.rating ? '★'.repeat(o.rating) : '', o.cost ? `${o.cost.total} SAR` : ''].filter(Boolean).join(', '))), o.planned ? h('span', { class: `chip ${F.outingDue(o, now) ? 'warn' : 'sel'}` }, F.outingDue(o, now) ? 'did it happen?' : 'planned') : null);
-  const touchRow = (t) => h('div', { class: 'item clickable', onClick: () => PU.touchSheet([], t) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, `${F.TOUCH_KINDS.find(k => k[0] === t.kind)?.[1] || '✨'} ${t.who.map(w => nameOf(w, t)).join(', ')}`), h('div', { class: 'meta' }, [relDay(fromKey(t.date)), t.note].filter(Boolean).join(', '))));
+  const touchRow = (t) => h('div', { class: 'item clickable', onClick: () => PU.touchSheet([], t) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, pw(F.TOUCH_KINDS.find(k => k[0] === t.kind)?.[1] || '✨', t.who.map(w => nameOf(w, t)).join(', '))), h('div', { class: 'meta' }, [relDay(fromKey(t.date)), t.note].filter(Boolean).join(', '))));
   const yr = past.filter(o => !o.planned && o.date.startsWith(y) && o.date <= today);
   const tops = (() => { const c = {}; for (const o of yr) for (const id of o.who) c[id] = (c[id] || 0) + 1; return Object.entries(c).filter(([id]) => s.friends?.[id]).sort((a, b) => b[1] - a[1]).slice(0, 5); })();
   const places = (() => { const c = {}; for (const o of yr) if (o.where) c[o.where] = (c[o.where] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3); })();

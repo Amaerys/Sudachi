@@ -42,7 +42,7 @@ export function pollResult(p) {
 }
 export function pollText(p, names, fmtDay, fmtT) {
   const to = names.length ? names.join(', ') : 'everyone', line = (c) => `${fmtDay(fromKey(c.date))} ${fmtT(c.start)}–${fmtT(c.end)}`;
-  return `Hey ${to}! ${p.title}? Which of these work for you?\n${p.slots.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nReply with the numbers that work 👍`;
+  return `Hey ${to}! ${p.title}? Which of these work for you?\n${p.slots.map((c, i) => `${i + 1}) ${line(c)}`).join('\n')}\nReply with the numbers that work`;
 }
 
 // ───────── wishlist

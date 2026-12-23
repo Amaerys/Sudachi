@@ -2,6 +2,7 @@
 // (body, eyes, mouth, something on top) in the person's hue, so they stay tiny in the synced file. Photos are cropped to a
 // square and shrunk on this device (≈ 15–40 KB) before they are saved, and never leave Sudachi's own state.json.
 import { h, toast } from './util.js';
+import { pic, hasPic, picName } from './art.js';
 import { CHAR_PARTS, cleanAvatar } from './social.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -59,7 +60,7 @@ export function charSvg(ch, hue, size = 40) {
 export function face(av, name, hue, size) {
   const a = cleanAvatar(av);
   if (a?.type === 'photo') return h('img', { class: 'av-photo', src: a.photo, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
-  if (a?.type === 'emoji') return h('b', { class: 'av-emoji', style: { fontSize: `${Math.round(size * .46)}px` } }, a.emoji);
+  if (a?.type === 'emoji' && hasPic(a.emoji)) return h('b', { class: 'av-emoji' }, pic(a.emoji, { size: Math.round(size * .62) }));
   if (a?.type === 'char') { const w = h('b', { class: 'av-char' }); w.append(charSvg(a.char, hue, Math.round(size - 10))); return w; }
   const ini = String(name || '?').replace(/^Dr\.?\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
   return h('b', {}, ini);
@@ -85,16 +86,15 @@ export function avatarSheet({ cur, name, hue0, sheet, onSave, title = 'Face' }) 
   const paintPreview = () => preview.replaceChildren(ringOf(a.type === 'char' ? { type: 'char', char: a.char } : a, 104));
   const pickTab = (t) => { tab = t; if (t === 'initials') a = { type: 'initials', hue: a.hue, char: a.char }; if (t === 'char') a = { type: 'char', char: a.char, hue: a.hue }; paint(); };
   const swatches = () => h('div', { class: 'av-hues', role: 'radiogroup', 'aria-label': 'Colour' }, [null, ...HUES].map(hh => h('button', { class: `av-hue ${(a.hue ?? null) === hh ? 'sel' : ''}`, role: 'radio', 'aria-checked': String((a.hue ?? null) === hh), 'aria-label': hh == null ? 'Colour from their name' : `Colour ${hh}`, style: { '--h': hh ?? hue0 }, onClick: () => { a.hue = hh; paint(); } }, hh == null ? 'A' : '')));
-  const EMO = ['😀', '😎', '🥳', '🤓', '😇', '🤠', '🧕', '🧔', '👩‍⚕️', '👨‍⚕️', '🦁', '🐱', '🐶', '🦊', '🐼', '🐸', '🦄', '🐝', '🍊', '🌸', '⭐', '🔥', '🎮', '⚽'];
+  const EMO = ['😀', '😎', '🥳', '🤓', '😇', '🤠', '🧕', '🧔', '👩‍⚕️', '👨‍⚕️', '🦁', '🐱', '🐶', '🦊', '🐼', '🐸', '🦄', '🐝', '🦋', '🐢', '🐉', '👻', '🍊', '🍋', '🌶', '🌸', '🌳', '🌴', '⭐', '🔥', '🌙', '☀️', '☕', '🍕', '🎮', '🎲', '🎧', '📚', '⚽', '🚀'];
   const paint = () => {
     paintPreview();
-    const tabs = h('div', { class: 'seg av-tabs', role: 'tablist' }, [['initials', 'Initials'], ['char', 'Character'], ['emoji', 'Emoji'], ['photo', 'Photo']].map(([t, l]) => h('button', { class: tab === t ? 'active' : '', role: 'tab', 'aria-selected': String(tab === t), onClick: () => pickTab(t) }, l)));
+    const tabs = h('div', { class: 'seg av-tabs', role: 'tablist' }, [['initials', 'Initials'], ['char', 'Character'], ['emoji', 'Picture'], ['photo', 'Photo']].map(([t, l]) => h('button', { class: tab === t ? 'active' : '', role: 'tab', 'aria-selected': String(tab === t), onClick: () => pickTab(t) }, l)));
     let part = null;
     if (tab === 'char') part = h('div', { class: 'av-parts' }, Object.entries(CHAR_PARTS).map(([k, opts]) => h('div', { class: 'av-part' }, h('div', { class: 'tiny dim' }, { body: 'Shape', eyes: 'Eyes', mouth: 'Mouth', top: 'On top' }[k], k === 'body' && ['hijab', 'ghutra'].includes(a.char.top) ? ' (the face shape shows without a hijab or ghutra)' : ''),
       h('div', { class: 'av-opts' }, opts.map(v => { const ch = { ...a.char, [k]: v }, b = h('button', { class: `av-opt ${a.char[k] === v ? 'sel' : ''}`, 'aria-pressed': String(a.char[k] === v), title: partLabel(k, v), 'aria-label': partLabel(k, v), onClick: () => { a.char = ch; a.type = 'char'; paint(); } }); b.append(charSvg(ch, hueNow(), 46)); return b; })))),
       h('button', { class: 'btn sm ghost', onClick: () => { for (const [k, l] of Object.entries(CHAR_PARTS)) a.char[k] = l[Math.floor(Math.random() * l.length)]; a.hue = HUES[Math.floor(Math.random() * HUES.length)]; a.type = 'char'; paint(); } }, '🎲 Surprise me'));
-    if (tab === 'emoji') { const inp = h('input', { value: a.type === 'emoji' ? a.emoji : '', placeholder: 'Type or pick an emoji', 'aria-label': 'Emoji', maxlength: 8, onInput: (e) => { const v = e.target.value.trim(); if (v) { a = { type: 'emoji', emoji: v, hue: a.hue, char: a.char }; paintPreview(); } } });
-      part = h('div', {}, inp, h('div', { class: 'av-emojis' }, EMO.map(e => h('button', { class: `av-emo ${a.emoji === e ? 'sel' : ''}`, 'aria-label': e, onClick: () => { a = { type: 'emoji', emoji: e, hue: a.hue, char: a.char }; paint(); } }, e)))); }
+    if (tab === 'emoji') part = h('div', { class: 'av-emojis', role: 'radiogroup', 'aria-label': 'Picture' }, EMO.map(e => h('button', { class: `av-emo ${a.emoji === e ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(a.emoji === e), 'aria-label': picName(e), title: picName(e), onClick: () => { a = { type: 'emoji', emoji: e, hue: a.hue, char: a.char }; paint(); } }, pic(e, { size: 30 }))));
     if (tab === 'photo') { const file = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onChange: async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { a = { type: 'photo', photo: await photoFromFile(f), hue: a.hue, char: a.char }; paint(); } catch (err) { toast(err.message, 'err'); } } });
       part = h('div', { class: 'av-photo-pick' }, file, h('button', { class: 'btn primary', onClick: () => file.click() }, a.type === 'photo' ? 'Choose another photo' : 'Choose a photo'), h('div', { class: 'tiny dim' }, 'Cropped to a square and made small on this phone. Kept in Sudachi’s own file on your Drive, never in the files other apps read.')); }
     body.replaceChildren(tabs, part, h('div', { class: 'tiny dim', style: { margin: '12px 0 6px' } }, 'Ring colour'), swatches());

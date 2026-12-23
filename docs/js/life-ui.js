@@ -9,6 +9,7 @@ import * as SU from './social-ui.js';
 import * as PE from './person-ui.js';
 import * as X from './extras.js';
 import * as HI from './hello.js';
+import { pw } from './art.js';
 
 let ctx = null;
 export function initLife(c) { ctx = c; }
@@ -144,7 +145,7 @@ export function profileParts(f, refresh, close = () => {}) {
       h('section', { class: 'pf-sec' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Family and friends'), h('button', { class: 'btn sm ghost', onClick: away(back => tieSheet({ a: f.id }, back)) }, '＋ Family'), h('button', { class: 'btn sm ghost', onClick: away(back => tieSheet({ kind: 'friends', a: 'me', b: f.id }, back)) }, '＋ Friend link')),
         r ? h('div', { class: 'small' }, `${F.shortName(f)} is ${r.label}.`) : null,
         ties.length ? ties.map(t => h('div', { class: 'pf-row small' }, h('span', { class: 'grow' }, `${L.nodeName(s, t.a)} ${L.relWords(t.rel)} ${L.nodeName(s, t.b)}`), h('button', { class: 'btn sm ghost', 'aria-label': 'Remove link', onClick: () => { ctx.update(x => L.deleteTie(x, t.id)); refresh(); } }, '✕'))) : h('div', { class: 'small muted' }, 'Link their family, or say who introduced you, to see them in your trees.')),
-      f.met || f.food ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Good to know'), f.met ? h('div', { class: 'small' }, `🤝 Met: ${f.met}`) : null, f.food ? h('div', { class: 'small' }, `🍽 Food: ${f.food}`) : null) : null,
+      f.met || f.food ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Good to know'), f.met ? h('div', { class: 'small' }, pw('🤝', `Met: ${f.met}`)) : null, f.food ? h('div', { class: 'small' }, pw('🍽', `Food: ${f.food}`)) : null) : null,
     ],
   };
 }
@@ -153,13 +154,13 @@ export function profileParts(f, refresh, close = () => {}) {
 // ════════════════════════════════════════ Outings: places, streak, stickers
 export function placesCard() {
   const s = S(), list = L.places(s), top = L.topPlaces(s); if (!list.length) return null;
-  return h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'title grow' }, '📍 Your places'), h('span', { class: 'tiny dim' }, plural(list.length, 'place'))),
+  return h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'title grow' }, pw('📍', 'Your places')), h('span', { class: 'tiny dim' }, plural(list.length, 'place'))),
     top.length ? h('div', { class: 'pl-top' }, top.slice(0, 3).map((p, i) => h('button', { class: 'pl-medal', onClick: () => placeSheet(p.key) }, h('span', { class: 'pl-rank' }, ['🥇', '🥈', '🥉'][i]), h('b', {}, p.name), h('small', {}, `${p.rating}★ · ${plural(p.visits, 'visit')}`)))) : null,
     h('div', { class: 'list' }, list.slice(0, 8).map(p => h('div', { class: 'item clickable', onClick: () => placeSheet(p.key) }, h('div', { class: 'grow' }, h('div', { class: 'name' }, p.name), h('div', { class: 'meta' }, [plural(p.visits, 'visit'), `last ${rel(p.last)}`, p.people[0] ? `mostly with ${F.shortName(s.friends[p.people[0][0]])}` : ''].filter(Boolean).join(', '))), p.rating ? h('span', { class: 'chip' }, `${p.rating}★`) : null))));
 }
 function placeSheet(key) {
   const s = S(), p = L.places(s).find(x => x.key === key); if (!p) return;
-  const box = ctx.sheet([h('h2', {}, `📍 ${p.name}`), h('div', { class: 'small muted' }, `${plural(p.visits, 'visit')} since ${day(p.first)}${p.rating ? `, ${p.rating}★ on average` : ''}${p.whats.length ? `. Usually ${p.whats.slice(0, 2).join(' or ').toLowerCase()}` : ''}.`),
+  const box = ctx.sheet([h('h2', {}, pw('📍', p.name)), h('div', { class: 'small muted' }, `${plural(p.visits, 'visit')} since ${day(p.first)}${p.rating ? `, ${p.rating}★ on average` : ''}${p.whats.length ? `. Usually ${p.whats.slice(0, 2).join(' or ').toLowerCase()}` : ''}.`),
     p.people.length ? h('div', { class: 'ci-row', style: { margin: '10px 0' } }, p.people.slice(0, 8).map(([id, n]) => h('div', { class: 'ci-person' }, av(s.friends[id], { size: 40 }), h('b', {}, F.shortName(s.friends[id])), h('small', {}, `${n}×`)))) : null,
     h('div', { class: 'list' }, p.outings.slice(0, 20).map(o => h('div', { class: 'item clickable', onClick: () => { box.close(); SU.outingSheet(o); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, o.what || 'Meet-up'), h('div', { class: 'meta' }, [relDay(fromKey(o.date)), o.who.map(w => F.nameOn(s, o, w)).join(', '), o.rating ? '★'.repeat(o.rating) : ''].filter(Boolean).join(', ')))))),
     h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('button', { class: 'btn primary grow', onClick: () => { box.close(); SU.inviteSheet(p.people.slice(0, 3).map(x => x[0]), null, `${p.whats[0] || 'Meet-up'} at ${p.name}`); } }, 'Plan another one here'), h('button', { class: 'btn', onClick: () => { box.close(); SU.outingSheet(null, { where: p.name }); } }, 'Log a visit'))]);
@@ -185,7 +186,7 @@ export function rsvpSheet(o, after = () => {}) {
   const rows = o.who.map(id => { const f = s.friends?.[id]; if (!f) return null; return h('div', { class: 'row nudge' }, av(f, { size: 34 }), h('b', { class: 'grow' }, F.shortName(f)), chipsOne(L.RSVP.map(([k, ic, l]) => [k, `${ic} ${l}`]), o.rsvp?.[id] || '', (v) => { ctx.update(x => L.setRsvp(x, o.id, id, v)); line.textContent = L.rsvpLine(S().outings[o.id]); })); });
   const food = L.foodNotes(s, o);
   ctx.sheet([h('h2', {}, `Who’s coming: ${o.what || 'meet-up'}`), line, h('div', { style: { margin: '10px 0' } }, rows),
-    food.length ? h('div', { class: 'card warn' }, h('div', { class: 'title' }, '🍽 Food notes'), food.map(x => h('div', { class: 'small' }, `${F.shortName(x.f)}: ${x.food}`))) : null,
+    food.length ? h('div', { class: 'card warn' }, h('div', { class: 'title' }, pw('🍽', 'Food notes')), food.map(x => h('div', { class: 'small' }, `${F.shortName(x.f)}: ${x.food}`))) : null,
     h('div', { class: 'tiny dim' }, 'Mark what people told you in the group chat. Sudachi never messages anyone for you.')]);
   after();
 }
@@ -197,7 +198,7 @@ export function sharedSheet(input) {
   const go = (fn) => () => { box.close(); setTimeout(fn, 0); };
   const item = (ic, t, sub, run) => h('button', { class: 'ad-item', onClick: run }, h('span', { class: 'ad-ic', 'aria-hidden': 'true' }, ic), h('span', { class: 'grow' }, h('b', {}, t), h('small', {}, sub)));
   const box = ctx.sheet([h('h2', {}, 'Shared to Sudachi'),
-    h('div', { class: 'card', style: { margin: '8px 0' } }, x.place ? h('div', {}, h('b', {}, `📍 ${x.place}`)) : null, x.text ? h('div', { class: 'small', dir: 'auto' }, x.text.slice(0, 280)) : null, x.url ? h('div', { class: 'tiny dim', style: { overflowWrap: 'anywhere' } }, x.url) : null),
+    h('div', { class: 'card', style: { margin: '8px 0' } }, x.place ? h('div', {}, h('b', {}, pw('📍', x.place))) : null, x.text ? h('div', { class: 'small', dir: 'auto' }, x.text.slice(0, 280)) : null, x.url ? h('div', { class: 'tiny dim', style: { overflowWrap: 'anywhere' } }, x.url) : null),
     h('div', { class: 'ad-grid' },
       x.place || x.url ? item('📝', 'Log an outing here', x.place || 'with the link in the notes', go(() => SU.outingSheet(null, { where: x.place, notes: [x.text, x.url].filter(Boolean).join('\n') }))) : null,
       item('💬', 'Plan a meet-up', x.place ? `at ${x.place}` : 'from this message', go(() => SU.inviteSheet([], null, x.place ? `Meet at ${x.place}` : x.text.slice(0, 60)))),

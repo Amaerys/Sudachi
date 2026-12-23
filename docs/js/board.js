@@ -10,6 +10,7 @@ import * as PU from './person-ui.js';
 import * as LU from './life-ui.js';
 import { personMenu, held } from './menu.js';
 import { foldable } from './fold.js';
+import { pw } from './art.js';
 
 let ctx = null, wide = false, lastView = 'today';
 const MQ = '(min-width: 1600px)';
@@ -49,7 +50,7 @@ function actions() {
 }
 function streak() {
   const s = S(), n = L.weekStreak(s), got = L.stickers(s).filter(x => x.got).length, asks = L.asksNow(s).length;
-  return card('bd-streak', 'Keeping in touch', more('Circles', () => ctx.go('people', 'circles')), h('div', { class: 'row bd-moneyrow' }, h('div', {}, h('div', { class: 'bd-big' }, `🔥 ${n}`), h('div', { class: 'tiny dim' }, `week${n === 1 ? '' : 's'} in a row`)), h('div', {}, h('div', { class: 'bd-big' }, `${got}`), h('div', { class: 'tiny dim' }, 'stickers'))),
+  return card('bd-streak', 'Keeping in touch', more('Circles', () => ctx.go('people', 'circles')), h('div', { class: 'row bd-moneyrow' }, h('div', {}, h('div', { class: 'bd-big' }, pw('🔥', `${n}`)), h('div', { class: 'tiny dim' }, `week${n === 1 ? '' : 's'} in a row`)), h('div', {}, h('div', { class: 'bd-big' }, `${got}`), h('div', { class: 'tiny dim' }, 'stickers'))),
     asks ? h('button', { class: 'btn sm', style: { marginTop: '8px' }, onClick: () => ctx.go('today') }, `👂 ${asks} thing${asks === 1 ? '' : 's'} to ask`) : null);
 }
 export function renderBoard(view = 'today') {
