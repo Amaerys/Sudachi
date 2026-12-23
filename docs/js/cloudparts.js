@@ -17,7 +17,7 @@ export const partOf = (coll, id) => hash(`${coll}:${id}`) % PARTS;
 /** Kept in the core: Mandarin reads them from state.json (keep their shape and place stable). */
 export const CORE_MAPS = ['friends', 'contacts'];
 // Collections added after the parts existed stay in state.json: an older version passes on what it finds there, but would drop them from a part.
-export const LATE_MAPS = ['recs'];
+export const LATE_MAPS = ['recs', 'pics'];
 const MAPS = Object.keys(RECORD_MAPS).filter(k => !CORE_MAPS.includes(k) && !LATE_MAPS.includes(k));
 
 /** A state → { core, parts: { 'part-00.json': {part, layout, recipes, meals, …}, … } } (all parts, empty ones included, so a part

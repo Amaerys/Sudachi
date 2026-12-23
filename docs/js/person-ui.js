@@ -4,6 +4,11 @@ import * as KU from './facts-ui.js';
 import { about } from './hint.js';
 import { ideaRows, ideasHint } from './together-ui.js';
 import { recsPart } from './intake-ui.js';
+import { pic } from './art.js';
+import * as SW from './swaps.js';
+import { picsWith } from './photos.js';
+import { storySheet, strip } from './story-ui.js';
+import { hint } from './hint.js';
 import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, relDay, DAY_SHORT, MONTHS } from './util.js';
 import * as F from './social.js';
@@ -68,6 +73,7 @@ export function profileSheet(f) {
       h('button', { class: 'btn', onClick: () => { SU.inTouch(f.id, 'call'); close(); } }, 'Talked today'),
       h('button', { class: 'btn', onClick: () => { close(); SU.outingSheet(null, { who: [f.id] }); } }, 'Log outing'),
       h('button', { class: 'btn ghost', onClick: () => { close(); SU.friendSheet(f); } }, 'Edit')),
+    h('button', { class: 'pf-story', onClick: () => { close(); storySheet(f); } }, pic('camera', { size: 30 }), h('span', { class: 'grow' }, h('b', {}, 'Your story'), h('small', {}, 'photos and what you did together')), h('span', { 'aria-hidden': 'true' }, '›')), strip(picsWith(s, f.id).slice(0, 8)),
     today ? h('div', { class: 'small pf-today' }, shiftPic(today, 28, unitKey), h('span', {}, `Today: ${todayWords}${now0.text && !/^(off today|on leave|on shift from)/.test(now0.text) ? `, ${now0.text}` : ''}`)) : null,
     f.rotaKey && R.has() ? weekOf(f.rotaKey, (d) => { close(); SU.daySheet(d, [f]); }) : null,
     h('section', { class: 'pf-sec' }, h('h3', {}, 'Free together'), free.length ? free.map(m => h('button', { class: 'pf-slot', onClick: () => { close(); SU.inviteSheet([f.id], m); } }, h('b', {}, SU.dayLabel(m.date)), h('span', {}, SU.win(m.window)), m.dayLong ? h('span', { class: 'chip sel' }, 'all day') : null))
@@ -76,6 +82,7 @@ export function profileSheet(f) {
     occ.length ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Dates'), occ.map(b => h('div', { class: 'pf-row' }, h('span', { class: 'grow' }, `${b.label}${b.age ? ` (${b.birthday ? `turns ${b.age}` : `${b.age} years`})` : ''}`), h('span', { class: 'dim small' }, `${DAY_SHORT[b.date.getDay()]} ${b.date.getDate()} ${MONTHS[b.date.getMonth()].slice(0, 3)} · ${b.inDays === 0 ? 'today' : `in ${days(b.inDays)}`}`)))) : null,
     bal ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Money'), h('div', { class: 'pf-row' }, h('span', { class: `grow ${bal > 0 ? 'ok' : 'late'}` }, bal > 0 ? `${F.shortName(f)} owes you ${money(bal)}` : `You owe ${F.shortName(f)} ${money(bal)}`), h('button', { class: 'btn sm', onClick: () => settleSheet(f) }, 'Settle up'))) : null,
     KU.factsPart(f.id, F.shortName(f), () => refresh()), recsPart(f.id, () => refresh()),
+    (() => { const l = SW.withFriend(s, f); if (!l.length) return null; const row = (x) => h('div', { class: 'pf-row' }, h('span', { class: 'grow' }, SW.words(x, F.shortName(f), now))); return h('section', { class: 'pf-sec' }, h('h3', { class: 'hinted' }, 'Shifts you took for each other', hint('Shifts you took for each other', 'From the swaps you wrote down in Opus. Change them there.')), l.slice(0, 3).map(row), l.length > 3 ? h('details', {}, h('summary', { class: 'tiny dim' }, 'Earlier'), l.slice(3, 40).map(row)) : null); })(),
     f.notes ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Notes'), h('div', { class: 'small fr-note' }, f.notes)) : null,
     tl.length ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Together'), h('div', { class: 'tiny dim', style: { marginBottom: '6px' } }, `${st.total} meet-up${st.total === 1 ? '' : 's'}${st.thisYear ? ` (${st.thisYear} this year)` : ''} · ${st.touches} call${st.touches === 1 ? '' : 's'} and messages${st.favPlace ? ` · usually ${st.favPlace}` : ''}`),
       tl.length ? h('ol', { class: 'pf-tl' }, tl.map(e => h('li', { class: e.kind }, h('span', { class: 'pf-d' }, relDay(fromKey(e.date))), h('span', { class: 'grow' }, e.kind === 'touch' ? `${F.TOUCH_KINDS.find(k => k[0] === e.rec.kind)?.[2] || 'Touch'}${e.rec.note ? `: ${e.rec.note}` : ''}` : `${e.kind === 'plan' ? 'Planned: ' : ''}${e.rec.what || 'Meet-up'}${e.rec.where ? `, ${e.rec.where}` : ''}${e.rec.rating ? ' ' + '★'.repeat(e.rec.rating) : ''}`)))) : h('div', { class: 'small muted' }, 'Nothing yet. Log a meet-up or a call and it shows here.')) : null,

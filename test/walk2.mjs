@@ -3,7 +3,7 @@ import { boot, wait, $, $$, text, press, byText, closeAll, ok, done, errors } fr
 const at = process.argv[2] || '2026-12-24T14:00:00+03:00', width = +(process.argv[3] || 390), T = new Date(at), { seed, shifts, overtime, together } = await import('./lab/seed.js');
 await boot({ time: at, width, store: { 'clementine.state.v1': seed('busy', T), 'clementine.shifts': shifts(T), 'clementine.overtime': overtime(T), ...together(T) } });
 const state = () => JSON.parse(localStorage.getItem('clementine.state.v1')), type = async (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); await wait(20); }, saved = async () => { await wait(350); return state(); };
-const LNU = await import('../docs/js/line-ui.js'), newest = (m) => Object.values(m).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+const app = window.__clementine, LNU = await import('../docs/js/line-ui.js'), newest = (m) => Object.values(m).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
 const add = async (t) => { await closeAll(); await press($('#fab')); await type($('.ln-in'), t); };
 // the line in the + sheet
 await add('dinner with Annie and Jon tomorrow at 8 at Lantern House');
@@ -42,4 +42,26 @@ await LNU.takeLink(code(item('lnk4')), async () => null); await wait(60); ok('by
 await press($('.sheet .sh-foot .btn.primary'), 60); ok('saved on the tap', !!(await saved()).outings['cx-lnk4']); await closeAll();
 await LNU.takeLink(code(item('lnk5')), async () => ({ items: [item('lnk5')] })); ok('in Citrus’s own file: saved at once', !!(await saved()).outings['cx-lnk5'] && !$('.sheet-bg'));
 await LNU.takeLink('abc', async () => null); ok('a broken link says so', /can’t read/.test(text('#toasts')), text('#toasts'));
+// plan my evening
+await closeAll(); await press($('nav.tabs button[data-view="today"]'), 60); await press(byText('.fc .btn', 'Plan'), 80); ok('the evening opens from Today', $('.ev') && text('.ev-when').length > 5, text('.sheet'));
+{ for (let i = 0; i < 12 && !$('.ev-list .ev-row'); i++) await press($('.ev .step-b[aria-label="Next evening"]')); const row = $('.ev-list .ev-row'); ok('ideas with a time', row && /With .+, \d\d:\d\d to \d\d:\d\d/.test(text(row)), text('.ev')); const first = text('.ev-list');
+  if (byText('.ev .btn', 'Other ideas')) { await press(byText('.ev .btn', 'Other ideas')); ok('others are others', text('.ev-list') !== first); }
+  await press(byText('.ev .chip', 'At home')); ok('at home stays chosen', text('.ev .chip.sel') === 'At home'); await press(byText('.ev .chip', 'Anything')); await press($('.ev-list .ev-row > .btn'), 80);
+  ok('Ask opens the invite, filled in', $$('.sheet-bg').length === 2 && $$('.sheet textarea').some(t => t.value.length > 10), text($$('.sheet').pop()).slice(0, 200)); }
+await closeAll();
+// shifts taken for each other
+(await import('../docs/js/swaps.js')).set({ app: 'mandarin', kind: 'swaps', contract: 1, items: [{ date: '2026-12-23', kind: 'got', who: 'id:2' }] });
+await press($('nav.tabs button[data-view="people"]'), 60); await press($$('.fr-row').find(r => /Annie/.test(text(r))), 80); ok('on their page', /Annie took your shift yesterday/.test(text('.sheet')), text('.sheet').slice(0, 200)); await closeAll();
+// your story, and photos (jsdom has no canvas and no IndexedDB: the records are put in, the pictures stay a quiet frame)
+{ const ST2 = await import('../docs/js/story-ui.js'); app.store.update(s => ({ ...s, pics: { pw1aaaaaaa: { id: 'pw1aaaaaaa', who: ['ann'], outing: '', date: '2026-12-20', note: 'By the sea', w: 40, h: 30, at: Date.now() } } })); await wait(60);
+  await press($$('.fr-row').find(r => /Annie/.test(text(r))), 80); ok('the page has the photo', $$('.sheet .ph').length === 1); await press($('.pf-story'), 120); ok('the story opens', /You and Annie/.test(text('.sy h2')) && $$('.sy-e').length > 0, text('.sheet').slice(0, 200)); ok('no counts, no calls', !/\d+ (calls|meet-ups)/.test(text('.sy')));
+  await press($('.sy .ph'), 80); ok('a photo opens large', $('.pv') && $('.pv input').value === 'By the sea', text('.pv')); await press(byText('.pv .btn', 'Remove'), 80); ok('removed', !Object.keys((await saved()).pics).length); await press(byText('#toasts button', 'Undo'), 80); ok('and back', !!(await saved()).pics.pw1aaaaaaa); void ST2; await closeAll();
+  await press($('nav.tabs button[data-view="outings"]'), 80); ok('all photos on Outings', $('#view-outings .ph'), text('#view-outings').slice(0, 100)); }
+// the Germany circle: empty at first, a person, a question, a line in German
+{ await press($('#fab'), 60); await press(byText('.sheet .ad-item', 'Germany circle'), 120); await wait(300); ok('it starts empty', /Nobody here yet/.test(text('#view-people')) && !state().groups.germany, text('#view-people').slice(0, 200)); const f1 = Object.keys(state().friends).length;
+  await press(byText('#view-people .btn', 'Add someone'), 60); await type($('.sheet input[aria-label="Name"]'), 'Greta Grün'); await type($('.sheet input[aria-label="What they can help with"]'), 'Works in Köln'); await press(byText('.sheet .btn.primary', 'Add'), 100);
+  { const s = await saved(), id = s.groups.germany?.members[0]; ok('somebody new is in', id && s.friends[id].name === 'Greta Grün' && s.facts[`de-${id}`]?.text === 'Works in Köln', JSON.stringify(s.groups.germany)); } await wait(300);
+  await press(byText('#view-people .de-q', 'find a flat'), 60); await press(byText('.sheet .ci-person', 'Greta'), 100); ok('the question is kept', /for Greta/.test(text(byText('#view-people .de-q', 'find a flat'))), text(byText('#view-people .de-q', 'find a flat'))); await wait(300);
+  await press(byText('#view-people .de-p .btn', 'Write'), 80); await press(byText('.sheet .btn', 'Auf Deutsch'), 40); ok('a line in German', /^Hallo Greta, ich habe eine Frage: How did you find a flat/.test($('.sheet textarea').value), $('.sheet textarea').value); await closeAll();
+  await press(byText('#toasts button', 'Undo'), 60); void f1; }
 void errors; done(`walk2 ${width}px`);

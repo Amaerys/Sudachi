@@ -3,7 +3,7 @@
 // The rules mirror store.js sanitize() and go one level deeper, so whatever survives here also survives a reload.
 
 // collections that are maps id → record
-const MAPS = ['friends', 'contacts', 'groups', 'outings', 'polls', 'wishlist', 'treats', 'touches', 'life', 'asks', 'ties', 'facts', 'reviews', 'recs', 'deleted', 'stamps'];   // every collection in store.js RECORD_MAPS (test/taps.mjs checks): one left out here is lost by a restore
+const MAPS = ['friends', 'contacts', 'groups', 'outings', 'polls', 'wishlist', 'treats', 'touches', 'life', 'asks', 'ties', 'facts', 'reviews', 'recs', 'pics', 'deleted', 'stamps'];   // every collection in store.js RECORD_MAPS (test/taps.mjs checks): one left out here is lost by a restore
 const OWN = new Set([...MAPS, 'app', 'version', 'updatedAt', 'settings', 'migrated', 'outbox', 'google', 'layout', 'parts']);
 const SCALAR_MAPS = new Set(['deleted', 'stamps']);
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);

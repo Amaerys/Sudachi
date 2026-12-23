@@ -102,6 +102,7 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [], taken = {}
     { id: 'log', label: 'Log an outing', url: `${base}?do=log`, icon: 'log', minutes: 2 },
     { id: 'birthdays', label: 'Birthdays', url: `${base}?do=birthdays`, icon: 'gift' },
     { id: 'hi', label: 'Say hi to someone', url: `${base}?do=hi`, icon: 'message', minutes: 1 },
+    { id: 'evening', label: 'Plan my evening', url: `${base}?do=evening`, icon: 'plan', minutes: 2 },
   ];
   return {
     app: 'clementine', title: 'Sudachi', icon: 'people', color: '#ff4d5e', url: base, contract: CONTRACT,
@@ -117,7 +118,7 @@ export function buildStatus(s, now = new Date(), { busyOf = () => [], taken = {}
       upcoming: up.slice(0, 5).map(o => ({ date: o.date, ...(o.start != null ? { start: F.hhmm(o.start) } : {}), what: o.what || 'Meet-up', who: names(o.who) })),
       freeTonight: F.freeWith(s, startOfDay(now), { busy: busyOf(startOfDay(now)), now }).slice(0, 6).map(x => ({ name: F.shortName(x.f), from: F.hhmm(x.window[0]), to: F.hhmm(x.window[1]) })),
       overdue: [],   // kept for older readers; nobody is "overdue" any more
-      hello: hi && !said ? { name: F.shortName(hi.f), why: hi.why } : null,
+      hello: hi && !said ? { name: F.shortName(hi.f), why: hi.line?.id === 'thanks' ? '' : hi.why } : null,
       money: (() => { const b = F.balances(s); let owed = 0, owe = 0; for (const v of Object.values(b)) v > 0 ? owed += v : owe -= v; return { owedToYou: Math.round(owed), youOwe: Math.round(owe) }; })(),
       roster: R.has() ? R.updatedAt() : null,
       supplies: { need: L.bringNeeds(s, now) },   // what you bring to plans this week: Zest can put it on its list (and say when it is bought)

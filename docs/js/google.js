@@ -626,6 +626,17 @@ export async function repairDrive(report) {
   return { moved, trashed };
 }
 
+// ════════════════════════════════════════ photos (photos.js): small pictures, one file each, in `photos` in Sudachi's own folder
+const photoDir = async (root, create = true) => { const me = await meDir(root); return childFolder(me, 'photos', create); };
+export async function listPhotos(root) { const dir = await photoDir(root, false); return dir ? list(dir, { all: true }) : []; }
+export async function upPhoto(root, name, blob) {
+  const dir = await photoDir(root), b = 'clemp' + Math.random().toString(36).slice(2, 10);
+  const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [dir], mimeType: 'image/jpeg' })}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`, blob, `\r\n--${b}--`]);
+  return (await gfetch(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body, timeout: 120000 })).id;
+}
+export const downPhoto = (id) => downloadFile(id);
+export const binPhoto = (id) => trash(id).catch(e => { if (e.status !== 404) throw e; });
+
 // ════════════════════════════════════════ the weekly Claude loop (claude/claude-loop.md): a `claude` folder in Sudachi's folder
 const claudeDir = async (root, create = true) => { const me = await meDir(root); return childFolder(me, 'claude', create); };
 /** clementine-packet-<weekStart>.json, updated in place; unchanged content is not uploaded again (fingerprint). */

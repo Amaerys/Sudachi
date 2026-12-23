@@ -26,6 +26,9 @@ import { hint, about } from './hint.js';
 import { suggest } from './together.js';
 import { recallSheet } from './together-ui.js';
 import { lineBox } from './line-ui.js';
+import { eveningSheet } from './evening-ui.js';
+import { strip, addButton } from './story-ui.js';
+import { picsOfOuting } from './photos.js';
 
 let ctx = null, showAllFriends = false, histN = 40, freeSeg = recall('freeSeg', 'grid');
 export function initSocial(c) { ctx = c; initGrid(c); }
@@ -70,7 +73,7 @@ export function inTouch(who, kind = 'message') {
   }, 60);
 }
 export const langNow = () => CZ.custom(S()).social.lang;
-const linesFor = (f, now = new Date()) => HI.openers(S(), f, now, { lang: langNow(), busyOf, own: CZ.custom(S()).social.own });
+const linesFor = (f, now = new Date(), lang = langNow()) => HI.openers(S(), f, now, { lang, busyOf, own: CZ.custom(S()).social.own });
 /** WhatsApp with a first line ready to send: one link, and the tap is logged. `text` is a function so an edit is always in it. */
 export const waLink = (f, text, cls, ...kids) => h('a', { class: cls, href: F.waWith(f, text(), cc()), target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp ${f.name}`, onClick: (e) => { e.currentTarget.href = F.waWith(f, text(), cc()); inTouch(f.id); } }, ...kids);
 /** Write to someone: what they are doing now, a few first lines that fit, your own edit, then WhatsApp. */
@@ -81,7 +84,7 @@ export function helloSheet(f) {
   const paint = (id) => { cur = id; const o = lines.find(x => x.id === id) || lines[0]; ta.value = o.text; why.textContent = o.why || ''; chips.replaceChildren(...lines.map(x => h('button', { type: 'button', class: `chip ${x.id === o.id ? 'sel' : ''}`, role: 'radio', 'aria-checked': String(x.id === o.id), onClick: () => paint(x.id) }, x.chip))); };
   const keepOwn = () => { const own = HI.ownPattern(ta.value, f, lines); if (own && ctx.S().settings?.custom?.social?.own !== own) ctx.update(x => CZ.setCustom(x, 'social', { own })); };
   const box = ctx.sheet([h('div', { class: 'pf-head' }, av(f, { size: 56 }), h('div', { class: 'grow' }, h('h2', { class: 'hinted' }, F.shortName(f), hint('About this message', 'You see the message in WhatsApp before it goes, and you press send there. Opening it counts as being in touch, with an Undo.')), h('div', { class: 'small muted' }, [st.text ? st.text[0].toUpperCase() + st.text.slice(1) : '', last ? `in touch ${HI.sinceWords(last, now)}` : ''].filter(Boolean).join(' · ')))),
-    chips, ta, why, langChips(() => { lines = linesFor(f, now); paint(cur); }),
+    chips, ta, why, langChips(() => { lines = linesFor(f, now); paint(cur); }), S().groups?.germany?.members?.includes(f.id) ? h('button', { type: 'button', class: 'btn sm ghost', lang: 'de', onClick: () => { lines = linesFor(f, now, 'de'); paint(cur); } }, 'Auf Deutsch') : null,
     h('div', { class: 'row wrap sh-foot' },
       l.wa ? h('a', { class: 'btn primary grow', href: l.wa, target: '_blank', rel: 'noopener', onClick: (e) => { e.currentTarget.href = F.waWith(f, ta.value, cc()); keepOwn(); inTouch(f.id); setTimeout(() => box.close(), 80); } }, '💬 Open WhatsApp') : h('button', { class: 'btn primary grow', onClick: () => { box.close(); friendSheet(f); } }, 'Add their number'),
       l.tel ? h('a', { class: 'btn', href: l.tel, onClick: () => { inTouch(f.id, 'call'); setTimeout(() => box.close(), 80); } }, '📞 Call') : null,
@@ -375,6 +378,7 @@ export function outingSheet(o, preset = {}) {
     quick, h('div', { class: 'grid2' }, field('Date', date), field('Time (optional)', time)), h('div', { class: 'grid2' }, field('What', what), field('Where', where)),
     h('details', { class: 'ob-sec', open: bring.length ? '' : null }, h('summary', {}, 'Who brings what', bring.length ? h('span', { class: 'tiny dim' }, ` · ${bring.filter(b => b.done).length}/${bring.length} sorted`) : null), bringBox),
     h('details', { class: 'ob-sec', open: c0 ? '' : null }, h('summary', {}, 'The bill', c0 ? h('span', { class: 'tiny dim' }, ` · ${c0.total} SAR`) : null), h('div', { class: 'grid2' }, field('Total (SAR)', total), field('Paid by', paidBy)), field('Split between', splitBox, shareTxt)),
+    o && !(o.planned && !F.outingDue(o)) ? (() => { const box2 = h('div', { class: 'ob-pics' }), draw = () => box2.replaceChildren(...[strip(picsOfOuting(S(), o.id), draw), addButton({ who: o.who, outing: o.id, date: o.date }, draw, 'btn sm ghost')].filter(Boolean)); draw(); return field('Photos', box2); })() : null,
     field('How was it', rating), field('Notes', notes),
     h('div', { class: 'row wrap sh-foot' }, o?.planned && F.outingDue(o) ? h('button', { class: 'btn primary grow', onClick: (e) => { ctx.cheer(e.currentTarget); save(true); } }, 'Yes, it happened') : h('button', { class: 'btn primary grow', onClick: () => save() }, 'Save'),
       o ? h('button', { class: 'btn', onClick: () => CARD.shareOuting(S().outings[o.id] || o, S()) }, 'Share card') : null,
@@ -440,6 +444,7 @@ export function addSheet() {
   const box = ctx.sheet([h('h2', {}, 'Add'), lineBox({ close: () => box.close() }), faces.length ? h('section', { class: 'ad-talk' }, h('b', {}, 'Just talked to…'), h('div', { class: 'ci-row' }, faces.map(f => h('button', { class: 'ci-person', 'aria-label': `Talked to ${f.name} today`, onClick: () => talked(f) }, av(f, { size: 44 }), h('b', {}, F.shortName(f)))))) : null, h('div', { class: 'ad-grid' },
     item('👋', 'Say hi', 'a first line for someone, on WhatsApp', pick((f) => helloSheet(f)), 'h'),
     item('💬', 'Plan a meet-up', 'pick people and a time', go(() => inviteSheet([])), 'i'),
+    item('🌙', 'Plan my evening', 'who is free, and one idea each', go(() => eveningSheet()), 'e'),
     item('📞', 'Log a call or message', 'another day, a visit, with a note', go(() => PU.touchSheet()), 'c'),
     item('🔎', 'Find a day', 'for any mix of people', go(() => findSheet()), 'f'),
     item('🗓', 'Share my free time', 'as text for a chat', go(() => PU.availabilitySheet()), 'a'),
@@ -451,6 +456,7 @@ export function addSheet() {
     item('✨', 'Life event', 'new job, a move, a baby, an exam…', pick((f) => LU.lifeSheet(f.id))),
     item('👂', 'Something to ask', 'comes up before you see them', pick((f) => PU.profileSheet(f))),
     item('🌳', 'Family or friend link', 'for your trees', go(() => LU.tieSheet({}))),
+    item(pic('plane'), 'Germany circle', 'people who can help on the way, and what to ask them', go(() => ctx.go('people', 'germany'))),
     item('🗳', 'Polls, places to try, treats', 'a time poll, a wishlist, food for the team', go(() => ctx.go('plans')))))]);
 }
 /** Free: the grid of who is free when, and the best times. */
@@ -467,6 +473,7 @@ export function renderFree() {
 export const freePart = (p) => { if (['family', 'work', 'grid', 'fav'].includes(p) || /^g:/.test(p)) freeSeg = keep('freeSeg', p); };
 
 /** Outings: coming up, money, your year, and the history (the last-seen log, with calls and messages). */
+let picN = 20;
 export function renderOutings() {
   const s = S(), list = F.outingList(s), now = new Date(), y = String(now.getFullYear()), today = keyOf(now);
   const up = list.filter(o => o.planned && !F.outingDue(o, now)).reverse(), past = list.filter(o => !(o.planned && !F.outingDue(o, now)));
@@ -481,6 +488,7 @@ export function renderOutings() {
   return [h('h1', {}, 'Outings'), h('div', { class: 'row wrap ou-acts' }, h('button', { class: 'btn primary grow', onClick: () => inviteSheet([]) }, 'Plan a meet-up'), h('button', { class: 'btn grow', onClick: () => outingSheet(null) }, 'Log one')),
     h('div', { class: 'deck' },
       up.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Coming up'), h('div', { class: 'list' }, up.map(row))) : null,
+      (() => { const l = Object.values(s.pics || {}).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at); return l.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Photos'), strip(l.slice(0, picN)), l.length > picN ? h('button', { class: 'btn sm ghost', onClick: () => { picN += 40; ctx.render(); } }, 'More photos') : null) : null; })(),
       safe('Places', LU.placesCard),
       bal.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, 'Money'), bal.map(([id, v]) => { const f = s.friends[id]; return h('div', { class: 'row nudge' }, av(f, { size: 34 }), h('div', { class: 'grow' }, h('div', { class: 'name' }, F.shortName(f)), h('div', { class: `tiny ${v > 0 ? 'ok' : 'late'}` }, v > 0 ? `owes you ${Math.round(v * 100) / 100} SAR` : `you owe ${Math.round(-v * 100) / 100} SAR`)), h('button', { class: 'btn sm', onClick: () => PU.settleSheet(f) }, 'Settle up')); })) : null,
       yr.length ? h('div', { class: 'card' }, h('div', { class: 'title' }, `${y} so far`), h('div', { class: 'yr' }, perMonth.map((n, m) => h('div', { class: `yr-m ${m === now.getMonth() ? 'now' : ''}`, title: `${MONTHS[m]}: ${n}` }, h('i', { style: { height: `${Math.round(n / maxM * 100)}%` } }), h('small', {}, MONTHS[m][0])))),

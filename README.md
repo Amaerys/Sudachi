@@ -13,6 +13,12 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.14 (23/12/2026)
+- **Your story** with someone (on their page, or hold their face): what you did together, their big days, gifts and your photos, by year. Photos are made small, stay on your devices and in your own Drive (folder `photos`), and are never shown to other apps. They are not inside a downloaded backup file.
+- **Plan my evening** (Today, the + sheet, or the key `e`): your real free hours between two shifts, who is free in them, and one idea with each, from your places, wishlist, MyLibrary and Zest. Something for yourself too.
+- **Germany circle** (+ > More, then People > Germany): people who can help on the way, what each knows, what you want to ask them, and a first line in German. It starts empty.
+- **Shifts you took for each other**, once Opus writes `swaps.json`: a line on their page, and a thank you when someone worked for you.
+
 ## 1.13 (23/12/2026)
 - **Type it in one line** (the + sheet, the search, or the key `t`): "dinner with Annie tomorrow at 8, 120 SAR". It shows what it understood, asks when a name fits two people, and saves on your tap, with Undo. English, German and Arabic.
 - Outings and calls typed in Citrus arrive here by themselves; when Sudachi can't tell who you meant, Today asks.

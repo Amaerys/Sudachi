@@ -32,12 +32,17 @@ import { startUpdates, checkNow } from './updates.js';
 import { initChat, openChat, chatHelp } from './chat-ui.js';
 import * as LNU from './line-ui.js';
 import { parseLine } from './line.js';
+import * as SWP from './swaps.js';
+import * as PH from './photos.js';
+import { initStory } from './story-ui.js';
+import { initGermany } from './germany-ui.js';
+import { initEvening, eveningSheet } from './evening-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.13.0';
+export const VERSION = '1.14.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -91,6 +96,7 @@ async function boot() {
     else if (e.key === 'h') { TU.helloNow(); e.preventDefault(); }
     else if (e.key === 'f') { SU.findSheet(); e.preventDefault(); }
     else if (e.key === 'i') { SU.inviteSheet([]); e.preventDefault(); }
+    else if (e.key === 'e') { eveningSheet(); e.preventDefault(); }
     else if (e.key === 't') { LNU.lineSheet(); e.preventDefault(); }
     else if (e.key === 'l') { SU.outingSheet(null); e.preventDefault(); }
     else if (e.key === 'c') { PE.touchSheet(); e.preventDefault(); }
@@ -100,8 +106,8 @@ async function boot() {
   });
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
-  const sub = { restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  const sub = { photoUrl: (id) => PH.urlOf(id, { G: rt.online ? G : null, root: S().settings.driveFolder }), photosSoon: () => photosSoon(), restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); initEvening(sub); initStory(sub); initGermany(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -159,7 +165,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { open: ['outings', 'open'], line: ['today', 'line'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { open: ['outings', 'open'], line: ['today', 'line'], evening: ['today', 'evening'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], germany: ['people', 'germany'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 /** What sw.js put aside when something was shared: taken once, gone from there at once. */
 async function takeShared() {
   try {
@@ -192,6 +198,7 @@ function handleIncoming() {
     else if (target[1] === 'find') later(() => SU.findSheet());
     else if (target[1] === 'invite') later(() => SU.inviteSheet([]));
     else if (target[1] === 'line') later(() => LNU.lineSheet());
+    else if (target[1] === 'evening') later(() => eveningSheet());
     else if (target[1] === 'log') later(() => SU.outingSheet(null));
     else if (target[1] === 'poll') later(() => XU.newPoll());
     else if (target[1] === 'add') later(() => SU.friendSheet(null));
@@ -426,6 +433,7 @@ async function refreshAllInner(manual, { full = false } = {}) {
     // 5. a daily snapshot on Drive (14 kept), then tell the other apps
     if (!problems.length) G.backupDaily(root, stripForRemote(S()), keyOf(new Date())).catch(e => console.warn('backup', e.message));
     await step('publish', publish);
+    photosSoon(1500);   // the pictures come last and on their own
     if (!problems.length && CZ.custom(S()).loop.on) await step('claude', () => claudeLoop());
     store.update(s => ({ ...s, google: { ...s.google, lastSync: Date.now() } }), { remote: false, silent: true });
     rt.lastProblems = problems; rt.lastSyncMs = Math.round(performance.now() - t0); retryLater(problems); if (!problems.length) rt.lastGood = Date.now();
@@ -485,6 +493,8 @@ async function syncHub({ full = false } = {}) {
   else rt.hub.shiftsError = 'Opus has not published shifts.json yet';
   // colleagues' overtime, when Opus writes it: a friend on overtime is at work, not free
   const ot = await G.readOtherFile(root, 'mandarin', 'overtime.json').catch(() => null); if (ot?.data) R.setOvertime(ot.data);
+  // shifts you and a colleague took for each other, as you wrote them down in Opus
+  { const sw = await G.readOtherFile(root, 'mandarin', 'swaps.json').catch(() => null); if (sw?.data) SWP.set(sw.data); }
   rt.hub.at = Date.now();
   // Zest's buys tick your bring list (Zest publishes extra.shopping.bought; Sudachi changes only its own plans)
   const zest = await G.readOtherFile(root, 'zest', 'status.json').catch(() => null);
@@ -530,6 +540,12 @@ async function migrateNow() {
 }
 // What Sudachi publishes: status.json for Citrus, contacts.json for Mandarin and Citrus. At most every few seconds, only when it changed.
 let pubTimer = null;
+// photos go up after everything else, a few at a time; a fault there is only shown in Settings and tried again with the next sync
+let photoTimer = null, photoRun = false;
+function photosSoon(ms = 6000) { clearTimeout(photoTimer); photoTimer = setTimeout(async () => {
+  if (photoRun) return; photoRun = true;
+  try { if (G.isSignedIn() && rt.online) { const r = await PH.syncPhotos(S(), G, S().settings.driveFolder); rt.photos = r; if (r.left && !r.error) setTimeout(() => photosSoon(1000), 0); } rt.photosHere = (await PH.waiting(S())).length; } catch (e) { console.warn('photos', e.message); } finally { photoRun = false; }
+}, ms); }
 function publishSoon() { clearTimeout(pubTimer); if (!G.isSignedIn() || !rt.online) return; pubTimer = setTimeout(() => publish().catch(e => console.warn('publish', e.message)), 4000); }
 async function publish() {
   if (!G.isSignedIn() || !rt.online) return;
@@ -621,7 +637,7 @@ function closeTopSheet() {
   bg.remove(); return true;
 }
 function shortcutsSheet() {
-  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['t', 'Type it in one line'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
+  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['e', 'Plan my evening'], ['t', 'Type it in one line'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
   const pad = [['A', 'Press the focused button'], ['B', 'Back, or close the sheet'], ['D-pad', 'Move the focus'], ['L1 / R1', 'Previous or next tab'], ['Start', 'Settings']];
   sheet([h('h2', {}, 'Keys and controller'), h('div', { class: 'kv keys' }, [...rows, ['+', 'Add or log anything']].flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)])),
     h('h3', { style: { marginTop: '14px' } }, 'Steam Deck or any controller'), h('div', { class: 'kv keys' }, pad.flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)]))]);
@@ -789,6 +805,7 @@ function cloudCard() {
       row(store.persistence.ok, 'On this device', store.persistence.ok ? `${n.toLocaleString('en')} things · ${dv.idb ? 'safe copy kept twice' : 'browser storage'} · ${Math.max(1, Math.round((store.device.bytes || store.persistence.bytes || JSON.stringify(s).length * 2) / 1024)).toLocaleString('en')} KB` : store.persistence.lastError),
       row(G.isSignedIn() ? !(rt.lastProblems || []).length : null, 'On your Drive', G.isSignedIn() ? `${G.ownTagged() ? 'Sudachi’s folder found by its tag' : 'Sudachi’s folder'} · one core with your people + 8 small files, only the changed ones are sent` : 'not connected'),
       row(G.isSignedIn() ? true : null, 'Backups', G.isSignedIn() ? 'one a day on Drive (the last 14), and one before every big change' : 'download one below'),
+      Object.keys(s.pics || {}).length ? row(rt.photos?.error ? false : G.isSignedIn() && !rt.photosHere ? true : null, 'Photos', `${Object.keys(s.pics).length} · ${rt.photosHere ? `${rt.photosHere} only on this device so far` : G.isSignedIn() ? 'on your Drive too' : 'on this device'}, not inside a downloaded copy`) : null,
       row(true, 'Two devices at once', 'changes merge item by item; nothing is overwritten')),
     h('div', { class: 'row wrap', style: { marginTop: '10px' } }, G.isSignedIn() ? h('button', { class: 'btn sm primary', onClick: () => refreshAll(true) }, '↻ Save & check now') : null, G.isSignedIn() ? h('button', { class: 'btn sm', onClick: backupsSheet }, '⟲ Backups') : null, h('button', { class: 'btn sm', onClick: downloadBackup }, '⬇ Download a copy')));
 }
@@ -860,7 +877,8 @@ function eraseSheet() {
   const { close } = sheet([h('h2', {}, 'Erase Sudachi on this device?'),
     h('p', { class: 'small' }, `This removes Sudachi's data from this browser only: friends, cards, outings, plans, settings and the interface choice (${ownKeys().length} saved items).`),
     h('p', { class: 'small muted' }, signed ? 'Your Google Drive copy is not touched. If you sign in again here, the next sync brings everything back from Drive.' : 'You are not using Google sync, so nothing else holds a copy: download a backup first if you may want it back.'),
-    h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn', onClick: downloadBackup }, '⬇ Backup first'), h('button', { class: 'btn danger grow', onClick: async () => { await store.eraseDevice(); for (const k of ownKeys()) try { localStorage.removeItem(k); } catch {} location.reload(); } }, 'Erase this device'), h('button', { class: 'btn ghost', onClick: () => close() }, 'Cancel'))]);
+    rt.photosHere ? h('p', { class: 'small' }, `${rt.photosHere} ${rt.photosHere === 1 ? 'photo is' : 'photos are'} only on this device and would be gone.`) : null,
+    h('div', { class: 'row wrap sh-foot' }, h('button', { class: 'btn', onClick: downloadBackup }, '⬇ Backup first'), h('button', { class: 'btn danger grow', onClick: async () => { await store.eraseDevice(); await PH.erase(); for (const k of ownKeys()) try { localStorage.removeItem(k); } catch {} location.reload(); } }, 'Erase this device'), h('button', { class: 'btn ghost', onClick: () => close() }, 'Cancel'))]);
 }
 function toggleRow(label, on, cb) {
   const t = h('button', { class: `toggle ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label, onClick: () => { on = !on; t.classList.toggle('on', on); t.setAttribute('aria-checked', on ? 'true' : 'false'); cb(on); } });
