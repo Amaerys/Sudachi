@@ -55,7 +55,7 @@ export function peopleIn(s, items, opts = {}) {
 }
 
 const COLL = { fact: ['facts', 'fact'], contact: ['touches', 'touch'], ask: ['asks', 'ask'], rec: ['recs', 'rec'] };
-const day = (k) => { const d = fromKey(k); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
+const day = (k) => { const d = fromKey(k); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
 const nameOf = (s, to) => s.friends?.[to] ? F.shortName(s.friends[to]) : R.bare(R.person(to)?.name || s.contacts?.[to]?.name || '');
 const recOf = (s, to) => s.friends?.[to] || s.contacts?.[to] || null;
 /** What an item would change. to: the resolved person of who[0]; all: every resolved person of a plan.
