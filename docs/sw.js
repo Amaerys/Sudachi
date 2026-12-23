@@ -1,5 +1,5 @@
 // Sudachi service worker: precached app shell, network-first with a short timeout, Google Fonts cached for offline.
-const CACHE = 'clementine-987d5a6b27';
+const CACHE = 'clementine-759ea26b45';
 const FONTS = 'clementine-fonts-v1';   // kept across releases: font files are immutable, no need to fetch them again
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@500;600;700;800&family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap';   // the same address as in index.html, or the headings have no font offline
 // Without these the app cannot start offline: install fails (and the old worker stays) if one is missing.
@@ -8,7 +8,7 @@ const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:o
 const CORE = ['./', './css/app.css', './js/app.js', './js/util.js', './manifest.webmanifest'];
 // Everything else in docs/js (scripts-bump.sh writes it from the folder). Fetched one by one so a
 // file that was renamed or merged away does not block the install; it just is not cached.
-const JS = ['avatar','backup-check','board','card','claudeloop','cloudparts','custom','devstore','extras','facts-ui','facts','fold','gamepad','google','grid-ui','hello','hint','hold','hub','icons','keep','life-ui','life','loop-ui','menu','migrate','people-ui','person-ui','places','plans-ui','quiet','recall','roster','shift-ui','social-ui','social','store-alerts','store','today-ui','together-ui','together'];
+const JS = ['avatar','backup-check','board','card','claudeloop','cloudparts','custom','devstore','extras','facts-ui','facts','fold','gamepad','google','grid-ui','hello','hint','hold','hub','icons','intake-ui','intake','keep','life-ui','life','loop-ui','menu','migrate','people-ui','person-ui','places','plans-ui','quiet','recall','roster','shift-ui','social-ui','social','store-alerts','store','today-ui','together-ui','together'];
 const ASSETS = [...JS.map(f => `./js/${f}.js`), './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 const NET_TIMEOUT = 1500;   // on weak signal ("lie-fi") serve the cached copy after 1.5 s instead of hanging on the fetch
 let weakUntil = 0;          // one file had to wait that long: the rest of this start comes from the cache at once (the page, its script and its modules used to wait one after the other)

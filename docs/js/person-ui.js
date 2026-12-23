@@ -3,6 +3,7 @@
 import * as KU from './facts-ui.js';
 import { about } from './hint.js';
 import { ideaRows, ideasHint } from './together-ui.js';
+import { recsPart } from './intake-ui.js';
 import { shiftPic, shiftWords, weekOf } from './shift-ui.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, relDay, DAY_SHORT, MONTHS } from './util.js';
 import * as F from './social.js';
@@ -74,7 +75,7 @@ export function profileSheet(f) {
     (() => { const l = ideaRows([f.id], { plan: (x) => { close(); SU.inviteSheet([f.id], null, x.what); } }); return l ? h('section', { class: 'pf-sec' }, h('h3', { class: 'hinted' }, 'Do together', ideasHint()), l) : null; })(),
     occ.length ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Dates'), occ.map(b => h('div', { class: 'pf-row' }, h('span', { class: 'grow' }, `${b.label}${b.age ? ` (${b.birthday ? `turns ${b.age}` : `${b.age} years`})` : ''}`), h('span', { class: 'dim small' }, `${DAY_SHORT[b.date.getDay()]} ${b.date.getDate()} ${MONTHS[b.date.getMonth()].slice(0, 3)} · ${b.inDays === 0 ? 'today' : `in ${days(b.inDays)}`}`)))) : null,
     bal ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Money'), h('div', { class: 'pf-row' }, h('span', { class: `grow ${bal > 0 ? 'ok' : 'late'}` }, bal > 0 ? `${F.shortName(f)} owes you ${money(bal)}` : `You owe ${F.shortName(f)} ${money(bal)}`), h('button', { class: 'btn sm', onClick: () => settleSheet(f) }, 'Settle up'))) : null,
-    KU.factsPart(f.id, F.shortName(f), () => refresh()),
+    KU.factsPart(f.id, F.shortName(f), () => refresh()), recsPart(f.id, () => refresh()),
     f.notes ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Notes'), h('div', { class: 'small fr-note' }, f.notes)) : null,
     tl.length ? h('section', { class: 'pf-sec' }, h('h3', {}, 'Together'), h('div', { class: 'tiny dim', style: { marginBottom: '6px' } }, `${st.total} meet-up${st.total === 1 ? '' : 's'}${st.thisYear ? ` (${st.thisYear} this year)` : ''} · ${st.touches} call${st.touches === 1 ? '' : 's'} and messages${st.favPlace ? ` · usually ${st.favPlace}` : ''}`),
       tl.length ? h('ol', { class: 'pf-tl' }, tl.map(e => h('li', { class: e.kind }, h('span', { class: 'pf-d' }, relDay(fromKey(e.date))), h('span', { class: 'grow' }, e.kind === 'touch' ? `${F.TOUCH_KINDS.find(k => k[0] === e.rec.kind)?.[2] || 'Touch'}${e.rec.note ? `: ${e.rec.note}` : ''}` : `${e.kind === 'plan' ? 'Planned: ' : ''}${e.rec.what || 'Meet-up'}${e.rec.where ? `, ${e.rec.where}` : ''}${e.rec.rating ? ' ' + '★'.repeat(e.rec.rating) : ''}`)))) : h('div', { class: 'small muted' }, 'Nothing yet. Log a meet-up or a call and it shows here.')) : null,
