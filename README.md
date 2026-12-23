@@ -14,6 +14,7 @@ Sudachi owns every contact card and everything social:
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
 ## 1.9 (23/12/2026)
+- 1.9.1: your question for the weekly review opens with its saved text again.
 - **Do together**, on everyone's page and in an invitation: a film, book or game from MyLibrary, a dish or a place from Zest, your own wishlist and places, matched to what you saved about them. Each says why, and food they avoid is left out. Settings > Customise > Arrange Today can put it on Today.
 - **Know your people**, on People: ten cards from the small things you saved. No score, no reminder.
 
