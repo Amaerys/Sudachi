@@ -18,6 +18,7 @@ export async function startUpdates() {
   sw.addEventListener('controllerchange', () => { if (had && going) location.reload(); });
   try { reg = await sw.register('sw.js'); } catch { return; }
   reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); }); ready();
+  reg.update().catch(() => {});   // ask at every start: a browser puts its own look off for minutes when the app is opened often
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { if (waiting() && !busy()) go(); return; }
     if (Date.now() - last > 1800000) { last = Date.now(); reg.update().catch(() => {}); }   // left open for hours: look again
