@@ -10,7 +10,7 @@ import * as X from './extras.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), txt = (v, n = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n), DAY = /^\d{4}-\d\d-\d\d$/;
 const okDay = (v) => DAY.test(v || '') && !Number.isNaN(+fromKey(v)) && keyOf(fromKey(v)) === v ? v : '';
-export const TYPES = { person: ['🙂', 'New person'], birthday: ['🎂', 'Birthday'], fact: ['📝', 'Good to know'], food: ['🍽', 'Food'], contact: ['💬', 'Last in touch'], plan: ['📅', 'Plan'], ask: ['👂', 'Ask next time'], rec: ['🎬', 'They recommended'] };
+export const TYPES = { person: ['people', 'New person'], birthday: ['cake', 'Birthday'], fact: ['note', 'Good to know'], food: ['food', 'Food'], contact: ['chat', 'Last in touch'], plan: ['calendar', 'Plan'], ask: ['help', 'Ask next time'], rec: ['star', 'They recommended'] };   // the first is a drawing in icons.js
 const HOW = { message: 'message', call: 'call', visit: 'visit', met: 'visit' }, AS = ['other', 'family', 'gp', 'nurse', 'colleague'];
 export const nk = K.nk;
 /** A short, steady id from words (the same on every device). */
@@ -18,7 +18,7 @@ export function idOf(...parts) { let a = 0x811c9dc5, b = 0x1000193; for (const c
 
 /** One item, cleaned, or null. */
 export function cleanItem(raw) {
-  if (!isObj(raw) || !TYPES[raw.type]) return null; const type = raw.type, who = (Array.isArray(raw.who) ? raw.who : [raw.who]).map(w => txt(w, 60)).filter(Boolean).slice(0, 20); if (!who.length && type !== 'plan') return null;
+  if (!isObj(raw) || !TYPES[raw.type]) return null; const type = raw.type, who = (Array.isArray(raw.who) ? raw.who : [raw.who]).map(w => txt(w, 60)).filter(Boolean).slice(0, 20); if (!who.length && !['plan', 'rec'].includes(type)) return null;
   const o = { type, who, phone: F.asciiDigits(txt(raw.phone, 24)) }, time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(raw.time || '');
   if (type === 'person') { o.as = AS.includes(raw.as) ? raw.as : 'other'; o.nick = txt(raw.nick, 30); o.circle = L.CIRCLES.some(c => c[0] === raw.circle) ? raw.circle : ''; o.met = txt(raw.met, 160); }
   else if (type === 'birthday') { o.date = F.parseBirthday(raw.date); if (!o.date) return null; }
@@ -105,7 +105,7 @@ export function apply(s, items, to, now = new Date()) {
       st = it.date ? F.logOuting(st, { id: it.id, date: it.date, start: it.start, who: known, what: it.what, where: it.where, notes: note, planned: true }, now) : X.saveWish(st, { id: it.id, name: it.what, kind: it.kind || 'activity', with: known, note: [it.where, note].filter(Boolean).join('. ') });
     } else if (it.type === 'fact') { const who = loose(key, name); if (who) st = K.saveFact(st, { id: it.id, who, name: nameOf(st, who) || name, text: it.text, date: it.date || keyOf(now), until: it.until, temp: it.temp }); }
     else if (it.type === 'birthday') { const who = loose(key, name), f = st.friends?.[who]; if (f) st = F.updateFriend(st, who, { birthday: it.date }); else if (who) st = F.setContact(st, who, { ...F.contactOf(st, who), birthday: it.date, name }); }
-    else { const id = friend(key, name), f = st.friends?.[id]; if (!f) continue;
+    else { const nobody = it.type === 'rec' && !name, id = nobody ? '' : friend(key, name), f = st.friends?.[id]; if (!f && !nobody) continue;
       if (it.type === 'food') st = F.updateFriend(st, id, { food: [f.food, it.text].filter(Boolean).join('. ') });
       else if (it.type === 'contact') st = F.logTouch(st, { id: it.id, who: [id], kind: it.how, date: it.date }, now);
       else if (it.type === 'ask') st = L.addAsk(st, { id: it.id, who: id, text: it.text, due: it.due });

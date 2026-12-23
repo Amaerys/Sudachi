@@ -4,6 +4,7 @@ import * as X from './extras.js';
 import * as F from './social.js';
 import * as SU from './social-ui.js';
 import { recall, keep } from './keep.js';
+import { recsCard } from './intake-ui.js';
 let ctx = null, wishKind = recall('wish.kind', 'all', (v) => v === 'all' || X.WISH_KINDS.some(k => k[0] === v));
 export function initPlans(c) { ctx = c; }
 const S = () => ctx.S(), fd = (d) => `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, field = (l, ...x) => h('div', { class: 'field' }, h('label', {}, l), ...x);
@@ -12,7 +13,7 @@ const tm = (sl) => `${X.fmtSlotT(sl.start)}–${X.fmtSlotT(sl.end)}`, nextDay = 
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 const av = (f) => h('span', { class: 'avatar sm' }, (f.nick || f.name)[0]?.toUpperCase());
 
-export function renderPlans() { return [h('h1', {}, 'Plans'), SU.safe('Time polls', pollsCard), SU.safe('Wishlist', wishCard), SU.safe('Team treats', treatCard)]; }
+export function renderPlans() { return [h('h1', {}, 'Plans'), SU.safe('Time polls', pollsCard), SU.safe('Wishlist', wishCard), SU.safe('Recommended to you', recsCard), SU.safe('Team treats', treatCard)]; }
 /** Open the new-poll sheet (deep link ?do=poll). */
 export const newPoll = () => pollSheet();
 

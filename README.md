@@ -13,6 +13,10 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.11 (23/12/2026)
+- Read a WhatsApp chat: export it without media and share it to Sudachi, or open the file under + > More. You get a list of plans, birthdays, tips and things to ask, and tick what to keep. It is read on the device, and the chat is not saved.
+- Recommended to you, on Plans: books, films, games and music people told you about, ready for MyLibrary (`outbox.json`).
+
 ## 1.10 (23/12/2026)
 - 1.10.1: Sudachi opens at once, also on weak signal, and an update takes over only when all of it has arrived. Settings > Diagnostics > Check for a new version.
 - **People facts from a file** (People > + Add someone > From a file): birthdays, new people, last chats, likes, plans and recommendations, person by person, each with a tick and a pencil. Nothing is saved before Save, one press takes it all back, and the same file twice adds nothing twice.

@@ -1,12 +1,12 @@
 // Sudachi service worker: the app starts from this device, at once and whole. A release is fetched in the background, checked file by
 // file against the list below, and takes over only when all of it is here: a start never mixes two releases (in the minute after a deploy
 // Cloudflare may still answer with old files beside new ones; until 1.10.0 that gave an empty screen).
-const CACHE = 'clementine-876a033d94';
+const CACHE = 'clementine-078d7feb6f';
 const FONTS = 'clementine-fonts-v1';   // kept across releases: font files are immutable, no need to fetch them again
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@500;600;700;800&family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap';   // the same address as in index.html, or the headings have no font offline
 // Every file of the app and the start of its SHA-256 (scripts-bump.sh writes this line). The page is ./ and never index.html: Cloudflare
 // answers /index.html with a redirect (308) to /, and a cached redirect cannot open the app offline. It has no sum, because a proxy may add to it; it must carry the release's name instead.
-const FILES = { './': 'has:content="876a033d94"', './css/app.css': '8bda17be8755fcb1', './js/app.js': '1f257f0163e64e0a', './js/avatar.js': '6e27ada82a235039', './js/backup-check.js': 'ed5f5a87a14c4b3d', './js/board.js': 'bcb1de45e52e5bcb', './js/card.js': '8c1f692b62cec8f0', './js/claudeloop.js': '79483e8ebf9506e6', './js/cloudparts.js': '91f10c87e0b3019d', './js/custom.js': '9f4b9f3b1b64ce2e', './js/devstore.js': '74d983e2c902a0ed', './js/extras.js': '26e5e04f5fc89a75', './js/facts-ui.js': '2afc81200f4035ea', './js/facts.js': '6c01b9e4badea4d7', './js/fold.js': '1c6cef0f46ae7f53', './js/gamepad.js': '07766b4bfe97092b', './js/google.js': 'c4a685125b6b1e23', './js/grid-ui.js': '94288dce58fb8e74', './js/hello.js': '5e1b60a7f25d16b7', './js/hint.js': 'aa12c75c2f924fc2', './js/hold.js': '4649ac106020867c', './js/hub.js': '6f6844889eb4451e', './js/icons.js': 'f1a12746e8b7b11d', './js/intake-ui.js': '74a06fc71476ee2c', './js/intake.js': 'f0ce87b4fc22c58a', './js/keep.js': 'd36b0f6bee952ad7', './js/life-ui.js': 'b45102474168d983', './js/life.js': 'e2f70b2948aa1dae', './js/loop-ui.js': '63d9db8717277341', './js/menu.js': 'd6c52e18cb29ca5e', './js/migrate.js': '876379b95050d3c8', './js/people-ui.js': '80122aa053eb7969', './js/person-ui.js': '9471d0414d9e63c4', './js/places.js': 'd9b1e2e50508b68a', './js/plans-ui.js': 'a4ea488cf04dc200', './js/quiet.js': '71c3ab8bf767b776', './js/recall.js': 'fa6eddb6ca6a7344', './js/roster.js': '9d6fa5e677a13556', './js/shift-ui.js': 'a003d43023836555', './js/social-ui.js': '40735d5f860824cc', './js/social.js': '9820674cf506d784', './js/store-alerts.js': '928fbd5acd85d5b3', './js/store.js': 'b965167419763fd8', './js/today-ui.js': 'a507bbd0ab63c812', './js/together-ui.js': 'c710a61cec63bee9', './js/together.js': '39886b9ba4e227df', './js/updates.js': '20a12307a63d1df2', './js/util.js': '0dc7f9cb3a6dc194', './icons/icon-192.png': '8e1aabe5c935c67e', './icons/icon-512-maskable.png': '1db5f4ffec5639eb', './icons/icon-512.png': 'a8b93f68227408e2', './icons/icon.svg': '3fe86e78eb207397', './manifest.webmanifest': '63b416d392701582' };
+const FILES = { './': 'has:content="078d7feb6f"', './css/app.css': '885084f48b50d1ed', './js/app.js': '5419c08f57dd9817', './js/avatar.js': '6e27ada82a235039', './js/backup-check.js': 'ed5f5a87a14c4b3d', './js/board.js': 'bcb1de45e52e5bcb', './js/card.js': '8c1f692b62cec8f0', './js/chat-ui.js': 'dd189c1e94a14a9c', './js/chat.js': '1fdce5c682986fc9', './js/claudeloop.js': '79483e8ebf9506e6', './js/cloudparts.js': '91f10c87e0b3019d', './js/custom.js': '9f4b9f3b1b64ce2e', './js/devstore.js': '74d983e2c902a0ed', './js/extras.js': '26e5e04f5fc89a75', './js/facts-ui.js': '2afc81200f4035ea', './js/facts.js': '6c01b9e4badea4d7', './js/fold.js': '1c6cef0f46ae7f53', './js/gamepad.js': '07766b4bfe97092b', './js/google.js': 'c4a685125b6b1e23', './js/grid-ui.js': '94288dce58fb8e74', './js/hello.js': '5e1b60a7f25d16b7', './js/hint.js': 'aa12c75c2f924fc2', './js/hold.js': '4649ac106020867c', './js/hub.js': '27f0141cf6b3ad8e', './js/icons.js': 'f4c9f00bd9b8763a', './js/intake-ui.js': '7d338ba9138c0320', './js/intake.js': '4135be11add9508b', './js/keep.js': 'd36b0f6bee952ad7', './js/life-ui.js': 'b45102474168d983', './js/life.js': 'e2f70b2948aa1dae', './js/loop-ui.js': '63d9db8717277341', './js/menu.js': 'd6c52e18cb29ca5e', './js/migrate.js': '876379b95050d3c8', './js/people-ui.js': '2a4cdda0691156b2', './js/person-ui.js': '9471d0414d9e63c4', './js/places.js': 'd9b1e2e50508b68a', './js/plans-ui.js': '890841af341302ce', './js/quiet.js': '71c3ab8bf767b776', './js/recall.js': 'fa6eddb6ca6a7344', './js/roster.js': '9d6fa5e677a13556', './js/shift-ui.js': 'a003d43023836555', './js/social-ui.js': 'ad05eaf80f79a9d2', './js/social.js': '9820674cf506d784', './js/store-alerts.js': '928fbd5acd85d5b3', './js/store.js': 'b965167419763fd8', './js/today-ui.js': 'a507bbd0ab63c812', './js/together-ui.js': 'c710a61cec63bee9', './js/together.js': '39886b9ba4e227df', './js/updates.js': '20a12307a63d1df2', './js/util.js': '0dc7f9cb3a6dc194', './js/zip.js': '3bbb4e0dec3ab72e', './icons/icon-192.png': '8e1aabe5c935c67e', './icons/icon-512-maskable.png': '1db5f4ffec5639eb', './icons/icon-512.png': 'a8b93f68227408e2', './icons/icon.svg': '3fe86e78eb207397', './manifest.webmanifest': '678458bc13260726' };
 const TRIES = 6, PAUSE = 1500;
 const here = new URL('./', self.location.href), keyOf = (url) => './' + new URL(url, here).pathname.slice(here.pathname.length);
 const isApp = (u) => /^\.\/(index\.html)?$/.test(keyOf(u.href));
@@ -26,14 +26,14 @@ async function get(url, want, old) {
 }
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const names = (await caches.keys()).filter(k => k.startsWith('clementine-') && k !== FONTS && k !== CACHE), old = await Promise.all(names.map(k => caches.open(k)));
+    const names = (await caches.keys()).filter(k => k.startsWith('clementine-') && k !== FONTS && k !== SHARED && k !== CACHE), old = await Promise.all(names.map(k => caches.open(k)));
     const all = await Promise.all(Object.entries(FILES).map(async ([url, want]) => [url, await get(url, want, old)]));   // one that is missing: the install fails, the old release stays, and the next start tries again
     const c = await caches.open(CACHE); for (const [url, r] of all) await c.put(url, r);
     await cacheFonts();
   })());
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('clementine-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('clementine-') && k !== CACHE && k !== FONTS && k !== SHARED).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // The open page says when: it has finished starting and nothing is being typed (updates.js).
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
@@ -62,8 +62,19 @@ async function shellResponse(key) {
   const c = await caches.open(CACHE), hit = await c.match(key); if (hit) return hit;
   try { const r = await fetch(new Request(key)); if (r.ok && !r.redirected && await right(r, FILES[key])) await c.put(key, r.clone()); return r; } catch { return Response.error(); }
 }
+// Something shared to Sudachi (a chat, a file, a place, a contact): taken here, before anything reaches a server, put aside for the page
+// that opens next (app.js, takeShared), which removes it at once.
+const SHARED = 'clementine-shared';
+async function takeShare(req) {
+  try {
+    const form = await req.formData(), c = await caches.open(SHARED), files = form.getAll('files').filter(f => f && typeof f === 'object' && f.size), pick = files.find(f => /\.(txt|zip|json|vcf)$/i.test(f.name || '')) || files[0];
+    await c.put('./shared-info', new Response(JSON.stringify({ title: String(form.get('title') || ''), text: String(form.get('text') || ''), url: String(form.get('url') || ''), file: pick ? pick.name || 'shared' : '' })));
+    if (pick) await c.put('./shared-file', new Response(pick));
+  } catch { /* the page then opens as usual */ }
+  return Response.redirect(new URL('./?do=shared', here).href, 303);
+}
 self.addEventListener('fetch', e => {
-  const req = e.request, url = new URL(req.url); if (req.method !== 'GET') return;
+  const req = e.request, url = new URL(req.url); if (req.method === 'POST' && url.origin === location.origin && keyOf(req.url) === './share') return e.respondWith(takeShare(req)); if (req.method !== 'GET') return;
   if (isFont(url)) return e.respondWith(fontResponse(req));
   if (url.origin !== location.origin) return;   // Google APIs, sign-in: straight to the network
   const key = req.mode === 'navigate' && isApp(url) ? './' : keyOf(req.url); if (key in FILES) e.respondWith(shellResponse(key));

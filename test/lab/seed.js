@@ -77,3 +77,12 @@ export function peopleFile(now) {
     i('7', 'person', 'Lea Lind', { as: 'other', nick: 'Lea', phone: '+49 151 00000002', circle: 'friends', met: 'The book club' }), i('8', 'birthday', 'Lea Lind', { date: '08-03' }), i('9', 'plan', ['Lea Lind', 'Jon Jarl'], { what: 'Board game night', kind: 'activity' }), i('10', 'plan', ['Jon Jarl', 'Max Unknown'], { what: 'Desert camping', date: k(now, 12), time: '16:00', where: 'Red Sands' }),
     i('11', 'fact', 'Bo', { text: 'Wants to learn chess' }), i('12', 'ask', 'Ivy Ibsen', { text: 'How is the new flat?', due: k(now, 1) }), i('13', 'food', 'Jon Jarl', { text: 'No mushrooms' }), i('14', 'rec', 'Jon Jarl', { title: 'The Tin Orchard', kind: 'book', by: 'R. Hale' }), i('15', 'fact', 'Omar Oak', { text: 'Runs a pottery studio' }), i('16', 'birthday', 'Extra Person3', { date: '05-05' }), i('17', 'nonsense', 'X'), { type: 'fact' } ] };
 }
+/** An exported chat, all invented: month first, 24 hours, as an Android phone in English writes it. */
+export function chatText(now) {
+  const d = (n, t) => { const x = plus(now, n); return `${x.getMonth() + 1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}, ${t} - `; }, L = [];
+  L.push(`${d(-420, '20:01')}Messages and calls are end-to-end encrypted. Only people in this chat can read them. Learn more.`);
+  L.push(`${d(-365 + 18, '09:12')}Test Me: Happy birthday Jon!! 🎉`, `${d(-365 + 18, '09:30')}Jon Jarl: thank you man`);
+  L.push(`${d(-60, '21:10')}Jon Jarl: I love anime`, `${d(-40, '21:11')}Jon Jarl: my favourite band is The Paper Boats`, `${d(-40, '21:12')}Test Me: <Media omitted>`, `${d(-30, '18:00')}Jon Jarl: you should watch "The Glass Harbour", great movie`, `${d(-29, '18:00')}Jon Jarl: I'm learning Portuguese these days\nand it is hard`, `${d(-29, '18:03')}Jon Jarl: my doctor said I have to rest <This message was edited>`);
+  L.push(`${d(-20, '13:00')}Test Me: we should go camping sometime`, `${d(-3, '13:20')}Jon Jarl: I have an exam on Sunday, wish me luck`, `${d(-2, '19:00')}Test Me: dinner on ${plus(now, 4).getDate()} ${plus(now, 4).toLocaleString('en', { month: 'long' })} at 8 at Lantern House?`, `${d(-2, '19:05')}Jon Jarl: yes perfect`, `${d(-2, '19:06')}Jon Jarl: This message was deleted`, `${d(-1, '22:14')}Jon Jarl: ok see you`);
+  return L.join('\n');
+}

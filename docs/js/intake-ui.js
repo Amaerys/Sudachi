@@ -7,6 +7,7 @@ import * as I from './intake.js';
 import * as PU from './person-ui.js';
 import { lastsPick } from './facts-ui.js';
 import { hint } from './hint.js';
+import { ico } from './icons.js';
 import { RECORD_MAPS } from './store.js';
 
 let ctx = null; const undone = new Set();   // taken back with Undo just now: ticked again when the same list is opened again
@@ -38,9 +39,9 @@ export function intakeSheet(found, { done = null, cal = null } = {}) {
   };
   const row = (it) => {
     const s = st(it), [t, sub] = I.wordsOf(it, s), was = s.state === 'gone' ? 'You took this out before' : '', yes = ticked(it), box = h('input', { type: 'checkbox', checked: yes, 'aria-label': `${t}${sub ? `, ${sub}` : ''}`, onChange: () => { on.set(it.id, box.checked); foot(); } });
-    return h('div', { class: 'ik-row' }, h('label', { class: 'ik-l' }, box, h('span', { class: 'ik-ic', 'aria-hidden': 'true' }, I.TYPES[it.type][0]), h('span', { class: 'grow' }, h('b', { dir: 'auto' }, t), sub || was ? h('small', { dir: 'auto' }, [sub, was].filter(Boolean).join(' · ')) : null, it.src ? h('small', { class: 'ik-src', dir: 'auto' }, `“${it.src}”`) : null)),
-      cal && it.type === 'plan' && it.date ? h('button', { class: `chip ik-cal ${it.cal ? 'sel' : ''}`, 'aria-pressed': String(!!it.cal), title: 'Also in my calendar', 'aria-label': 'Also in my calendar', onClick: () => { it.cal = !it.cal; if (it.cal) on.set(it.id, true); paint(); } }, '🗓') : null,
-      h('button', { class: 'btn sm ghost ik-pen', 'aria-label': `Change: ${t}`, 'aria-expanded': String(edit.has(it.id)), onClick: () => { edit.has(it.id) ? edit.delete(it.id) : edit.add(it.id); paint(); } }, '✎'), edit.has(it.id) ? editor(it) : null);
+    return h('div', { class: 'ik-row' }, h('label', { class: 'ik-l' }, box, h('span', { class: 'ik-ic', 'aria-hidden': 'true' }, ico(I.TYPES[it.type][0], 20)), h('span', { class: 'grow' }, h('b', { dir: 'auto' }, t), sub || was ? h('small', { dir: 'auto' }, [sub, was].filter(Boolean).join(' · ')) : null, it.src ? h('small', { class: 'ik-src', dir: 'auto' }, `“${it.src}”`) : null)),
+      cal && it.type === 'plan' && it.date ? h('button', { class: `chip ik-cal ${it.cal ? 'sel' : ''}`, 'aria-pressed': String(!!it.cal), title: 'Also in my calendar', 'aria-label': 'Also in my calendar', onClick: () => { it.cal = !it.cal; if (it.cal) on.set(it.id, true); paint(); } }, ico('calendar', 18)) : null,
+      h('button', { class: 'btn sm ghost ik-pen', 'aria-label': `Change: ${t}`, 'aria-expanded': String(edit.has(it.id)), onClick: () => { edit.has(it.id) ? edit.delete(it.id) : edit.add(it.id); paint(); } }, ico('pen', 18)), edit.has(it.id) ? editor(it) : null);
   };
   const pickWho = (p) => { const s = S(), set = (to) => { p.to = to; paint(); }, btn = (to, l, sub) => h('button', { class: `chip ${p.to === to ? 'sel' : ''}`, 'aria-pressed': String(p.to === to), onClick: () => set(to) }, l, sub ? h('small', {}, ` ${sub}`) : null);
     const sel = h('select', { 'aria-label': `Someone else for ${p.name}`, onChange: () => { if (sel.value) set(sel.value); } }, h('option', { value: '' }, 'Someone you have…'), F.friendList(s).map(f => h('option', { value: f.id, selected: p.to === f.id }, f.name)));
@@ -52,7 +53,7 @@ export function intakeSheet(found, { done = null, cal = null } = {}) {
     for (const g of groups) { const fresh = g.l.filter(it => st(it).state !== 'same'); (fresh.length || !g.p.to ? loud : quiet).push({ ...g, fresh, same: g.l.length - fresh.length }); }
     loud.sort((a, b) => (asked.has(b.p.key) ? 1 : 0) - (asked.has(a.p.key) ? 1 : 0));
     const all = loud.flatMap(g => g.fresh).concat(none), anyOn = all.some(ticked);
-    footEl = h('div'); wrap.replaceChildren(...[h('h2', { class: 'hinted' }, found.title, hint('About this list', ['Nothing is saved until you press Save. Untick what you don’t want, press ✎ to change a line first.', 'Everything you save can be changed or removed later on the person’s page, and what is only true for a while can end on a day.', found.note].filter(Boolean))), ...[found.head].flat(),
+    footEl = h('div'); wrap.replaceChildren(...[h('h2', { class: 'hinted' }, found.title, hint('About this list', ['Nothing is saved until you press Save. Untick what you don’t want, press the pen to change a line first.', 'Everything you save can be changed or removed later on the person’s page, and what is only true for a while can end on a day.', found.note].filter(Boolean))), ...[found.head].flat(),
       !items.length ? h('p', { class: 'muted' }, 'Nothing to add was found.') : null, all.length > 6 ? h('div', { class: 'row ik-all' }, h('span', { class: 'grow dim small' }, `${all.length} found, ${loud.length} ${loud.length === 1 ? 'person' : 'people'}`), h('button', { class: 'btn sm ghost', onClick: () => { for (const it of all) on.set(it.id, !anyOn); paint(); } }, anyOn ? 'Untick all' : 'Tick all')) : null,
       ...loud.map(({ p, fresh, same }) => h('section', { class: `ik-g ${p.to === 'skip' ? 'off' : ''}` }, h('div', { class: 'ik-h' }, face(p), h('div', { class: 'grow' }, h('b', { dir: 'auto' }, p.rename || full(p)), h('small', { class: 'dim' }, [label(p), p.to && p.to !== 'new' && p.to !== 'skip' && I.nk(full(p)) !== p.key ? `“${p.name}”` : '', same ? `${same} already saved` : ''].filter(Boolean).join(' · '))), asked.has(p.key) || p.open ? null : h('button', { class: 'btn sm ghost', 'aria-label': `${p.name} is someone else`, onClick: () => { p.open = true; paint(); } }, 'Not them?')),
         asked.has(p.key) || p.open ? pickWho(p) : null, p.to === 'skip' ? null : fresh.map(row))),
@@ -72,16 +73,34 @@ export function intakeSheet(found, { done = null, cal = null } = {}) {
 }
 /** A file someone chose or shared: true when it was a people file (and the list is open). */
 export function openPeopleFile(json) { const f = I.readFile(json); if (!f) return false; intakeSheet({ ...f, note: f.left ? `${f.left} lines in the file could not be read.` : '' }); return true; }
-/** One file, whatever it is: people facts, a backup. */
+/** One file, whatever it is: a WhatsApp chat (.txt or .zip), people facts, contacts (.vcf), a backup. */
 export async function openFile(f) {
-  if (!f) return; let j = null; try { j = JSON.parse(await f.text()); } catch {}
-  if (!j) return toast(`Sudachi can’t read ${f.name}`, 'err'); if (!openPeopleFile(j)) ctx.restore(j, f.name);
+  if (!f) return; let text = '', name = f.name || '';
+  try { const head = new Uint8Array(await f.slice(0, 4).arrayBuffer()); if (head[0] === 0x50 && head[1] === 0x4b) { const z = await (await import('./zip.js')).textInZip(f); text = z.text; if (/_chat\.txt$/i.test(z.name) === false) name = z.name; } else text = await f.text(); } catch (e) { return toast(e.message || `Sudachi can’t read ${name}`, 'err'); }
+  let j = null; if (/^\s*[{[]/.test(text)) try { j = JSON.parse(text); } catch {}
+  if (j) { if (!openPeopleFile(j)) ctx.restore(j, name); return; }
+  if (/BEGIN:VCARD/i.test(text)) return ctx.vcf?.(text);
+  if (!(await ctx.chat(text, name))) toast(`${name || 'This file'} is not a WhatsApp chat or a file from your apps`, 'err');
 }
-export const openTest = (x) => openFile(typeof x === 'string' ? new File([x], 'chat.txt') : new File([JSON.stringify(x)], 'people.json'));   // the lab and the tests
-export function fileButton(cls = 'btn', label = '📄 From a file') { const inp = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: () => { const f = inp.files[0]; inp.value = ''; openFile(f); } }); return h('span', {}, inp, h('button', { class: cls, onClick: () => inp.click() }, label)); }
-/** What someone recommended to you, on their page. */
+export const openTest = (x) => openFile(typeof x === 'string' ? new File([x], 'WhatsApp Chat with Jon Jarl.txt') : new File([JSON.stringify(x)], 'people.json'));   // the lab and the tests
+export function fileButton(cls = 'btn', label = 'From a file', then = null) { const inp = h('input', { type: 'file', accept: '.txt,.zip,.json,.vcf,text/plain,application/zip,application/json', style: { display: 'none' }, onChange: () => { const f = inp.files[0]; inp.value = ''; if (f) { then?.(); setTimeout(() => openFile(f), 0); } } }); return h('span', { class: 'fb' }, inp, h('button', { class: cls, onClick: () => inp.click() }, label)); }
+// ───────────── what was recommended to you
+const REC_KINDS = [['book', 'Book'], ['movie', 'Film'], ['show', 'Series'], ['anime', 'Anime'], ['manga', 'Manga'], ['game', 'Game'], ['album', 'Music'], ['', 'Other']], kindName = (k) => REC_KINDS.find(x => x[0] === (k || ''))?.[1] || k;
+const recRow = (r, again, name = '') => h('div', { class: 'pf-row rec-row' }, h('span', { class: 'grow', dir: 'auto' }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title) : r.title, h('small', { class: 'dim' }, [r.kind ? kindName(r.kind) : '', r.by, name].filter(Boolean).map(x => ` · ${x}`).join(''))), h('button', { class: 'btn sm ghost', 'aria-label': `Change ${r.title}`, onClick: () => recSheet(r, again) }, ico('pen', 17)));
+/** On someone's page. */
 export function recsPart(who, again) {
   const l = Object.values(S().recs || {}).filter(r => r.who === who).sort((a, b) => b.date.localeCompare(a.date)); if (!l.length) return null;
-  const drop = (r) => { ctx.update(x => ctx.revert(x, 'recs', 'rec', r.id, null)); again?.(); toast('Removed', '', { action: { label: 'Undo', run: () => { ctx.update(x => ctx.revert(x, 'recs', 'rec', r.id, r)); again?.(); } } }); };
-  return h('section', { class: 'pf-sec' }, h('h3', {}, 'They recommended'), l.map(r => h('div', { class: 'pf-row' }, h('span', { class: 'grow', dir: 'auto' }, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.title) : r.title, h('small', { class: 'dim' }, [r.kind, r.by].filter(Boolean).map(x => ` · ${x}`).join(''))), h('button', { class: 'btn sm ghost', 'aria-label': `Remove ${r.title}`, onClick: () => drop(r) }, '✕'))));
+  return h('section', { class: 'pf-sec' }, h('h3', {}, 'They recommended'), l.map(r => recRow(r, again)));
+}
+/** On Plans: everything, whoever said it. */
+export function recsCard() {
+  const s = S(), l = Object.values(s.recs || {}).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)); if (!l.length) return null;
+  const row = (r) => recRow(r, () => ctx.render(), s.friends?.[r.who] ? F.shortName(s.friends[r.who]) : '');
+  return h('div', { class: 'card' }, h('div', { class: 'title hinted' }, 'Recommended to you', hint('Recommended to you', 'Books, films, games and music people told you about. MyLibrary can pick them up from here with the name of who said it.')), l.slice(0, 6).map(row), l.length > 6 ? h('details', {}, h('summary', { class: 'tiny dim' }, `${l.length - 6} more`), l.slice(6).map(row)) : null);
+}
+function recSheet(r, again) {
+  const v = { ...r }, inp = (k, l) => h('div', { class: 'field' }, h('label', {}, l), h('input', { value: v[k] || '', 'aria-label': l, dir: 'auto', onInput: (e) => { v[k] = e.target.value; } }));
+  const sel = h('select', { 'aria-label': 'Kind', onChange: (e) => { v.kind = e.target.value; } }, REC_KINDS.map(([k, l]) => h('option', { value: k, selected: k === (v.kind || '') }, l))), who = h('select', { 'aria-label': 'Who told you', onChange: (e) => { v.who = e.target.value; } }, h('option', { value: '' }, 'Nobody in particular'), F.friendList(S()).map(f => h('option', { value: f.id, selected: f.id === v.who }, f.name)));
+  const set = (x) => ctx.update(st => ctx.revert(st, 'recs', 'rec', r.id, x)), ref = ctx.sheet([h('h2', {}, 'Recommended to you'), inp('title', 'Title'), inp('by', 'By'), h('div', { class: 'row wrap' }, h('div', { class: 'field grow' }, h('label', {}, 'Kind'), sel), h('div', { class: 'field grow' }, h('label', {}, 'Who told you'), who)),
+    h('div', { class: 'row sh-foot' }, h('button', { class: 'btn primary grow', onClick: () => { if (!String(v.title).trim()) return toast('Give it a title', 'err'); set({ ...v, title: v.title.trim().slice(0, 90), by: String(v.by || '').trim().slice(0, 60), at: Date.now() }); ref.close(); again?.(); } }, 'Save'), h('button', { class: 'btn danger', onClick: () => { set(null); ref.close(); again?.(); toast('Removed', '', { action: { label: 'Undo', run: () => { set(r); again?.(); } } }); } }, 'Remove'))]);
 }
