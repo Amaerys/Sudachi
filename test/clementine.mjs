@@ -30,7 +30,7 @@ for (let n = 9; n <= 30; n++) { ann[d(n)] = [16, 20, 21].includes(n) ? undefined
 for (const k of Object.keys(ann)) if (!ann[k]) delete ann[k];
 const shifts = {
   app: 'mandarin', contract: 2, updatedAt: '2026-11-16T05:00:00Z', me: { name: 'Dr Test Me', key: 'id:1' }, days: myDays,
-  roster: { 'id:1': { name: 'Dr Test Me', unit: 'gp', days: {} }, 'id:2': { name: 'Dr Ann Able', unit: 'gp', days: ann }, 'id:3': { name: 'Dr Bo Bright', unit: 'fsed', days: bo }, 'name:nina nurse': { name: 'Nina Nurse', unit: 'nurse', days: nina }, 'id:9': { name: 'Mohammad Merri', unit: 'gp', days: { [d(16)]: 'D1' } } },
+  roster: { 'id:1': { name: 'Dr Test Me', unit: 'gp', days: {} }, 'id:2': { name: 'Dr Ann Able', unit: 'gp', days: ann }, 'id:3': { name: 'Dr Bo Bright', unit: 'fsed', days: bo }, 'name:nina nurse': { name: 'Nina Nurse', unit: 'nurse', days: nina }, 'id:9': { name: 'Kareem Haddi', unit: 'gp', days: { [d(16)]: 'D1' } } },
   legend: { D1: { label: 'Day · Upper Village', site: 'Upper Village', type: 'D', start: '08:00', end: '20:00' }, D2: { label: 'Day · Lower Village', site: 'Lower Village', type: 'D', start: '08:00', end: '20:00' }, N1: { label: 'Night · Upper Village', site: 'Upper Village', type: 'N', start: '20:00', end: '08:00' } },
 };
 
@@ -44,7 +44,7 @@ check(R.shiftOf('id:2', '2026-12-20') === null, 'a day outside the roster is unk
 check(R.shiftOf('name:nina nurse', d(18)).end === 1920, 'a nurse night runs 20:00 → 08:00 the next day');
 check(R.shiftOf('name:nina nurse', d(19)).kind === 'other', 'PULL OUT is "other", not work');
 check(R.shiftOf('id:1', d(17)).kind === 'work' && R.shiftOf('id:1', d(17)).end === 1920, 'my own night comes from my days (corrections included)');
-check(R.match('Mohammed Mari')[0]?.key === 'id:9' && R.match('Mohammed Mari')[0].fuzzy, 'spelling variants still find the row (fuzzy)');
+check(R.match('Karim Hadi')[0]?.key === 'id:9' && R.match('Karim Hadi')[0].fuzzy, 'spelling variants still find the row (fuzzy)');
 check(R.kindOf('VL') === 'leave' && R.kindOf('other') === 'other' && R.kindOf('') === 'off', 'code kinds');
 
 console.log('free time');
@@ -152,7 +152,7 @@ check(F.updateFriend(s, 'fa', { name: 'Ann' }).friends.fa.avatar === s.friends.f
 check(!HUB.buildContacts(F.updateFriend(s, 'fa', { avatar: { type: 'photo', photo: 'data:image/webp;base64,AAAA' } })).friends.fa?.avatar, 'photos never go into contacts.json');
 
 console.log('birthdays from Google');
-const gm = F.matchBirthdays(s, [{ name: 'Ann Able', date: '11-20', kind: 'birthday', label: 'Birthday' }, { name: 'Nina Nurse', date: '1992-05-05', kind: 'birthday', label: 'Birthday' }, { name: 'Mohammed Mari', date: '03-03', kind: 'birthday', label: 'Birthday' }, { name: 'Nobody Here', date: '01-01', kind: 'birthday', label: 'Birthday' }]);
+const gm = F.matchBirthdays(s, [{ name: 'Ann Able', date: '11-20', kind: 'birthday', label: 'Birthday' }, { name: 'Nina Nurse', date: '1992-05-05', kind: 'birthday', label: 'Birthday' }, { name: 'Karim Hadi', date: '03-03', kind: 'birthday', label: 'Birthday' }, { name: 'Nobody Here', date: '01-01', kind: 'birthday', label: 'Birthday' }]);
 check(gm[0].status === 'differs' && gm[1].status === 'new' && gm[1].target.id === 'fn', 'a different saved date is flagged; a missing one is new');
 check(gm[2].target?.kind === 'contact' && gm[2].target.key === 'id:9' && gm[2].fuzzy, 'a colleague matched by a spelling variant is flagged to check');
 check(gm[3].status === 'nomatch', 'someone unknown is not matched');
