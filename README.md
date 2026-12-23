@@ -14,6 +14,7 @@ Sudachi owns every contact card and everything social:
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
 ## 1.11 (23/12/2026)
+- 1.11.1: signing in is fixed. The button at the top says Sign in when you are signed out, one press opens Google and brings you back, and with the shared sign-in one app counts for all of them.
 - Read a WhatsApp chat: export it without media and share it to Sudachi, or open the file under + > More. You get a list of plans, birthdays, tips and things to ask, and tick what to keep. It is read on the device, and the chat is not saved.
 - Recommended to you, on Plans: books, films, games and music people told you about, ready for MyLibrary (`outbox.json`).
 
