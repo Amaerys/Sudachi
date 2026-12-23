@@ -69,3 +69,11 @@ export function together(now) {
   return { 'clementine.together': { at: now.toISOString(), media: [{ kind: 'movie', title: 'Noir on Seventh Street', tags: ['crime', 'noir'], state: 'want', stars: 0, minutes: 110 }, { kind: 'game', title: 'Tactics of Tin', tags: ['strategy', 'co-op'], state: 'loved', stars: 5, minutes: 0 }, { kind: 'anime', title: 'Paper Lanterns', tags: ['fantasy'], state: 'now', stars: 0, minutes: 24 }],
     dishes: [{ title: 'Peanut noodles', tags: ['noodles'], has: ['peanut', 'noodles'], stars: 5 }, { title: 'Chilli chicken', tags: ['spicy'], has: ['chicken', 'chilli'], stars: 4 }, { title: 'Prawn curry', tags: ['curry'], has: ['prawn'], stars: 5 }], places: [{ name: 'Harbour Grill', stars: 5, last: key(now) }] } };
 }
+/** A file of people facts, as another tool would write it (people-import.md). Made-up people. */
+export function peopleFile(now) {
+  const i = (id, type, who, x = {}) => ({ id, type, who, ...x });
+  return { app: 'clementine', kind: 'sudachi-people', version: 1, title: 'From your WhatsApp list', items: [
+    i('1', 'birthday', 'Cy Cole', { date: '1994-02-14' }), i('2', 'fact', 'Cy Cole', { text: 'Learning the oud' }), i('3', 'contact', 'Cy Cole', { date: k(now, -2), how: 'call' }), i('4', 'birthday', 'Ann Able', { date: '01-30' }), i('5', 'fact', 'Ann Able', { text: 'On nights until the new year', until: k(now, 8) }), i('6', 'fact', 'Ann Able', { text: 'Loves mystery novels and noir films' }),
+    i('7', 'person', 'Lea Lind', { as: 'other', nick: 'Lea', phone: '+49 151 00000002', circle: 'friends', met: 'The book club' }), i('8', 'birthday', 'Lea Lind', { date: '08-03' }), i('9', 'plan', ['Lea Lind', 'Jon Jarl'], { what: 'Board game night', kind: 'activity' }), i('10', 'plan', ['Jon Jarl', 'Max Unknown'], { what: 'Desert camping', date: k(now, 12), time: '16:00', where: 'Red Sands' }),
+    i('11', 'fact', 'Bo', { text: 'Wants to learn chess' }), i('12', 'ask', 'Ivy Ibsen', { text: 'How is the new flat?', due: k(now, 1) }), i('13', 'food', 'Jon Jarl', { text: 'No mushrooms' }), i('14', 'rec', 'Jon Jarl', { title: 'The Tin Orchard', kind: 'book', by: 'R. Hale' }), i('15', 'fact', 'Omar Oak', { text: 'Runs a pottery studio' }), i('16', 'birthday', 'Extra Person3', { date: '05-05' }), i('17', 'nonsense', 'X'), { type: 'fact' } ] };
+}

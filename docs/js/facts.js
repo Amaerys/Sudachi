@@ -1,7 +1,8 @@
 // Small things you know about people ("likes tea"): yours, or kept from your journal in Citrus (people-facts.json, read only). Pure.
 // A fact from the journal lands on the one person its name fits. No one fits: they are added, because you wrote the name yourself. Two fit:
 // Sudachi asks once and remembers. An edit or a delete there follows here, but never over something you changed or removed here.
-// state.facts: id -> { id, who, name, text, date, src: 'citrus' | '', srcText, srcName, at }   who: a friend id, a rota key, or '' (not decided)
+// state.facts: id -> { id, who, name, text, date, src: 'citrus' | '', srcText, srcName, at, until?, temp? }   until: the last day it is true; temp: "for now", no day known
+//   who: a friend id, a rota key, or '' (not decided)
 import { uid, keyOf } from './util.js';
 import * as F from './social.js';
 import * as R from './roster.js';
@@ -46,8 +47,12 @@ export function importFacts(s, file) {
   for (const id of file.deleted) { const cur = st.facts?.[id]; if (cur?.src !== 'citrus') continue; if (cur.text !== cur.srcText || cur.moved) put({ ...cur, src: '' }); else { const facts = { ...st.facts }; delete facts[id]; st = { ...st, facts, deleted: { ...(st.deleted || {}), [`fact:${id}`]: now } }; } }
   return { state: st, added, people, changed: st !== s };
 }
-/** The facts of a person: a friend (also by their rota row) or a colleague's rota key. Newest first. */
-export function factsOf(s, who) { const f = s.friends?.[who], ids = new Set([who, f?.rotaKey].filter(Boolean)); return rec(s.facts).filter(x => ids.has(x.who)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.at - a.at); }
+const over = (x) => !!x.until && x.until < keyOf(new Date());
+/** The facts of a person that hold today: a friend (also by their rota row) or a colleague's rota key. Newest first. */
+export const factsOf = (s, who) => allOf(s, who).filter(x => !over(x));
+/** What was true for a while and has passed. It stays until you remove it. */
+export const pastFacts = (s, who) => allOf(s, who).filter(over);
+function allOf(s, who) { const f = s.friends?.[who], ids = new Set([who, f?.rotaKey].filter(Boolean)); return rec(s.facts).filter(x => ids.has(x.who)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.at - a.at); }
 /** The first name that fits more than one person: { name, facts, options } or null. */
 export function toAsk(s) { const open = rec(s.facts).filter(f => !f.who).sort((a, b) => a.at - b.at)[0]; if (!open) return null; const k = nk(open.srcName || open.name); return { name: open.name, facts: rec(s.facts).filter(f => !f.who && nk(f.srcName || f.name) === k), options: candidates(s, open.name) }; }
 /** You said who it is (a friend id or rota key), or 'new' for someone new. */
@@ -55,5 +60,7 @@ export function decide(s, name, who) {
   let st = s, w = who; const k = nk(name), now = Date.now(); if (who === 'new') { w = uid(); st = F.addFriend(st, { id: w, name: R.bare(name), kind: 'other', every: 0 }); }
   const facts = { ...st.facts }; for (const [id, f] of Object.entries(facts)) if (!f.who && nk(f.srcName || f.name) === k) facts[id] = { ...f, who: w, moved: true, at: now }; return { ...st, facts };
 }
-export function saveFact(s, f) { const text = txt(f.text, 300); if (!text || !f.who) return s; const id = f.id || uid(), cur = s.facts?.[id] || {}; return { ...s, facts: { ...(s.facts || {}), [id]: { src: '', ...cur, id, who: f.who, name: f.name || cur.name || '', text, date: f.date || cur.date || keyOf(new Date()), ...(cur.who && cur.who !== f.who ? { moved: true } : {}), at: Date.now() } } }; }
+// until and temp are only written when they say something; ending a "for now" takes both away
+const lasts = (f, cur) => { const until = f.until !== undefined ? (DAY.test(f.until) ? f.until : '') : cur.until || '', temp = f.temp !== undefined ? !!f.temp : !!cur.temp; return cur.until || cur.temp || until || temp ? { until, temp: temp || !!until } : {}; };
+export function saveFact(s, f) { const text = txt(f.text, 300); if (!text || !f.who) return s; const id = f.id || uid(), cur = s.facts?.[id] || {}; return { ...s, facts: { ...(s.facts || {}), [id]: { src: '', ...cur, id, who: f.who, name: f.name || cur.name || '', text, date: f.date || cur.date || keyOf(new Date()), ...lasts(f, cur), ...(cur.who && cur.who !== f.who ? { moved: true } : {}), at: Date.now() } } }; }
 export function deleteFact(s, id) { const facts = { ...(s.facts || {}) }; delete facts[id]; return { ...s, facts, deleted: { ...(s.deleted || {}), [`fact:${id}`]: Date.now() } }; }

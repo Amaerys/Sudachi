@@ -110,6 +110,7 @@ export function deleteFriend(s, id, { drop = false } = {}) {
   for (const [k, a] of Object.entries(out.asks || {})) if (a.who === id) { const asks = { ...out.asks }; delete asks[k]; out = { ...out, asks, deleted: { ...out.deleted, [`ask:${k}`]: now } }; }
   // what you knew about a colleague stays on their card; with anyone else it goes (and the journal does not bring it back)
   for (const [k, x] of Object.entries(out.facts || {})) if (x.who === id) { const facts = { ...out.facts }; if (f.rotaKey && !drop) facts[k] = { ...x, who: f.rotaKey, at: now }; else delete facts[k]; out = { ...out, facts, ...(facts[k] ? {} : { deleted: { ...out.deleted, [`fact:${k}`]: now } }) }; }
+  for (const [k, x] of Object.entries(out.recs || {})) if (x.who === id) { const recs = { ...out.recs }; delete recs[k]; out = { ...out, recs, deleted: { ...out.deleted, [`rec:${k}`]: now } }; }
   if (!drop && f.rotaKey && (f.phone || f.whatsapp || f.snap || f.insta || f.birthday)) out = setContact(out, f.rotaKey, { phone: f.phone, whatsapp: f.whatsapp, snap: f.snap, insta: f.insta, birthday: f.birthday, note: '' });
   return out;
 }

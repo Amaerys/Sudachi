@@ -13,6 +13,11 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.10 (23/12/2026)
+- **People facts from a file** (People > + Add someone > From a file): birthdays, new people, last chats, likes, plans and recommendations, person by person, each with a tick and a pencil. Nothing is saved before Save, one press takes it all back, and the same file twice adds nothing twice.
+- **For now:** a small thing about someone can end on a day. After that it moves to Earlier by itself.
+- A plan without a day asks for one on Today, only when you are both free.
+
 ## 1.9 (23/12/2026)
 - 1.9.1: your question for the weekly review opens with its saved text again.
 - **Do together**, on everyone's page and in an invitation: a film, book or game from MyLibrary, a dish or a place from Zest, your own wishlist and places, matched to what you saved about them. Each says why, and food they avoid is left out. Settings > Customise > Arrange Today can put it on Today.

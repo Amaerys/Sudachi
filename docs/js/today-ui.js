@@ -117,6 +117,11 @@ function needsYou(s, now, due, cz) {
   for (const x of L.lifeAnniversaries(s, now, 2)) add('memories', 1.0, '📸', `${F.shortName(x.friend)}: ${x.years} year${x.years === 1 ? '' : 's'} since ${L.lifeLabel(x.l).toLowerCase()}`, x.inDays === 0 ? 'today' : `in ${days(x.inDays)}`, 'Say something', () => PU.touchSheet([x.friend.id]), x.friend);
   const mem = L.memories(s, now, 0)[0]; if (mem) add('memories', 0.7, '📸', `${mem.years} year${mem.years === 1 ? '' : 's'} ago today: ${mem.kind === 'outing' ? mem.rec.what || 'a meet-up' : L.lifeLabel(mem.rec)}`, mem.kind === 'outing' ? mem.rec.who.map(w => nameOf(w, mem.rec)).join(', ') : nameOf(mem.rec.who, mem.rec), 'Open', () => mem.kind === 'outing' ? outingSheet(mem.rec) : LU.lifeSheet(mem.rec.who, mem.rec));
   const rv = Object.values(s.reviews || {}).filter(r => !r.read).sort((a, b) => b.week.start.localeCompare(a.week.start))[0]; if (rv) add('review', 1.6, '🍊', 'Your weekly review is in', rv.headline || `${rv.answers.length} suggestions from Claude`, 'Read', () => ctx.reviewSheet(rv.id));
+  // a plan without a day, and only when there is a day to offer: one at a time
+  if (!hidden.includes('wishes')) for (const w of X.wishList(s).filter(w => w.with.some(id => s.friends?.[id])).slice(0, 4)) {
+    const ids = w.with.filter(id => s.friends?.[id]), all = F.meetups(s, { ids, busyOf, days: 14, now }).filter(m => m.all).sort((a, b) => a.date - b.date)[0]; if (!all) continue;
+    add('wishes', 0.8, X.wishIcon(w.kind), `Pick a day: ${w.name}`, `${ids.length === 1 ? `${nameOf(ids[0])} is` : ids.length === 2 ? `${nameOf(ids[0])} and ${nameOf(ids[1])} are` : 'All of you are'} free with you ${relLow(all.key)}${all.dayLong ? '' : `, ${win(all.window)}`}`, 'Plan', () => inviteSheet(ids, all, w.name), s.friends[ids[0]]); break;
+  }
   const tn = X.treatNudge(s); if (tn?.due) add('treat', 0.9, '🍰', 'A treat for the team?', `${days(tn.since)} since the last one (usually every ${tn.usual})`, 'Plans', () => ctx.go('plans'));
   items.sort((a, b) => b.sev - a.sev);
   if (!items.length) return null;   // nothing waiting: say nothing

@@ -13,7 +13,7 @@ export const DEFAULTS = {
 };
 /** The cards on Today, in their default order. Hide any; the faces row is the hero and always first. */
 // 1.4 calm Today: the parts you can hide (rings, the week) and the kinds of thing "Needs you" may bring up (always worst first)
-export const SECTIONS = [['rings', 'You and your people (rings)'], ['week', 'The week strip'], ['due', 'Did it happen?'], ['birthdays', 'Birthdays and dates'], ['asks', 'Things to ask'], ['overdue', 'Someone to say hi to'], ['money', 'Money between you'], ['polls', 'Open polls'], ['memories', 'Memories and anniversaries'], ['treat', 'Team treats'], ['review', 'The weekly review from Claude']];
+export const SECTIONS = [['rings', 'You and your people (rings)'], ['week', 'The week strip'], ['due', 'Did it happen?'], ['birthdays', 'Birthdays and dates'], ['asks', 'Things to ask'], ['overdue', 'Someone to say hi to'], ['money', 'Money between you'], ['polls', 'Open polls'], ['memories', 'Memories and anniversaries'], ['wishes', 'Plans without a day'], ['treat', 'Team treats'], ['review', 'The weekly review from Claude']];
 /** What "Needs you" may bring up: the sections that are not cards of their own. */
 export const NEEDS = SECTIONS.filter(([id]) => !['rings', 'week'].includes(id));
 // 1.8: every card on Today can be moved, folded or put away. The last one in each row says whether a new card starts hidden.
