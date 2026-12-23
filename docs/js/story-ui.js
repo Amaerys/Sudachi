@@ -26,7 +26,7 @@ export function addButton(preset, again = null, cls = 'btn sm', label = 'Add pho
 async function take(files, preset, again) {
   if (!files.length) return; const ids = [], many = files.length > 1; let bad = 0, full = false; if (many) toast(`Getting ${files.length} photos ready…`);
   for (const f of files.slice(0, 40)) {
-    let small; try { small = await P.shrink(f); } catch { bad++; continue; } const id = P.newId(); try { await P.putBlob(id, small.blob); } catch { full = true; break; }
+    let small; try { small = await P.shrink(f); } catch { bad++; continue; } const id = P.newId(); try { await P.putBlob(id, small.blob); } catch { full = true; break; } P.hold(id, small.blob);
     const made = f.lastModified ? keyOf(new Date(f.lastModified)) : '', date = preset.date || (made && made <= keyOf(new Date()) ? made : keyOf(new Date())), who = preset.who || [];
     ctx.update(s => P.addPic(s, { id, who, outing: preset.outing || ST.outingOn(s, who, date), date, w: small.w, h: small.h })); ids.push(id);
   }

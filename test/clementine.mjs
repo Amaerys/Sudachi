@@ -165,7 +165,7 @@ console.log('hub files');
 const st = HUB.buildStatus(s, NOW);
 check(st.app === 'clementine' && st.contract === 2 && /Zed's birthday today/.test(st.summary), `summary: ${st.summary}`);
 check(st.pending.some(p => /birthday/.test(p)) && st.inbox.length >= 1 && st.inbox.every(i => i.type === 'task' && /^bday-/.test(i.id)), 'birthdays become pending lines and tasks offered to Citrus');
-check(st.actions.length === 6 && st.actions.every(a => a.url.startsWith(HUB.SITE_URL)), 'six deep links');
+check(st.actions.length === 7 && st.actions.every(a => a.url.startsWith(HUB.SITE_URL)), 'seven deep links');
 check(st.metrics.length <= 12 && st.metrics.every(x => Number.isFinite(x.value)), 'metrics are numbers');
 check(!JSON.stringify(st).includes('FSED') && !JSON.stringify(st).includes('Somewhere'), 'no notes or places in status.json');
 const ct = HUB.buildContacts(s);

@@ -3,7 +3,7 @@ import { boot, wait, $, $$, text, press, byText, closeAll, ok, done, errors } fr
 const at = process.argv[2] || '2026-12-24T14:00:00+03:00', width = +(process.argv[3] || 390), T = new Date(at), { seed, shifts, overtime, together } = await import('./lab/seed.js');
 await boot({ time: at, width, store: { 'clementine.state.v1': seed('busy', T), 'clementine.shifts': shifts(T), 'clementine.overtime': overtime(T), ...together(T) } });
 const state = () => JSON.parse(localStorage.getItem('clementine.state.v1')), type = async (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); await wait(20); }, saved = async () => { await wait(350); return state(); };
-const LNU = await import('../docs/js/line-ui.js'), newest = (m) => Object.values(m).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+const app = window.__clementine, LNU = await import('../docs/js/line-ui.js'), newest = (m) => Object.values(m).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
 const add = async (t) => { await closeAll(); await press($('#fab')); await type($('.ln-in'), t); };
 // the line in the + sheet
 await add('dinner with Annie and Jon tomorrow at 8 at Lantern House');

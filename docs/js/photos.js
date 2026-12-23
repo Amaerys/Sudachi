@@ -52,6 +52,8 @@ export async function syncPhotos(s, G, root, now = Date.now()) {
   return out;
 }
 const urls = new Map();
+/** A picture just made: shown at once, without reading it back. */
+export const hold = (id, blob) => { urls.set(id, URL.createObjectURL(blob)); };
 /** An address for <img>: from this device, else fetched from your Drive once and kept here. '' when it is not to be had now. */
 export async function urlOf(id, { G = null, root = '' } = {}) {
   if (urls.has(id)) return urls.get(id); let blob = await getBlob(id);
