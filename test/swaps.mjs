@@ -13,5 +13,9 @@ ok('words', SW.words(a[0], 'Annie', now) === 'Annie took your shift yesterday' &
 const t = SW.toThank(s, now); ok('a thank you is offered', t?.f.id === 'ann', t); ok('the first line says it', /thank you again for taking my shift yesterday/.test(HI.openers(s, s.friends.ann, now)[0].text), HI.openers(s, s.friends.ann, now)[0]);
 ok('not once you wrote', !SW.toThank(F.logTouch(s, { who: ['ann'], kind: 'message', date: '2026-12-24' }, now), now)); ok('not after some days', !SW.toThank(s, new Date('2026-12-29T14:00:00+03:00')));
 ok('no debt, no count anywhere', !/owe|debt|\d+ (swap|shift)s/i.test(a.concat(b).map(x => SW.words(x, 'A', now)).join())); ok('never in what others read', !/swap|took your shift/i.test(JSON.stringify([HUB.buildStatus(s, now), HUB.buildContacts(s, now), HUB.buildFeed(s, now)])));
+{ // Opus 2.28 gives the rota row and the name together
+  SW.set({ ...file, items: [{ date: '2026-12-22', kind: 'swap', who: 'id:3', name: 'Dr. Bo Baker' }, { date: '2026-12-10', kind: 'gave', who: 'id:9', name: 'Dr. Bo Bright' }, { date: '2026-12-09', kind: 'got', who: 'id:8', name: 'Ann Able' }] });
+  ok('linked: by the row', SW.withFriend(s, s.friends.bo).length === 1); ok('not linked yet: the whole name finds them', SW.withFriend(s, s.friends.bo2).map(x => x.date).join() === '2026-12-10', SW.withFriend(s, s.friends.bo2)); ok('same name, another row: somebody else', !SW.withFriend(s, s.friends.ann).length);
+  SW.set({ ...file, items: [] }); ok('the last one removed in Opus goes here too', !SW.load().length); }
 SW.clear(); ok('cleared', !SW.load().length);
 console.log(bad ? `FAILED ${bad} of ${n}` : `✓ swaps: ${n} checks`); process.exit(bad ? 1 : 0);

@@ -15,9 +15,10 @@ export function set(j) { const l = clean(j); if (!l) return false; mem = l; try 
 export function load() { if (mem) return mem; try { mem = clean(JSON.parse(localStorage.getItem(KEY) || 'null')) || []; } catch { mem = []; } return mem; }
 export function clear() { mem = null; try { localStorage.removeItem(KEY); } catch {} }
 
-/** The ones with this friend. A name counts only when it fits this person and nobody else. */
+/** The ones with this friend: by their rota row, or, when nobody here is linked to that row, by a name that fits this person and nobody else. */
 export function withFriend(s, f, list = load()) {
-  return list.filter(x => x.who ? x.who === f.rotaKey : (() => { const c = K.candidates(s, x.name); return c.length === 1 && (c[0].who === f.id || (!!f.rotaKey && c[0].who === f.rotaKey)); })());
+  const linked = new Set(F.friendList(s).map(y => y.rotaKey).filter(Boolean));
+  return list.filter(x => x.who && linked.has(x.who) ? x.who === f.rotaKey : x.who && f.rotaKey ? false : (() => { const c = K.candidates(s, x.name); return c.length === 1 && (c[0].who === f.id || (!!f.rotaKey && c[0].who === f.rotaKey)); })());
 }
 const when = (k, now) => { const d = fromKey(k), n = Math.round((d - startOfDay(now)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : Math.abs(n) < 7 ? `${n < 0 ? 'last ' : 'on '}${DAY_NAMES[d.getDay()]}` : `on ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''}`; };
 /** "Annie took your shift on 12 December" */
