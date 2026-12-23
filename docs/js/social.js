@@ -163,22 +163,24 @@ export const timing = () => ({ wake: WAKE, late: LATE, minMeet: MIN_WINDOW });
 /** The shift (or lack of one) of a person on a date: { status: 'off'|'work'|'leave'|'unknown', start, end, type } with minutes from that day's midnight (end may pass 1440). */
 function personShift(s, f, date) {
   const key = keyOf(date);
-  let why = '';
+  let why = '', sent = null;   // sent: they work that day, but the rota gives no hours (a posting, an overtime place Opus has no hours for)
   if (f.rotaKey) {
     const sh = R.shiftOf(f.rotaKey, key);
-    if (sh && sh.kind === 'work' && sh.start != null) return { status: 'work', type: sh.type, start: sh.start, end: sh.end <= sh.start ? sh.end + 1440 : sh.end, site: sh.site };
+    if (sh && sh.kind === 'work' && sh.start != null) return { status: 'work', type: sh.type, start: sh.start, end: sh.end <= sh.start ? sh.end + 1440 : sh.end, site: sh.site, sh };
+    if (sh?.kind === 'work' && (sh.overtime || sh.place)) sent = sh;
     if (sh && (sh.kind === 'leave' || sh.kind === 'off')) return { status: sh.kind, type: '' };
     if (sh && sh.kind === 'other') why = /pull/i.test(sh.code) ? 'pulled out' : sh.code === 'other' ? 'away from the rota' : sh.code.toLowerCase();   // training, pulled out…: the schedule says nothing useful, so use what you entered by hand
   }
   const code = f.sched?.[key];
   if (code) { if (code === 'off') return { status: 'off', type: '' }; if (code === 'leave') return { status: 'leave', type: '' }; const hrs = shiftHours(s, f, code); if (hrs) return { status: 'work', type: code, start: hrs[0], end: hrs[1] <= hrs[0] ? hrs[1] + 1440 : hrs[1], manual: true }; }
+  if (sent) return { status: 'work', type: '', start: null, end: null, noHours: true, sh: sent };   // busy, hours not known: never offered as free
   if (f.weeklyOff?.includes(date.getDay())) return { status: 'off', type: '' };
   return { status: 'unknown', type: '', why };
 }
 /** Is the person coming off a real night (yesterday's shift still running into this morning)? Then the day is for sleep first — never "a day off". */
 const nightTail = (prev) => prev.status === 'work' && prev.end > 1440 ? prev.end - 1440 : 0;
 /** The evening between two long day shifts (home at 21:00, up again before 08:00) is for food and sleep: nobody meets then. */
-const restEvening = (s, f, date, today) => { if (EVENINGS || today.end - today.start < 10 * H) return false; const next = personShift(s, f, addDays(date, 1)); return next.status === 'work' && next.start < 12 * H; };
+const restEvening = (s, f, date, today) => { if (EVENINGS || today.end - today.start < 10 * H) return false; const next = personShift(s, f, addDays(date, 1)); return next.status === 'work' && next.start != null && next.start < 12 * H; };
 /** Free windows [from, to] in minutes for someone on a date, allowing for travel, sleep after a night and a rest before one. */
 export function freeWindows(s, f, date) {
   const today = personShift(s, f, date), prev = personShift(s, f, addDays(date, -1)), wins = [];
@@ -186,6 +188,7 @@ export function freeWindows(s, f, date) {
   const from = Math.max(WAKE, tailEnd ? tailEnd + 8 * H : WAKE);                       // after a night, sleep ~8h first
   if (today.status === 'leave' || today.status === 'off') wins.push([Math.min(from, 20 * H), LATE]);
   else if (today.status === 'work') {
+    if (today.start == null) return [];
     if (today.type === 'N' || today.start >= 17 * H) { const to = today.start - BEFORE - (today.type === 'N' ? 2 * H : 0); if (to - Math.max(from, 14 * H) >= MIN_WINDOW) wins.push([Math.max(from, 14 * H), to]); }   // before an evening or night: only the afternoon
     else { if (today.start - BEFORE - from >= MIN_WINDOW) wins.push([from, today.start - BEFORE]); const after = today.end + AFTER; if (today.end <= LATE && LATE - after >= MIN_WINDOW && !restEvening(s, f, date, today)) wins.push([after, LATE]); }
   } else return [];

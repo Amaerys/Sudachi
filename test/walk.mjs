@@ -1,0 +1,38 @@
+// 1.8 in jsdom: places and overtime on Today, holds, folds (every card must really shrink), arranging, the grid, and that it all stays.
+import { boot, wait, $, $$, text, press, hold, byText, closeAll, ok, done, errors } from './dom.mjs';
+const at = process.argv[2] || '2026-12-24T09:30:00+03:00', width = +(process.argv[3] || 390), T = new Date(at), { seed, shifts, overtime } = await import('./lab/seed.js');
+await boot({ time: at, width, store: { 'clementine.state.v1': seed('busy', T), 'clementine.shifts': shifts(T), 'clementine.overtime': overtime(T) } });
+const go = async (v) => { await press($(`nav.tabs button[data-view="${v}"]`)); await wait(40); }, state = () => JSON.parse(localStorage.getItem('clementine.state.v1')), today = () => $('#view-today');
+ok('Today draws', $('.td-calm', today()), text('#view-today')); ok('no broken card', !$('.sc-broken') && !/hit a problem/.test(text('main')), text('.sc-broken'));
+// 1. places and overtime
+{ const b = () => $('.fc .step-b[aria-label="Previous day"]'); while (b() && !b().disabled) await press(b()); } ok('back to today', /^Today/.test(text('.fc .step-t')), text('.fc .step-t'));
+const atWork = $$('.fc-w', today()).map(x => x.getAttribute('aria-label')); ok('a friend on overtime is at work, not free', atWork.some(x => /^Bo.*Overtime at Old Fort, 08:00–20:00/.test(x)), atWork.join(' | ')); ok('…and not among the free faces', !$$('.td-face:not(.busy)', today()).some(x => /^Bo Bright/.test(x.getAttribute('aria-label'))));
+ok('no rota codes on Today', !/\b(D1|N1|D2|E2|SF1|QX)\b/.test(text('#view-today')), text('#view-today')); ok('week shows places', $$('.cw-d .sh-pic', today()).length > 0);
+// 2. holds
+const face = $('.td-face', today()) || $('.fc-w', today()); await hold(face); ok('hold opens the person menu', $$('.mn-tile').length === 6, text('.sheet')); const acts = $$('.mn-tile').map(text); ok('call, WhatsApp, talked, plan, outing, page', /Call|number/.test(acts[0]) && acts[1] === 'WhatsApp' && acts[2] === 'Talked today', acts.join()); await closeAll();
+await press(face); ok('an ordinary press opens the same menu', $$('.mn-tile').length === 6); const before = Object.keys(state().touches).length; await press(byText('.mn-tile', 'Talked today'), 200); ok('talked today is logged', Object.keys(state().touches).length === before + 1, text('#toasts')); await closeAll();
+// 3. every card folds to one line and stays so
+const cards = $$('.can-fold', today()); ok('cards have corners', cards.length >= 5, cards.length);
+const visible = (c) => [...c.children].filter(x => !x.matches('.fold-bar, .fold-btn, .fold-must'));
+for (const id of cards.map(c => c.dataset.card)) { const c = $(`[data-card="${id}"]`); await press($('.fold-btn', c)); const d = $(`[data-card="${id}"]`); ok(`${id} folds`, d.classList.contains('folded') && text($('.fold-bar', d)).length > 2 && visible(d).length > 0); }
+await go('people'); await go('today'); ok('folded cards stay folded', $$('.can-fold', today()).every(c => c.classList.contains('folded')));
+{ const need = $('[data-card="today.needs"]'); ok('a birthday today stays in view on a folded card', !/birthday today/i.test(text(need)) || $('.fold-must', need), text(need)); }
+await press(byText('button', 'Arrange this screen')); ok('arrange opens', $$('.ar-row').length === 7, $$('.ar-row').length); await press(byText('.btn', 'folded')); ok('open all', !$('.can-fold.folded', today()));
+await press($$('.ar-row .chip').find(b => /The week: shown/.test(b.getAttribute('aria-label')))); ok('hide the week', !$('.td-week', today())); await press($$('.ar-row .chip').find(b => /day by day: hidden/.test(b.getAttribute('aria-label')))); ok('add the grid', $('.sg', today()));
+await press($$('.ar-row .btn').find(b => /Move Needs you up/.test(b.getAttribute('aria-label')))); const ord = $$('.can-fold', today()).map(c => c.dataset.card); ok('order changed', ord.indexOf('today.needs') < ord.indexOf('today.faces') || width >= 900, ord.join()); await closeAll();
+const c = state().settings.custom.today; ok('kept in the state', c.cards.hidden.includes('week') && c.sections.hidden.includes('week') && !c.cards.hidden.includes('grid'), JSON.stringify(c.cards));
+await hold($('.gl-h', $('[data-card="today.faces"]'))); ok('hold a title', byText('.mn-row', 'Take it off Today'), text('.sheet')); await press(byText('.mn-row', 'Take it off Today'), 80); ok('put away with Undo', !$('.fc') && /off Today/.test(text('#toasts'))); await wait(320); await press($('.t-btn')); ok('undo', $('.fc'));
+// swipe buttons
+{ const t0 = text('.fc .step-t'); await press($('.fc .step-b[aria-label="Next day"]')); ok('next day', text('.fc .step-t') !== t0, t0); await press($('.fc .step-b[aria-label="Previous day"]')); }
+// 4. the grid
+await go('free'); const sg = $('#view-free .sg'); ok('grid', $$('.sg-row', sg).length > 8, $$('.sg-row', sg).length); ok('a place in a square', $('.sg-cell.pl .zi', sg)); const bo = $$('.sg-cell', sg).find(x => /^Bo.*Overtime at Old Fort/.test(x.getAttribute('aria-label'))); ok('overtime in the grid', bo && bo.classList.contains('pl-ot') && !bo.classList.contains('all'), bo?.getAttribute('aria-label'));
+await press(bo); ok('row and column light up', $$('.hx', sg).length > 15 && $('.hx-on', sg) === bo); ok('the words are under the grid', /Overtime at Old Fort/.test(text($('.sg-say', sg))), text($('.sg-say', sg))); await press(bo); ok('again opens the day', $('.dl') && /Overtime at Old Fort/.test(text('.dl')), text('.sheet'));
+{ const d0 = $('.ds').dataset.day; await press($('.ds .step-b[aria-label="Next day"]')); ok('day sheet steps in place', $('.ds').dataset.day > d0 && $$('.sheet-bg').length === 1); } await closeAll();
+await press(byText('.seg button', 'Family', $('#view-free'))); await go('people'); await go('free'); ok('filter stays', $('#view-free .seg .active') && text($('#view-free .seg .active')) === 'Family'); ok('…and is on the device', /family/.test(localStorage.getItem('clementine.view'))); await press($('#view-free .seg button'));
+await press($('#view-free .hint')); ok('the key is behind ?', $('.hint-pop .sg-key')); await press($('#view-free .hint')); ok('…and goes again', !$('.hint-pop'));
+// 5. every card on every tab
+for (const v of ['free', 'people', 'outings', 'plans', 'more']) { const b = $(`nav.tabs button[data-view="${v}"]`); if (v === 'more') await press($('#btnMore')); else if (b.hidden) continue; else await go(v); for (const seg of v === 'people' ? $$('#view-people .seg button').map(text) : ['']) { if (seg) await press(byText('#view-people .seg button', seg)); for (const id of $$(`#view-${v} .can-fold`).map(x => x.dataset.card)) { const q = $(`#view-${v} [data-card="${id}"]`); await press($('.fold-btn', q)); ok(`${id} folds`, q.classList.contains('folded')); await press($('.fold-bar', q)); ok(`${id} opens`, !q.classList.contains('folded')); } ok(`${v} ${seg} draws`, !/hit a problem|could not be shown/.test(text(`#view-${v}`)), text(`#view-${v}`).slice(0, 200)); } }
+// colleague
+await go('people'); await press(byText('#view-people .seg button', 'Colleagues')); const row = $('.pp-row'); ok('colleague rows say the place', /today /.test(text('#view-people .list')) && !/today (D1|N1|D2)/.test(text('#view-people .list')), text('#view-people .list').slice(0, 200)); await hold(row); ok('hold a colleague', $$('.mn-tile').length >= 3, text('.sheet')); await closeAll(); await press(row); ok('card with a week', $$('.pc-d').length === 7); await closeAll();
+await press(byText('#view-people .seg button', 'Friends')); await press($('.fr-row')); ok('profile has their week', $$('.wk7 .pc-d').length === 7 && /Today: /.test(text('.pf-today')), text('.sheet').slice(0, 300)); await closeAll();
+void errors; done(`walk ${width}px ${at.slice(0, 16)}`);

@@ -8,6 +8,8 @@ import * as HUB from './hub.js';
 import * as SU from './social-ui.js';
 import * as PU from './person-ui.js';
 import * as LU from './life-ui.js';
+import { personMenu, held } from './menu.js';
+import { foldable } from './fold.js';
 
 let ctx = null, wide = false, lastView = 'today';
 const MQ = '(min-width: 1600px)';
@@ -17,7 +19,7 @@ export function initBoard(c) {
 }
 const S = () => ctx.S();
 const av = (f, o) => PU.ring(f, o);
-const card = (cls, title, more, ...kids) => h('section', { class: `bd-card ${cls}` }, h('div', { class: 'bd-h' }, h('span', { class: 'grow' }, title), more || null), ...kids);
+const card = (cls, title, more, ...kids) => foldable(h('section', { class: `bd-card ${cls}` }, h('div', { class: 'bd-h' }, h('span', { class: 'grow' }, title), more || null), ...kids), `board.${cls}`, title);
 const more = (label, run) => h('button', { class: 'btn sm ghost', onClick: run }, label);
 
 function nextUp() {
@@ -28,7 +30,7 @@ function nextUp() {
 }
 function freeTonight() {
   const s = S(), now = new Date(), today = startOfDay(now), faces = F.todayFaces(s, today, { busy: SU.busyOf(today), now, cfg: { show: 'free', sort: 'free', max: 8, order: [], hidden: { date: '', ids: [] } } }).filter(x => x.window);
-  return card('bd-free', 'Free with you today', more('Grid', () => ctx.go('free')), faces.length ? h('div', { class: 'bd-faces' }, faces.map(x => h('button', { class: 'bd-face', onClick: () => PU.profileSheet(x.f), title: `${x.f.name}, ${SU.win(x.window)}` }, av(x.f, { size: 40, frac: x.frac }), h('small', {}, F.shortName(x.f))))) : h('div', { class: 'small muted' }, 'Nobody free at the same time as you today.'));
+  return card('bd-free', 'Free with you today', more('Grid', () => ctx.go('free')), faces.length ? h('div', { class: 'bd-faces' }, faces.map(x => { const o = { at: { date: today, window: x.window, frac: x.frac } }; return held(h('button', { class: 'bd-face', onClick: () => personMenu(x.f, o), title: `${x.f.name}, ${SU.win(x.window)}` }, av(x.f, { size: 40, frac: x.frac }), h('small', {}, F.shortName(x.f))), x.f, o); })) : h('div', { class: 'small muted' }, 'Nobody free at the same time as you today.'));
 }
 function dates() {
   const s = S(), list = F.birthdays(s, new Date(), 10);
