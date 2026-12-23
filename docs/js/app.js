@@ -40,9 +40,10 @@ import { initEvening, eveningSheet } from './evening-ui.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
+import { startLogoPlay } from './logoplay.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.14.2';
+export const VERSION = '1.14.3';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -646,7 +647,7 @@ function shortcutsSheet() {
 // Back button closes the top sheet: one history entry guards all open sheets.
 let sheetGuard = false, sheetSelfBack = false, lastSheetClose = 0;
 // the second tap of a double-tap on Save lands on whatever was under the sheet (the bottom tabs): swallow it
-document.addEventListener('click', (e) => { if (Date.now() - lastSheetClose < 280 && !e.target.closest?.('.sheet, .toast')) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('click', (e) => { if (Date.now() - lastSheetClose < 280 && !e.target.closest?.('.sheet, .toast')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function watchSheets() {
   new MutationObserver((muts) => {
     const removed = muts.flatMap(m => [...m.removedNodes]).filter(n => n.classList?.contains('sheet-bg') || n.classList?.contains('search')), open = document.querySelectorAll('.sheet-bg, body > .search').length;
@@ -887,4 +888,5 @@ function toggleRow(label, on, cb) {
 }
 
 window.__clementine = { claudeLoop, CL, refreshAll, publish, saveStateNow, pullState, store, G, R, F, rt, VERSION };   // for the console and the tests
+startLogoPlay({ home: () => go('today'), atHome: () => rt.view === 'today', still: () => !CZ.custom(S()).look.fun });   // the logo plays, the name goes home
 boot();

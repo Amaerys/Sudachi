@@ -14,6 +14,7 @@ Sudachi owns every contact card and everything social:
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
 ## 1.14 (23/12/2026)
+- **The logo plays** when you press it (every fourth time: hide and seek), and **the name goes home** to Today (1.14.3). It keeps still when celebrations or movement are off.
 - **Your story** with someone (on their page, or hold their face): what you did together, their big days, gifts and your photos, by year. Photos are made small, stay on your devices and in your own Drive (folder `photos`), and are never shown to other apps. They are not inside a downloaded backup file.
 - **Plan my evening** (Today, the + sheet, or the key `e`): your real free hours between two shifts, who is free in them, and one idea with each, from your places, wishlist, MyLibrary and Zest. Something for yourself too. When you don't have somebody's hours, it offers to ask them (1.14.1).
 - **Germany circle** (+ > More, then People > Germany): people who can help on the way, what each knows, what you want to ask them, and a first line in German. It starts empty.

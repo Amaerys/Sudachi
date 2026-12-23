@@ -64,4 +64,11 @@ await press($('nav.tabs button[data-view="people"]'), 60); await press($$('.fr-r
   await press(byText('#view-people .de-q', 'find a flat'), 60); await press(byText('.sheet .ci-person', 'Greta'), 100); ok('the question is kept', /for Greta/.test(text(byText('#view-people .de-q', 'find a flat'))), text(byText('#view-people .de-q', 'find a flat'))); await wait(300);
   await press(byText('#view-people .de-p .btn', 'Write'), 80); await press(byText('.sheet .btn', 'Auf Deutsch'), 40); ok('a line in German', /^Hallo Greta, ich habe eine Frage: How did you find a flat/.test($('.sheet textarea').value), $('.sheet textarea').value); await closeAll();
   await press(byText('#toasts button', 'Undo'), 60); void f1; }
+// 1.14.3: the logo plays, the name goes home
+{ await closeAll(); await wait(320); const L = $$('[data-lp="logo"]'), N = $$('[data-lp="name"]'); ok('both brands have both buttons', L.length === 2 && N.length === 2 && [...L, ...N].every(b => b.tagName === 'BUTTON' && b.getAttribute('aria-label')), [L.length, N.length]);
+  ok('one drawing, twice', $('.topbar .mark').innerHTML === $('.rail-brand .mark').innerHTML);
+  const where = () => document.documentElement.dataset.view, q = () => $('#view-people input');
+  for (const b of N) { await press($('nav.tabs button[data-view="people"]')); await wait(40); for (const l of L) await press(l); ok('the logo stays where you are', where() === 'people', where()); await press(b, 60); ok('the name goes home', where() === 'today', where()); await press(b, 20); ok('and stays there', where() === 'today'); }
+  await press($('nav.tabs button[data-view="people"]')); await wait(40); await press(byText('#view-people [role="tab"]', 'Friends'), 40); ok('there is a search on People', !!q());
+  await type(q(), 'Ann'); await press(N[0], 60); await press($('nav.tabs button[data-view="people"]')); await wait(40); ok('what you typed is still there', q().value === 'Ann', q()?.value); await type(q(), ''); }
 void errors; done(`walk2 ${width}px`);
