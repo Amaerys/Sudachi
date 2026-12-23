@@ -30,12 +30,14 @@ import * as TGU from './together-ui.js';
 import * as IK from './intake-ui.js';
 import { startUpdates, checkNow } from './updates.js';
 import { initChat, openChat, chatHelp } from './chat-ui.js';
+import * as LNU from './line-ui.js';
+import { parseLine } from './line.js';
 import { foldable } from './fold.js';
 import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -89,6 +91,7 @@ async function boot() {
     else if (e.key === 'h') { TU.helloNow(); e.preventDefault(); }
     else if (e.key === 'f') { SU.findSheet(); e.preventDefault(); }
     else if (e.key === 'i') { SU.inviteSheet([]); e.preventDefault(); }
+    else if (e.key === 't') { LNU.lineSheet(); e.preventDefault(); }
     else if (e.key === 'l') { SU.outingSheet(null); e.preventDefault(); }
     else if (e.key === 'c') { PE.touchSheet(); e.preventDefault(); }
     else if (e.key === 'a') { PE.availabilitySheet(); e.preventDefault(); }
@@ -98,7 +101,7 @@ async function boot() {
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); initChat(sub); LNU.initLine(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -108,7 +111,7 @@ async function boot() {
   handleIncoming();
   if (!rt.handled) show(location.hash.replace('#', '') || CZ.custom(S()).start);
   window.sudachiUp?.();   // the first screen stands: the guard in index.html can rest
-  coming.finally(() => startUpdates());   // never a restart while Google's answer is being exchanged
+  coming.finally(() => startUpdates({ opened: rt.handled }));   // never a restart while Google's answer is being exchanged
   initPad({ tabs: () => CZ.visibleTabs(S()), show, back: () => { if (!closeTopSheet()) history.back(); } });   // Steam Deck / any controller: A select, B back, D-pad focus, L/R tabs
   const cid = S().settings.clientId;
   G.onAuthChange(() => { renderSync(); render(); if (G.isSignedIn()) restoreFromCitrus(); });
@@ -156,7 +159,7 @@ function cheer(from) {
 }
 
 // Arriving from another app or a link: ?from=citrus shows "← Citrus"; ?do=<action> (or #view) jumps straight there.
-const DO = { open: ['outings', 'open'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
+const DO = { open: ['outings', 'open'], line: ['today', 'line'], take: ['today', 'take'], hi: ['today', 'hi'], call: ['today', 'call'], share: ['today', 'share'], today: ['today'], free: ['free'], find: ['free', 'find'], invite: ['today', 'invite'], log: ['outings', 'log'], outings: ['outings'], birthdays: ['people', 'birthdays'], people: ['people'], colleagues: ['people', 'colleagues'], groups: ['people', 'groups'], plans: ['plans'], poll: ['plans', 'poll'], polls: ['plans'], add: ['people', 'add'] };
 /** What sw.js put aside when something was shared: taken once, gone from there at once. */
 async function takeShared() {
   try {
@@ -172,6 +175,10 @@ function handleIncoming() {
     if (from === 'citrus') { rt.fromCitrus = true; try { sessionStorage.setItem('clementine.fromCitrus', '1'); } catch {} }
     else { try { if (sessionStorage.getItem('clementine.fromCitrus')) rt.fromCitrus = true; } catch {} }   // kept over a reload
     if (from === 'mandarin') rt.fromMandarin = true;
+    // one item from Citrus's one-line box, in the hash: read, then out of the address at once
+    if (action === 'take') { const code = /[#&]item=([\w-]+)/.exec(location.hash)?.[1] || ''; history.replaceState(null, '', location.pathname + '#today'); rt.handled = true; show('today'); setTimeout(() => LNU.takeLink(code, async () => G.isSignedIn() && rt.online ? (await G.readOtherFile(S().settings.driveFolder, 'citrus', 'outbox.json'))?.data : null), 300); return; }
+    // a person or an outing by its id: Citrus's search, or something it handed over
+    if (action === 'open') { const id = q.get('id') || '', o = S().outings?.[id], f = S().friends?.[id], p = !f && R.person(id); history.replaceState(null, '', `${location.pathname}#${o ? 'outings' : 'people'}`); rt.handled = true; go(o ? 'outings' : 'people'); setTimeout(() => o ? SU.outingSheet(o) : f ? PE.profileSheet(f) : p ? PU.personSheet(id) : toast('That is not here any more'), 300); return; }
     if (action === 'shared') { history.replaceState(null, '', location.pathname + '#today'); rt.handled = true; show('today'); takeShared(); return; }
     // shared from another app (manifest share_target, before 1.11 by address): a link, a place, a message or a contact → a proposal, nothing saved yet
     const shared = !action && (q.get('text') || q.get('url') || q.get('title')) ? { title: q.get('title') || '', text: q.get('text') || '', url: q.get('url') || '' } : null;
@@ -184,7 +191,7 @@ function handleIncoming() {
     if (target[1] === 'hi') later(() => TU.helloNow());
     else if (target[1] === 'find') later(() => SU.findSheet());
     else if (target[1] === 'invite') later(() => SU.inviteSheet([]));
-    else if (target[1] === 'open') later(() => { const o = S().outings?.[q.get('id') || '']; if (o) SU.outingSheet(o); else toast('That outing is not here any more'); });
+    else if (target[1] === 'line') later(() => LNU.lineSheet());
     else if (target[1] === 'log') later(() => SU.outingSheet(null));
     else if (target[1] === 'poll') later(() => XU.newPoll());
     else if (target[1] === 'add') later(() => SU.friendSheet(null));
@@ -484,6 +491,8 @@ async function syncHub({ full = false } = {}) {
   if (zest?.data?.extra?.shopping?.bought) { const before = S(), r = L.boughtFrom(before, zest.data.extra.shopping.bought); if (r.ticked.length) { store.replaceState(r.state, { bump: true, exact: before }); toast(`Bought in Zest: ${r.ticked.slice(0, 3).join(', ')} ticked off`, 'ok', { action: { label: 'Undo', run: () => { store.replaceState(before, { bump: true, exact: S() }); render(); } } }); } }
   // what you could do with someone: your shelf in MyLibrary (its id is still `sudachi`), your dishes and rated places in Zest
   if (full || Date.now() - Date.parse(TG.load().at || 0) > 3600000) { const lib = await G.readOtherFile(root, 'sudachi', 'status.json').catch(() => null), feed = await G.readOtherFile(root, 'zest', 'journal.json').catch(() => null); if (lib?.data) rt.libTaken = lib.data.extra?.outbox?.taken || {}; if (lib?.data || zest?.data || feed?.data) TG.keepAll({ ...(lib?.data ? { media: TG.readLibrary(lib.data) } : {}), ...(zest?.data || feed?.data ? TG.readZest(zest?.data, feed?.data) : {}) }); }
+  // what you typed in Citrus's one box: outings and calls (it says who and when; Citrus reads back what was taken in status.json)
+  { const cx = await G.readOtherFile(root, 'citrus', 'outbox.json').catch(() => null); if (cx?.data) { LNU.takeBox(cx.data); publishSoon(); } }
   // small facts about people kept in the journal (Citrus › Mind): only the person and the fact are ever in that file
   const pf = K.clean((await G.readOtherFile(root, 'citrus', 'people-facts.json').catch(() => null))?.data);
   if (pf) { const before = S(), r = K.importFacts(before, pf); if (r.changed) { store.replaceState(r.state, { bump: true, exact: before }); if (r.people.length) toast(`Added from your journal: ${r.people.slice(0, 3).join(', ')}`, 'ok'); } }
@@ -525,7 +534,7 @@ function publishSoon() { clearTimeout(pubTimer); if (!G.isSignedIn() || !rt.onli
 async function publish() {
   if (!G.isSignedIn() || !rt.online) return;
   const root = S().settings.driveFolder, now = new Date();
-  await G.writeOwnFile(root, 'status.json', HUB.buildStatus(S(), now, { busyOf }), { omit: ['updatedAt'] });
+  await G.writeOwnFile(root, 'status.json', HUB.buildStatus(S(), now, { busyOf, taken: LNU.takenNow(now) }), { omit: ['updatedAt'] });
   await G.writeOwnFile(root, 'contacts.json', HUB.buildContacts(S(), now), { omit: ['updatedAt'] });
   // notes on outings for the journal in Citrus; once written it stays in step, also when the last note goes
   const feed = HUB.buildFeed(S(), now), wrote = localStorage.getItem('clementine.feed'); if (feed.entries.length || wrote) { await G.writeOwnFile(root, HUB.FEED_FILE, feed, { omit: ['updatedAt'] }); if (!wrote) try { localStorage.setItem('clementine.feed', '1'); } catch {} }
@@ -612,7 +621,7 @@ function closeTopSheet() {
   bg.remove(); return true;
 }
 function shortcutsSheet() {
-  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
+  const rows = [['1 – 5', 'Today, Free, People, Outings, Plans (in your tab order)'], [',', 'Settings'], ['/', 'Search people'], ['h', 'Say hi to someone'], ['f', 'Find a day'], ['i', 'Plan a meet-up'], ['t', 'Type it in one line'], ['l', 'Log an outing'], ['c', 'Log a call or message'], ['a', 'Share my free time'], ['r', 'Sync with Google now'], ['Esc', 'close the top sheet or the search'], ['?', 'this list']];
   const pad = [['A', 'Press the focused button'], ['B', 'Back, or close the sheet'], ['D-pad', 'Move the focus'], ['L1 / R1', 'Previous or next tab'], ['Start', 'Settings']];
   sheet([h('h2', {}, 'Keys and controller'), h('div', { class: 'kv keys' }, [...rows, ['+', 'Add or log anything']].flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)])),
     h('h3', { style: { marginTop: '14px' } }, 'Steam Deck or any controller'), h('div', { class: 'kv keys' }, pad.flatMap(([k, v]) => [h('kbd', {}, k), h('span', {}, v)]))]);
@@ -654,6 +663,7 @@ function openSearch() {
   const paint = (q) => {
     const qq = q.trim().toLowerCase(), fuzzy = qq ? new Set(R.match(q).map(p => p.key)) : new Set();
     hits = qq ? all.filter(x => x.name.toLowerCase().includes(qq) || x.sub.toLowerCase().includes(qq) || fuzzy.has(x.key)).slice(0, 30) : all.slice(0, 12); sel = 0;
+    { const r = /\s/.test(q.trim()) ? parseLine(q, s) : null; if (r) hits.push({ name: q.trim(), sub: r.type === 'touch' ? 'Log this' : r.planned ? 'Plan this' : 'Save this outing', open: () => LNU.lineSheet(q) }); }
     list.replaceChildren(...(hits.length ? hits.map((x, i) => h('button', { class: `item ${i === sel ? 'hl' : ''}`, onClick: () => { box.remove(); x.open(); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, x.name), h('div', { class: 'meta' }, x.sub)))) : [h('div', { class: 'empty small' }, 'Nobody found')]));
   };
   const inp = h('input', { type: 'search', placeholder: 'Search friends, family, colleagues', onInput: (e) => paint(e.target.value), onKeydown: (e) => {
@@ -812,7 +822,7 @@ function renderMore() {
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Google'),
     h('div', { class: 'small muted' }, 'Drive keeps Sudachi in step on all your devices and with your other apps (My Apps › hub › clementine), and brings who-works-when from Opus. Calendar takes your events out of your free time and holds your planned meet-ups.'),
     h('div', { class: 'row wrap', style: { marginTop: '8px' } },
-      signed ? h('button', { class: 'btn', onClick: () => { const all = G.signOut(); saveWatch(null); render(); toast(all ? 'Signed out of Google in all your Citrus apps' : 'Signed out of Google', 'ok'); } }, 'Sign out') : h('button', { class: 'btn primary', onClick: async () => { try { if (cid.value.trim() !== s.settings.clientId) { store.update(x => ({ ...x, settings: { ...x.settings, clientId: cid.value.trim() } }), { remote: false }); } await G.init(cid.value.trim() || s.settings.clientId); const going = G.signIn(); renderSync(); await going; toast('Signed in', 'ok'); refreshAll(true, { full: true }); } catch (e) { toast(e.message, 'err'); } } }, 'Sign in with Google'),
+      signed ? h('button', { class: 'btn', onClick: () => { const all = G.signOut(); saveWatch(null); render(); toast(all ? 'Signed out of Google in all your Citrus apps' : 'Signed out of Google', 'ok'); } }, 'Sign out of all Citrus apps') : h('button', { class: 'btn primary', onClick: async () => { try { if (cid.value.trim() !== s.settings.clientId) { store.update(x => ({ ...x, settings: { ...x.settings, clientId: cid.value.trim() } }), { remote: false }); } await G.init(cid.value.trim() || s.settings.clientId); const going = G.signIn(); renderSync(); await going; toast('Signed in', 'ok'); refreshAll(true, { full: true }); } catch (e) { toast(e.message, 'err'); } } }, 'Sign in with Google'),
       signed ? h('button', { class: 'btn', onClick: () => refreshAll(true) }, '↻ Sync now') : null),
     signed ? h('div', { class: 'small muted', style: { marginTop: '8px' } }, `${s.google.email || 'signed in'}${s.google.lastSync ? ` · last sync ${new Date(s.google.lastSync).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}`) : null,
     h('details', { class: 'adv' }, h('summary', { class: 'small' }, 'Advanced'), h('div', { class: 'field' }, h('label', {}, 'OAuth client ID (the one Google Cloud client all your apps share)'), cid, h('div', { class: 'tiny dim' }, 'Only the client ID, never the secret. This site must be in the client’s "Authorised JavaScript origins".')),

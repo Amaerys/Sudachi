@@ -2,7 +2,7 @@
   "name": "sudachi",
   "private": true,
   "type": "module",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Sudachi — Social & People: every contact card, who is free around your shifts, find a day, meet-ups, polls, wishlist, treats and birthdays. A PWA with no build step.",
   "scripts": { "test": "bash test/all.sh", "bump": "sh scripts-bump.sh" }
 }

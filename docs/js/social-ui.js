@@ -25,6 +25,7 @@ import { onSwipe } from './hold.js';
 import { hint, about } from './hint.js';
 import { suggest } from './together.js';
 import { recallSheet } from './together-ui.js';
+import { lineBox } from './line-ui.js';
 
 let ctx = null, showAllFriends = false, histN = 40, freeSeg = recall('freeSeg', 'grid');
 export function initSocial(c) { ctx = c; initGrid(c); }
@@ -340,8 +341,8 @@ export function cancelOuting(o, label = 'Plan cancelled') {
 }
 const people = (s) => [['me', 'You'], ...F.friendList(s).map(f => [f.id, F.shortName(f)])];
 export function outingSheet(o, preset = {}) {
-  const s = S(), fr = F.byRecent(s), who = new Set(o?.who || preset.who || []), date = h('input', { type: 'date', value: o?.date || preset.date || keyOf(new Date()) }), what = h('input', { value: o?.what || preset.what || '', placeholder: 'Dinner, padel, coffee…' }), where = h('input', { value: o?.where || preset.where || '', placeholder: 'Where' }), rating = h('select', {}, [0, 1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: n === (o?.rating || 0) }, n ? '★'.repeat(n) : 'No rating'))), notes = h('textarea', { rows: 2 }, o?.notes || '');
-  const time = h('input', { type: 'time', value: o?.start != null ? F.hhmm(o.start) : '' });
+  const s = S(), fr = F.byRecent(s), who = new Set(o?.who || preset.who || []), date = h('input', { type: 'date', value: o?.date || preset.date || keyOf(new Date()) }), what = h('input', { value: o?.what || preset.what || '', placeholder: 'Dinner, padel, coffee…' }), where = h('input', { value: o?.where || preset.where || '', placeholder: 'Where' }), rating = h('select', {}, [0, 1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: n === (o?.rating || 0) }, n ? '★'.repeat(n) : 'No rating'))), notes = h('textarea', { rows: 2 }, o?.notes || preset.notes || '');
+  const time = h('input', { type: 'time', value: o?.start != null ? F.hhmm(o.start) : preset.start != null ? F.hhmm(preset.start) : '' });
   // a new one: what you usually do and where, one tap instead of typing
   const quick = o ? null : (() => { const u = F.usualOutings(s), box = h('div', { class: 'chips ob-quick', role: 'group', 'aria-label': 'What you usually do' }), chip = (inp, l, ic = '') => h('button', { type: 'button', class: `chip ${inp.value.trim().toLowerCase() === l.toLowerCase() ? 'sel' : ''}`, 'aria-pressed': String(inp.value.trim().toLowerCase() === l.toLowerCase()), onClick: () => { inp.value = inp.value.trim().toLowerCase() === l.toLowerCase() ? '' : l; paint(); } }, `${ic}${l}`);
     const paint = () => box.replaceChildren(...u.what.map(l => chip(what, l)), ...u.where.map(l => chip(where, l, '📍 '))); for (const i of [what, where]) i.addEventListener('input', paint); paint(); return box; })();
@@ -352,7 +353,7 @@ export function outingSheet(o, preset = {}) {
     h('button', { type: 'button', class: 'btn sm ghost', onClick: () => { bring.push({ item: '', who: '', done: false }); paintBring(); bringBox.querySelector('.ob-row:last-of-type input:not([type=checkbox])')?.focus(); } }, '＋ Add an item'));
   paintBring();
   // the bill
-  const c0 = o?.cost || null, total = h('input', { type: 'number', min: 0, step: '0.5', inputmode: 'decimal', value: c0?.total || '', placeholder: '0', 'aria-label': 'Total' });
+  const c0 = o?.cost || (preset.total ? { total: preset.total, paidBy: 'me', split: ['me', ...who], settled: [] } : null), total = h('input', { type: 'number', min: 0, step: '0.5', inputmode: 'decimal', value: c0?.total || '', placeholder: '0', 'aria-label': 'Total' });
   const paidBy = h('select', { 'aria-label': 'Paid by' }, people(s).map(([id, l]) => h('option', { value: id, selected: (c0?.paidBy || 'me') === id }, l)));
   const split = new Set(c0?.split || ['me', ...who]), splitBox = h('div', { class: 'chips' }), shareTxt = h('div', { class: 'tiny dim' });
   const paintSplit = () => { splitBox.replaceChildren(...people(S()).filter(([id]) => id === 'me' || who.has(id) || split.has(id)).map(([id, l]) => h('button', { type: 'button', class: `chip ${split.has(id) ? 'sel' : ''}`, 'aria-pressed': String(split.has(id)), onClick: () => { split.has(id) ? split.delete(id) : split.add(id); paintSplit(); } }, l))); const t = +total.value || 0; shareTxt.textContent = t > 0 && split.size ? `${Math.round(t / split.size * 100) / 100} SAR each, ${split.size} people` : ''; };
@@ -380,7 +381,7 @@ export function outingSheet(o, preset = {}) {
       o ? h('button', { class: 'btn danger', onClick: del }, o.planned ? (F.outingDue(o) ? 'It didn’t happen' : 'Cancel plan') : 'Delete') : null)]);
 }
 /** Put an existing planned outing (back) on the calendar after its time moved. */
-async function planCalendar(id) {
+export async function planCalendar(id) {
   const o = S().outings?.[id]; if (!o || o.start == null) return;
   try { const r = await ctx.addEvent({ title: `${o.what || 'Meet up'} with ${o.who.map(w => nameOf(w, o)).join(', ')}`, date: o.date, start: o.start, minutes: 120, key: id }); if (r.id) ctx.update(x => x.outings?.[id] ? { ...x, outings: { ...x.outings, [id]: { ...x.outings[id], eventId: r.id, at: Date.now() } } } : x, { silent: true }); } catch {}
 }
@@ -436,7 +437,7 @@ export function addSheet() {
   // the most common one first: you just spoke to someone. Their face logs it, for today, with Undo
   const k = keyOf(new Date()), near = F.byRecent(S()), today = (f) => F.lastContact(S(), f.id) === k, faces = [...near.filter(f => !today(f)), ...near.filter(today)].slice(0, 12);
   const talked = (f) => { box.close(); F.touchList(S()).some(t => t.date === k && t.kind === 'call' && t.who.includes(f.id)) ? toast(`${F.shortName(f)} is already counted today`) : inTouch(f.id, 'call'); };
-  const box = ctx.sheet([h('h2', {}, 'Add'), faces.length ? h('section', { class: 'ad-talk' }, h('b', {}, 'Just talked to…'), h('div', { class: 'ci-row' }, faces.map(f => h('button', { class: 'ci-person', 'aria-label': `Talked to ${f.name} today`, onClick: () => talked(f) }, av(f, { size: 44 }), h('b', {}, F.shortName(f)))))) : null, h('div', { class: 'ad-grid' },
+  const box = ctx.sheet([h('h2', {}, 'Add'), lineBox({ close: () => box.close() }), faces.length ? h('section', { class: 'ad-talk' }, h('b', {}, 'Just talked to…'), h('div', { class: 'ci-row' }, faces.map(f => h('button', { class: 'ci-person', 'aria-label': `Talked to ${f.name} today`, onClick: () => talked(f) }, av(f, { size: 44 }), h('b', {}, F.shortName(f)))))) : null, h('div', { class: 'ad-grid' },
     item('👋', 'Say hi', 'a first line for someone, on WhatsApp', pick((f) => helloSheet(f)), 'h'),
     item('💬', 'Plan a meet-up', 'pick people and a time', go(() => inviteSheet([])), 'i'),
     item('📞', 'Log a call or message', 'another day, a visit, with a note', go(() => PU.touchSheet()), 'c'),
