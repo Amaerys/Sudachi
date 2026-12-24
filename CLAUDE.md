@@ -93,3 +93,7 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 - Lost data: Settings › Backup and data › restore a daily backup; the `backups/` folder on Drive; the `clementine.state.*` keys above. Drive also keeps older versions of `state.json`.
 - Nobody shows as free: is the rota in Opus loaded that far, and is the person linked to a rota row? Then `syncHub` in `app.js` and `roster.js`.
 - Nothing from Sudachi in Citrus or Opus: Settings › Your apps › Publish now, then look at `status.json`, `journal.json` and `state.json` in the Drive folder (`publish` in `app.js`).
+
+`docs/js/typing.js` is the same file in seven apps (Citrus tests it for all: `../citrus-maxima/test/typing.mjs`): a redraw goes between `holdTyping(el)` and its answer, and every new sheet calls `giveBack(box)`. Change it in all of them or in none.
+
+`docs/js/inbox.js` is the same file in Sudachi, Broom, MyLibrary and Zest: picks from Claude (`picks-<app>.json` in the Drive folder tagged `claude`, read only) as one line on Today with Add, See them, Not now and Undo. What was taken is kept in `settings['inbox:<file id>']`. Test for all four: `../citrus-maxima/test/inbox.mjs`.

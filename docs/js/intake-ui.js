@@ -9,6 +9,7 @@ import { lastsPick } from './facts-ui.js';
 import { hint } from './hint.js';
 import { ico } from './icons.js';
 import { RECORD_MAPS } from './store.js';
+import * as IBX from './inbox.js';
 
 let ctx = null; const undone = new Set();   // taken back with Undo just now: ticked again when the same list is opened again
 export function initIntake(c) { ctx = c; }
@@ -67,12 +68,25 @@ export function intakeSheet(found, { done = null, cal = null } = {}) {
     let res = null; ctx.update(x => { res = I.apply(x, list, to); return res.state; }); const after = S();
     learn(Object.fromEntries(people.filter(p => asked.has(p.key) || p.open).map(p => [p.key, p.to === 'new' ? res.people.get(p.key) : p.to]).filter(x => x[1])));
     ref.close(); ctx.render(); const plans = list.filter(it => it.type === 'plan' && it.cal && after.outings?.[it.id]); if (plans.length && cal) cal(plans.map(it => after.outings[it.id]));
-    toast(`Saved ${res.saved} ${res.saved === 1 ? 'thing' : 'things'}`, 'ok', { ms: 12000, action: { label: 'Undo', run: () => { for (const it of list) undone.add(it.id); ctx.update(x => I.undo(x, before, after, ctx.revert, RECORD_MAPS)); ctx.render(); toast('Taken back'); } } }); done?.(res);
+    toast(`Saved ${res.saved} ${res.saved === 1 ? 'thing' : 'things'}`, 'ok', { ms: 12000, action: { label: 'Undo', run: () => { for (const it of list) undone.add(it.id); ctx.update(x => I.undo(x, before, after, ctx.revert, RECORD_MAPS)); ctx.render(); toast('Taken back'); } } }); done?.({ ...res, items: list });
   };
   paint(); return ref;
 }
 /** A file someone chose or shared: true when it was a people file (and the list is open). */
 export function openPeopleFile(json) { const f = I.readFile(json); if (!f) return false; intakeSheet({ ...f, note: f.left ? `${f.left} lines in the file could not be read.` : '' }); return true; }
+/** Picks from Claude (inbox.js): what is new and clear goes in at one press; a name that fits nobody, or two people, waits for you. */
+export const inbox = {
+  look(f, s, mark) {
+    const r = I.readFile(f); if (!r) return null; const people = I.peopleIn(s, r.items, { cc: s.settings.cc, known: names() }), to = new Map(people.map(p => [p.key, p.to])), who = (w) => to.get(I.nk(w) || w) || '', ready = [], ask = [], open = new Set();
+    for (const it of r.items) { const all = it.who.map(who), st = I.stateOf(s, it, all[0] || '', all.filter(Boolean)); if (all[0] === 'skip') continue;
+      if (st.state === 'gone' ? !IBX.isNew(mark, it.id, 'gone') : !!mark.got?.[it.id]) continue; if (!I.startsOn(it, st.state === 'gone' ? { state: 'new' } : st)) continue;
+      if (all.every(Boolean)) ready.push(it); else { ask.push(it); for (const w of it.who) if (!who(w)) open.add(I.nk(w) || w); } }
+    return { title: r.title, ready, ask, names: open.size, to: Object.fromEntries(to) };
+  },
+  put: (s, ready, f) => I.apply(s, ready, inbox.look(f, s, {})?.to || {}).state,
+  see(f, v) { const r = I.readFile(f), left = !v.ready.length && v.ask.length; intakeSheet({ ...r, items: left ? v.ask : r.items, note: r.left ? `${r.left} lines in the file could not be read.` : '' }, { done: (res) => ctx.update(s => IBX.setMark(s, f.id, { got: { ...IBX.markOf(s, f.id).got, ...Object.fromEntries((res.items || []).map(i => [i.id, 1])) } })) }); },
+  undo: (before, after) => ctx.update(x => I.undo(x, before, after, ctx.revert, RECORD_MAPS)),
+};
 /** One file, whatever it is: a WhatsApp chat (.txt or .zip), people facts, contacts (.vcf), a backup. */
 export async function openFile(f) {
   if (!f) return; let text = '', name = f.name || '';

@@ -24,6 +24,7 @@ import { togetherCard } from './together-ui.js';
 import { waiting, itemSheet } from './line-ui.js';
 import { eveningSheet } from './evening-ui.js';
 import * as SW from './swaps.js';
+import { inboxCard } from './inbox.js';
 
 let ctx = null;
 export function initToday(c) { ctx = c; try { matchMedia('(min-width: 900px)').addEventListener('change', () => { if (document.documentElement.dataset.view === 'today') ctx.render(); }); } catch {} }
@@ -189,6 +190,7 @@ export function renderToday() {
   const myDay = me.status === 'work' && me.start == null ? place || 'at work' : me.status === 'work' && mins >= me.end ? 'your shift is done' : me.prevTail > mins ? `your night ends at ${F.hhmm(me.prevTail)}` : me.status === 'work' ? `${place ? `${place}, ` : 'you work '}${F.hhmm(me.start % 1440)}–${F.hhmm(me.end % 1440)}${me.type === 'N' || me.end > 1440 ? ' tonight' : ''}` : me.status === 'off' ? (me.afterNight ? 'off, after your night' : 'your day off') : me.status === 'leave' ? 'on leave' : R.has() ? 'rota not in Opus yet' : '';
   const out = [h('header', { class: 'td-head' }, h('div', { class: 'grow' }, h('h1', {}, 'Today'), h('p', { class: 'td-sub' }, me.status === 'work' && mins < (me.end ?? 1440) ? shiftPic(me.sh, 24, 'gp') : null, h('span', {}, `${DAY_NAMES[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}${myDay ? `, ${myDay}` : ''}`))),
     h('button', { class: 'td-me', 'aria-label': 'Your face and Customise', title: 'Your face (Settings › Customise)', onClick: () => ctx.editMe() }, PU.meFace(s, 54, mineLeft.length ? Math.min(1, mineLeft.reduce((t, w) => t + w[1] - w[0], 0) / Math.max(1, F.timing().late - F.timing().wake)) : 0)))];
+  out.push(inboxCard());
   if (!fr.length && !Object.keys(s.contacts || {}).length) {
     out.push(h('div', { class: 'card hero nx' }, h('div', { class: 'nx-kicker' }, 'Start here'), h('div', { class: 'nx-title' }, 'Your people, and when you can see them'),
       h('p', { class: 'small muted' }, 'Add the people you keep up with. Colleagues linked to their rota row show their shifts by themselves (from Opus).'),

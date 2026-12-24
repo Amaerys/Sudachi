@@ -442,7 +442,8 @@ export const ownTagged = () => !!tagCache[APP];
 export async function watchedFolders(root) {
   const [me, mandarin, citrus] = await Promise.all([meDir(root), folderOf(root, 'mandarin'), folderOf(root, 'citrus')]);
   const hub = await ensurePath(P(root).hub, { create: false }).catch(() => null);   // only looked up: My Apps must not come back after the move
-  return { hub: hub || '', me, mandarin: mandarin || '', citrus: citrus || '' };
+  const claude = await folderOf(root, 'claude').catch(() => null);   // the Claude inbox: only looked up
+  return { hub: hub || '', claude: claude || '', me, mandarin: mandarin || '', citrus: citrus || '' };
 }
 
 /** Sudachi's small public files in its own folder: status.json (what Citrus shows) and contacts.json (handles other apps read). */

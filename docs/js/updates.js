@@ -24,12 +24,12 @@ async function behind() {
 /** opened: this start came with something to show (a link, a shared chat): it is never thrown away by a restart, the new release says so instead. */
 export async function startUpdates({ opened = false } = {}) {
   if (opened) touched = true;
-  const sw = navigator.serviceWorker; if (!sw) return; const had = !!sw.controller; let last = Date.now();
+  const sw = navigator.serviceWorker; if (!sw?.addEventListener) return; const had = !!sw.controller; let last = Date.now();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, capture: true, passive: true });
   // the new release may also be let in by the page that was just left (it says so while it goes away): then this one is the old one, and follows
   const follow = () => { if (!had) return; if (going || (!touched && !busy())) return location.reload(); told = true; toast('A new version of Sudachi is ready', '', { ms: 15000, action: { label: 'Refresh', run: () => location.reload() } }); };
   sw.addEventListener('controllerchange', follow); if (had && await behind()) follow();
-  try { reg = await sw.register('sw.js'); } catch { return; }
+  try { reg = await sw.register('sw.js'); } catch { return; } if (!reg) return;
   reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); }); ready();
   reg.update().catch(() => {});   // ask at every start: a browser puts its own look off for minutes when the app is opened often
   document.addEventListener('visibilitychange', () => {
