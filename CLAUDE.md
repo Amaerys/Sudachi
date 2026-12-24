@@ -23,6 +23,7 @@ The owner's people app: who to say hi to, who is free around the shifts, outings
 - `js/seventies.js`: the family's drawings, made by one script in the drawn-art thread: copy a new one over it, never edit it. `js/art.js` puts them on screen: `h()` turns a piece of text that is one emoji into its drawing, and in a button also the emoji its words start with (a line icon from `icons.js` where there is one); elsewhere write `pw('🎂', 'Birthday')`. Emojis stay only as names in the code and in saved data. No emoji on any screen or in a suggested message (`test/walk.mjs` watches every screen it opens); words the user typed stay.
 - `outbox.json` (`HUB.buildOutbox`): recommendations for MyLibrary in the shape of the Citrus hand-over (type `add`, plus `from`, a first name).
 - `js/roster.js`: who works when, and colleagues' overtime, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
+- `docs/js/feedback.js` (24/12/2026, shared by all the apps, the same file everywhere): "Needs a fix or an idea", the last thing in Settings and a row in the hold menus. It keeps a line (and a picture) here and sends it to the owner's own Drive, tag `citrusFeedback`; Claude reads it only when the owner asks. The apps never call Claude. Its key is `clementine.feedback`.
 
 ## 3. Run, test, release
 ```

@@ -13,6 +13,8 @@ import * as PU from './person-ui.js';
 import * as CZ from './custom.js';
 import { shiftPic, shiftWords } from './shift-ui.js';
 
+import { about } from './feedback.js';
+
 let ctx = null;
 export function initMenu(c) { ctx = c; }
 const S = () => ctx.S(), cc = () => S().settings?.cc || '966';
@@ -44,7 +46,7 @@ export function personMenu(f, { at = null, onToday = false, more = [] } = {}) {
   ], [...more, { icon: 'camera', label: 'Your story', meta: 'photos and what you did together', run: () => storySheet(f) }, ...(onToday ? [
     { icon: 'star', label: pin ? 'Stop always showing here' : 'Always show here', meta: pin ? '' : 'also when they are busy', run: () => { ctx.update(x => F.updateFriend(x, f.id, { onToday: pin ? 'auto' : 'always' })); toast(pin ? `${n} back to auto` : `${n} always shows on Today`); } },
     { icon: 'hide', label: 'Hide for today', run: () => { set({ hidden: { date: keyOf(now), ids: [...new Set([...(cfg.hidden.date === keyOf(now) ? cfg.hidden.ids : []), f.id])] } }); toast(`${n} hidden for today`, '', { action: { label: 'Undo', run: () => set({ hidden: { date: keyOf(now), ids: (CZ.custom(S()).today.hidden.ids || []).filter(i => i !== f.id) } }) } }); } },
-    { icon: 'gear', label: 'Choose who shows here', run: () => SU.facesSheet() }] : [])]);
+    { icon: 'gear', label: 'Choose who shows here', run: () => SU.facesSheet() }] : []), about({ kind: 'friend', title: n, hush: true })]);
 }
 /** Someone in the roster who is not a friend: call, WhatsApp, a day together, their card. */
 export function colleagueMenu(key) {
@@ -52,7 +54,7 @@ export function colleagueMenu(key) {
   const p = R.person(key), name = R.bare(p?.name || S().contacts?.[key]?.name || key.replace(/^(id|name):/, '')), l = F.reachLinks(S(), key, cc()), sh = R.shiftOf(key, new Date()), unit = R.unitOf(key), w = p ? shiftWords(sh, unit) : '';
   return menuSheet(headOf(PU.ring({ name }, { size: 60 }), name, w ? `Today: ${w}` : '', shiftPic(sh, 34, unit)), [
     l.tel ? { icon: 'phone', label: 'Call', href: l.tel } : { icon: 'plus', label: 'Add a number', run: () => ctx.contactSheet(p || { key, name }) }, l.wa ? { icon: 'chat', label: 'WhatsApp', href: l.wa } : null,
-    p ? { icon: 'search', label: 'Find a day', run: () => SU.findSheet([key]) } : null, { icon: 'people', label: 'Their card', run: () => ctx.personSheet(key) }]);
+    p ? { icon: 'search', label: 'Find a day', run: () => SU.findSheet([key]) } : null, { icon: 'people', label: 'Their card', run: () => ctx.personSheet(key) }], [about({ kind: 'colleague', title: name, hush: true })]);
 }
 /** Hold a day: plan on it, see everyone, copy your free time. */
 export function dayMenu(d, people = null) {
@@ -60,7 +62,7 @@ export function dayMenu(d, people = null) {
   return menuSheet(headOf(shiftPic(sh, 44) || h('span', { class: 'mn-day' }, d.getDate()), SU.dayLabel(d), [sh?.kind === 'work' ? `You: ${w}` : w ? `You are ${w}` : '', common.length ? `${common.length} free with you` : ''].filter(Boolean).join(' · ')), [], [
     { icon: 'people', label: 'Everyone that day', meta: 'who works where, who is free when', run: () => SU.daySheet(d, people) },
     common.length ? { icon: 'calendar', label: 'Plan something', meta: common.slice(0, 5).map(x => F.shortName(x.f)).join(', '), run: () => SU.inviteSheet([common[0].f.id], { date: d, key: keyOf(d), window: common[0].window, who: [common[0].f.id] }) } : null,
-    { icon: 'note', label: keyOf(d) > keyOf(new Date()) ? 'Add a plan' : 'Log an outing', run: () => SU.outingSheet(null, { date: keyOf(d) }) }]); void me;
+    { icon: 'note', label: keyOf(d) > keyOf(new Date()) ? 'Add a plan' : 'Log an outing', run: () => SU.outingSheet(null, { date: keyOf(d) }) }, about({ kind: 'day', id: keyOf(d), title: SU.dayLabel(d) })]); void me;
 }
 /** Hold for a friend's menu on any element that stands for them; gives the element back. */
 export const held = (el, f, opts) => { onHold(el, () => personMenu(f, typeof opts === 'function' ? opts() : opts)); return el; };
