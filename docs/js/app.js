@@ -43,9 +43,10 @@ import { closeHints } from './hint.js';
 import { checkBackup, describeCounts } from './backup-check.js';
 import { startLogoPlay } from './logoplay.js';
 import { keepTyping, holdTyping, giveBack } from './typing.js';
+import { drawSign } from './syncsign.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.15.0';
+export const VERSION = '1.15.1';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -302,8 +303,7 @@ function applyTheme() { const u = getUi(), r = document.documentElement; r.datas
 // ---------------- sync ----------------
 function renderSync() {
   const dot = $('#syncDot'), txt = $('#syncText'), signed = G.isSignedIn(), top = G.showTop($('#btnReconnect'), $('#btnRefresh'), { signedIn: signed, before: G.wasSignedIn(), syncing: rt.syncing });
-  dot.className = 'sync ' + (rt.syncing || top.word === 'Syncing…' ? 'busy' : signed && rt.online ? 'on' : '');
-  txt.textContent = !rt.online ? 'offline' : rt.syncing || top.word === 'Syncing…' ? 'syncing…' : signed ? (S().google.email || 'Google') : '';
+  drawSign(dot, txt, { online: rt.online, signed, before: G.wasSignedIn(), syncing: rt.syncing || top.word === 'Syncing…', saving: !!saving, dirty: rt.saveDirty, waiting: (S().outbox || []).length, problems: rt.lastProblems || [] }, S().google.email || 'Google');
   return top;
 }
 // state.json is written at most every 2.5 s, only when its content changed, and only if no other device wrote it since we
@@ -317,6 +317,7 @@ function markDirty(on) { rt.saveDirty = on; try { on ? localStorage.setItem(DIRT
 function scheduleRemoteSave() {
   if (!G.wasSignedIn()) return;
   markDirty(true);
+  renderSync();
   clearTimeout(saveTimer);
   if (!G.isSignedIn() || !rt.online) return;   // stays dirty: the next sync saves it
   saveTimer = setTimeout(() => withDriveLock(() => saveStateNow()).catch(e => { console.warn('remote save failed', e.message); retryLater([e.message]); }), 2500);
@@ -335,7 +336,7 @@ async function saveStateNow() {
       try { await G.saveRemoteState(root, stripForRemote(S()), { force: true }); } catch (e2) { rt.saveDirty = true; throw e2; }
     }
     rt.lastSave = Date.now(); if (!rt.saveDirty) markDirty(false);
-  })().finally(() => { saving = null; });
+  })().finally(() => { saving = null; renderSync(); }); renderSync();
   return saving;
 }
 // what goes to Drive: everything except what belongs to this device (sync bookkeeping, calendar outbox)
