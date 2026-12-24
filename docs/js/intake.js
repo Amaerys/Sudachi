@@ -20,7 +20,7 @@ export function idOf(...parts) { let a = 0x811c9dc5, b = 0x1000193; for (const c
 export function cleanItem(raw) {
   if (!isObj(raw) || !TYPES[raw.type]) return null; const type = raw.type, who = (Array.isArray(raw.who) ? raw.who : [raw.who]).map(w => txt(w, 60)).filter(Boolean).slice(0, 20); if (!who.length && !['plan', 'rec'].includes(type)) return null;
   const o = { type, who, phone: F.asciiDigits(txt(raw.phone, 24)) }, time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(raw.time || '');
-  if (type === 'person') { o.as = AS.includes(raw.as) ? raw.as : 'other'; o.nick = txt(raw.nick, 30); o.circle = L.CIRCLES.some(c => c[0] === raw.circle) ? raw.circle : ''; o.met = txt(raw.met, 160); o.apart = raw.apart === true; o.now = txt(raw.now, 60); o.aka = F.cleanAka(Array.isArray(raw.aka) ? raw.aka : []); }   // apart: the file knows this is somebody else than the people with the same first name · now: the right name of somebody saved as `who`; the old one is kept in aka, their other names
+  if (type === 'person') { o.as = AS.includes(raw.as) ? raw.as : 'other'; o.nick = txt(raw.nick, 30); o.circle = L.CIRCLES.some(c => c[0] === raw.circle) ? raw.circle : ''; o.met = txt(raw.met, 160); o.apart = raw.apart === true; o.was = nk(raw.was) === nk(raw.who) ? '' : txt(raw.was, 60); o.aka = F.cleanAka(Array.isArray(raw.aka) ? raw.aka : []); }   // apart: the file knows this is somebody else than the people with the same first name · was: the name they had until now, so nobody is made twice; it is kept in aka, their other names
   else if (type === 'gift') { o.text = txt(raw.text, 80); if (!o.text) return null; o.date = okDay(raw.date); }
   else if (type === 'birthday') { o.date = F.parseBirthday(raw.date); if (!o.date) return null; }
   else if (type === 'contact') { o.date = okDay(raw.date); if (!o.date) return null; o.how = HOW[raw.how] || 'message'; }
@@ -54,13 +54,15 @@ export function peopleIn(s, items, opts = {}) {
   const m = new Map();
   for (const it of items) for (const [i, w] of it.who.entries()) { const k = nk(w) || w; if (!m.has(k)) m.set(k, { key: k, name: w, phone: '', person: null }); const p = m.get(k); if (i === 0 && it.phone && !p.phone) p.phone = it.phone; if (it.type === 'person') p.person = it; }
   return [...m.values()].map(p => { let r = whoIs(s, p.name, p.phone, { ...opts, isNew: !!p.person, apart: !!p.person?.apart });
-    if (p.person?.now && (!r.to || r.to === 'new')) { const c = K.candidates(s, p.person.now); if (c.length === 1) r = { to: c[0].who, options: [], by: 'name' }; }   // already under the new name
+    if (p.person?.was && !s.friends?.[r.to]) { const c = K.candidates(s, p.person.was).filter(x => s.friends?.[x.who] || !r.to || r.to === 'new'); if (c.length === 1) r = { to: c[0].who, options: [], by: 'name' }; }   // here already, under the old name: also before a rota row with the new one
     return { ...p, ...r }; });
 }
 
 /** Saved under the old name still? A name you typed yourself since is left alone. */
-const renames = (f, it) => !!it.now && f.name !== it.now && nk(f.name) === nk(it.who[0]);
-const newAka = (f, it) => { const have = [f.name, f.nick, ...(f.aka || [])].map(nk), l = [...it.aka, ...(it.now && nk(it.now) !== nk(it.who[0]) ? [it.who[0]] : [])]; return l.filter(a => !have.includes(nk(a)) && nk(a) !== nk(it.now)); };
+const renames = (f, it) => !!it.was && nk(f.name) === nk(it.was);
+const newAka = (f, it) => { const have = [f.name, f.nick, ...(f.aka || [])].map(nk), l = it.was ? [...it.aka, it.was] : it.aka; return l.filter(a => !have.includes(nk(a))); };
+/** The one rota row with this name that is nobody's yet. */
+const rowOf = (s, name) => { const l = R.people().filter(p => p.key !== R.meKey() && nk(p.name) === nk(name)); return l.length === 1 && !F.friendList(s).some(f => f.rotaKey === l[0].key) ? l[0].key : ''; };
 const first = (n) => R.bare(n).split(' ')[0];
 const COLL = { fact: ['facts', 'fact'], contact: ['touches', 'touch'], ask: ['asks', 'ask'], rec: ['recs', 'rec'] };
 const day = (k) => { const d = fromKey(k); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
@@ -88,7 +90,7 @@ export const startsOn = (it, st, now = new Date()) => it.sure && ['new', 'fill']
 /** The words of a row: [title, small line]. */
 export function wordsOf(it, st = {}) {
   const w = TYPES[it.type][1], cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  if (it.type === 'person') return [st.state === 'fill' ? 'Fill in what is missing' : 'Add to your people', [F.FRIEND_KINDS.find(k => k.id === it.as)?.label, it.now && `Name: ${it.now}`, it.nick && `“${it.nick}”`, it.aka.length && `Also ${it.aka.join(', ')}`, it.phone, it.met].filter(Boolean).join(' · ')];
+  if (it.type === 'person') return [st.state === 'fill' ? 'Fill in what is missing' : 'Add to your people', [F.FRIEND_KINDS.find(k => k.id === it.as)?.label, it.was && `Until now ${it.was}`, it.nick && `“${it.nick}”`, it.aka.length && `Also ${it.aka.join(', ')}`, it.phone, it.met].filter(Boolean).join(' · ')];
   if (it.type === 'birthday') return [`Birthday ${F.fmtBirthday(it.date)}`, st.state === 'differs' ? `You have ${st.was}` : ''];
   if (it.type === 'contact') return [`In touch on ${day(it.date)}`, cap(it.how)];
   if (it.type === 'plan') return [it.what, it.date ? `${day(it.date)}${it.start != null ? `, ${F.hhmm(it.start)}` : ''}${it.where ? `, ${it.where}` : ''}` : `No day yet${it.where ? `, ${it.where}` : ''}`];
@@ -108,15 +110,15 @@ export function apply(s, items, to, now = new Date()) {
   // a friend's record: made when the person is new, or when a colleague on the rota gets something only a friend can hold
   const friend = (key, name) => {
     const cur = ids.get(key); if (!cur || cur === 'skip') return ''; if (st.friends?.[cur]) return cur;
-    if (cur === 'new') { const p = persons.get(key), id = idOf('person', key); st = F.addFriend(st, { ...(st.friends?.[id] || {}), id, name: R.bare(p?.rename || p?.now || name) || name, aka: [...(p?.aka || []), ...(p?.now ? [name] : [])], kind: p?.as || 'other', nick: p?.nick || '', phone: p?.phone || phones.get(key) || '', circle: p?.circle || '', met: p?.met || '', every: 0 }); ids.set(key, id); return id; }
+    if (cur === 'new') { const p = persons.get(key), id = idOf('person', key); st = F.addFriend(st, { ...(st.friends?.[id] || {}), id, name: R.bare(p?.rename || name) || name, aka: [...(p?.aka || []), p?.was || ''], kind: p?.as || 'other', nick: p?.nick || '', phone: p?.phone || phones.get(key) || '', circle: p?.circle || '', met: p?.met || '', every: 0 }); ids.set(key, id); return id; }
     const by = F.friendList(st).find(f => f.rotaKey === cur); if (by) { ids.set(key, by.id); return by.id; }
     const pr = R.person(cur); if (!pr) return ''; const had = new Set(Object.keys(st.friends || {})); st = F.friendFromPerson(st, { ...pr, key: cur }); const id = Object.keys(st.friends).find(x => !had.has(x)); if (id) ids.set(key, id); return id || '';
   };
   const loose = (key, name) => { const cur = ids.get(key); return cur === 'new' ? friend(key, name) : cur === 'skip' ? '' : cur || ''; };   // a fact, a birthday: a colleague's card is enough
   for (const it of items) {
     const name = it.who[0] || '', key = nk(name) || name, before = st;
-    if (it.type === 'person') { const id = friend(key, name), f = st.friends?.[id]; if (f) { const re = renames(f, it), old = re && f.nick && nk(f.nick) === nk(first(it.who[0])) && nk(first(it.now)) !== nk(f.nick);   // a nickname that was only the old first name goes along
-      st = F.updateFriend(st, id, { ...(re ? { name: it.now } : {}), aka: [...(f.aka || []), ...newAka(f, it), ...(re ? [f.name] : []), ...(old ? [f.nick] : [])], phone: f.phone || (f.whatsapp ? '' : it.phone), nick: old ? it.nick || first(it.now) : f.nick || it.nick, circle: f.circle || it.circle, met: f.met || it.met }); } if (id) saved++; continue; }
+    if (it.type === 'person') { const id = friend(key, name), f = st.friends?.[id]; if (f) { const re = renames(f, it), old = re && f.nick && nk(f.nick) === nk(first(it.was)) && nk(first(it.who[0])) !== nk(f.nick);   // a nickname that was only the old first name goes along
+      st = F.updateFriend(st, id, { ...(re ? { name: it.who[0], rotaKey: f.rotaKey || rowOf(st, it.who[0]) } : {}), aka: [...(f.aka || []), ...newAka(f, it), ...(re ? [f.name] : []), ...(old ? [f.nick] : [])], phone: f.phone || (f.whatsapp ? '' : it.phone), nick: old ? it.nick || first(it.who[0]) : f.nick || it.nick, circle: f.circle || it.circle, met: f.met || it.met }); } if (id) saved++; continue; }
     if (it.type === 'plan') {
       const known = [], other = []; for (const w of it.who) { const id = friend(nk(w) || w, w); id ? known.push(id) : other.push(w); } const note = other.length ? `With ${other.join(', ')}` : '';
       st = it.date ? F.logOuting(st, { id: it.id, date: it.date, start: it.start, who: known, what: it.what, where: it.where, notes: note, planned: true }, now) : X.saveWish(st, { id: it.id, name: it.what, kind: it.kind || 'activity', with: known, note: [it.where, note].filter(Boolean).join('. ') });

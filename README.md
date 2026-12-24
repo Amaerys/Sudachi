@@ -14,7 +14,7 @@ Sudachi owns every contact card and everything social:
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
 ## 1.19 (24/12/2026)
-- **Also called**: other spellings and names of a person (Edit), shown on their page and found by the search, a typed line, a chat or a file. A file can put a name right (`now`): the same person keeps everything, and the old name stays as another spelling.
+- **Also called**: other spellings and names of a person (Edit), shown on their page and found by the search, a typed line, a chat or a file. A file can put a name right (`was`): the same person keeps everything, and the old name stays as another spelling.
 
 ## 1.18 (24/12/2026)
 - A file of people facts can say that somebody is not the person with the same first name (`apart: true` on a `person`), so Sudachi doesn't ask, and can hold a gift you already gave (type `gift`).
