@@ -20,7 +20,7 @@ const byKey = (s, key) => F.friendList(s).find(f => f.rotaKey === key)?.id || ke
 /** Everyone a name fits exactly (whole name, nickname, or first and last name): [{ who, name, sub }]. */
 export function candidates(s, name) {
   const k = nk(name), fits = (n) => !!n && (nk(n) === k || (k.includes(' ') && ends(n) === k)), out = [], linked = new Set();
-  for (const f of F.friendList(s)) { if (f.rotaKey) linked.add(f.rotaKey); if (fits(f.name) || fits(f.nick)) out.push({ who: f.id, name: f.name, sub: F.FRIEND_KINDS.find(x => x.id === f.kind)?.label || '' }); }
+  for (const f of F.friendList(s)) { if (f.rotaKey) linked.add(f.rotaKey); if (fits(f.name) || fits(f.nick) || (f.aka || []).some(fits)) out.push({ who: f.id, name: f.name, sub: F.FRIEND_KINDS.find(x => x.id === f.kind)?.label || '' }); }
   for (const p of R.people()) if (!linked.has(p.key) && p.key !== R.meKey() && fits(p.name)) out.push({ who: p.key, name: R.bare(p.name), sub: R.UNIT_LABEL[p.unit] || '' });
   return out;
 }

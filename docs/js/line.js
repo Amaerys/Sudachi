@@ -24,7 +24,7 @@ const clean = (t) => t.replace(/\s+/g, ' ').replace(/^[\s,.;:،-]+|[\s,.;:،-]+$
 /** Your people as they are named in a line: every way each can be called → who it could be. */
 function names(s) {
   const m = new Map(), put = (n, f, rank) => { const k = I.nk(n); if (k.length < 2) return; const e = m.get(k) || []; if (!e.some(x => x.who === f.id)) e.push({ who: f.id, name: f.name, rank, sub: F.FRIEND_KINDS.find(x => x.id === f.kind)?.label || '' }); m.set(k, e); };
-  for (const f of F.friendList(s)) { put(f.name, f, 0); if (f.nick) put(f.nick, f, 0); put(I.nk(f.name).split(' ')[0], f, 1); if (f.nick) put(I.nk(f.nick).split(' ')[0], f, 1); }
+  for (const f of F.friendList(s)) { put(f.name, f, 0); if (f.nick) put(f.nick, f, 0); for (const a of f.aka || []) put(a, f, 0); put(I.nk(f.name).split(' ')[0], f, 1); if (f.nick) put(I.nk(f.nick).split(' ')[0], f, 1); }
   return m;
 }
 /** A name in the line → { key, name, to, options }: one person that fits, or a question. */

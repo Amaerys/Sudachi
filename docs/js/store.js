@@ -20,7 +20,7 @@ function defaults() {
     version: 1,
     app: 'clementine',
     updatedAt: 0,
-    friends: {},              // id -> person you keep in touch with {name, nick, kind, phone, whatsapp, snap, insta, birthday, rotaKey, sched, weeklyOff, hours, every, notes, fav, at}
+    friends: {},              // id -> person you keep in touch with {name, nick, aka[], kind, phone, whatsapp, snap, insta, birthday, rotaKey, sched, weeklyOff, hours, every, notes, fav, at}
     contacts: {},             // rota key -> contact card for a colleague who is not a friend {phone, whatsapp, snap, insta, note, birthday, at}
     groups: {},               // id -> {name, icon, members: [friend ids], at}   saved groups for find-a-day and invites
     outings: {},              // id -> {date, start?, who[], what, where, rating, notes, planned, at}   the last-seen log

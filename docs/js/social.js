@@ -81,11 +81,13 @@ export function cleanAvatar(a) {
   return hue != null ? { type: 'initials', ...base } : null;
 }
 const cleanGifts = (l) => (Array.isArray(l) ? l : []).map(g => ({ id: String(g?.id || 'g' + Math.random().toString(36).slice(2, 8)).slice(0, 20), text: String(g?.text || '').trim().slice(0, 80), done: /^\d{4}-\d\d-\d\d$/.test(g?.done || '') ? g.done : '' })).filter(g => g.text).slice(0, 30);
+/** Other spellings and names somebody goes by: found by the search, a typed line, a file or a chat. Never the name or the nickname itself. */
+export const cleanAka = (l, not = []) => { const seen = new Set(not.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)); return (Array.isArray(l) ? l : String(l || '').split(/[,،;\n]/)).map(x => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 16); };
 export function addFriend(s, f) {
   const name = String(f.name || '').trim().slice(0, 60); if (!name) return s; const id = f.id || uid();
   const fr = { id, name, nick: String(f.nick || '').slice(0, 30), kind: KIND_IDS.includes(f.kind) ? f.kind : 'other', phone: asciiDigits(f.phone || '').slice(0, 24), whatsapp: asciiDigits(f.whatsapp || '').slice(0, 24), snap: cleanHandle(f.snap), insta: cleanHandle(f.insta),
     rotaKey: /^(id|name):/.test(f.rotaKey || '') ? f.rotaKey : '', place: String(f.place || '').slice(0, 60), birthday: parseBirthday(f.birthday), every: Math.max(0, Math.min(365, +f.every || 0)), notes: String(f.notes || '').slice(0, 500),
-    sched: cleanSched(f.sched), avatar: cleanAvatar(f.avatar), onToday: ['always', 'never'].includes(f.onToday) ? f.onToday : 'auto', dates: cleanDates(f.dates), gifts: cleanGifts(f.gifts), weeklyOff: Array.isArray(f.weeklyOff) ? [...new Set(f.weeklyOff.map(Number).filter(n => n >= 0 && n <= 6))] : [], hours: cleanHours(f.hours), circle: CIRCLE_IDS.includes(f.circle) ? f.circle : '', met: String(f.met || '').slice(0, 160), food: String(f.food || '').slice(0, 160), fav: !!f.fav, createdAt: f.createdAt || Date.now(), at: Date.now() };
+    sched: cleanSched(f.sched), avatar: cleanAvatar(f.avatar), onToday: ['always', 'never'].includes(f.onToday) ? f.onToday : 'auto', dates: cleanDates(f.dates), gifts: cleanGifts(f.gifts), weeklyOff: Array.isArray(f.weeklyOff) ? [...new Set(f.weeklyOff.map(Number).filter(n => n >= 0 && n <= 6))] : [], hours: cleanHours(f.hours), circle: CIRCLE_IDS.includes(f.circle) ? f.circle : '', met: String(f.met || '').slice(0, 160), food: String(f.food || '').slice(0, 160), fav: !!f.fav, aka: cleanAka(f.aka, [f.name, f.nick]), createdAt: f.createdAt || Date.now(), at: Date.now() };
   const s2 = { ...s, friends: { ...(s.friends || {}), [id]: fr } };
   // a colleague who becomes a friend: their friend record is now their card, so the separate card goes (with a tombstone)
   if (fr.rotaKey && s2.contacts?.[fr.rotaKey]) { const contacts = { ...s2.contacts }; delete contacts[fr.rotaKey]; return { ...s2, contacts, deleted: { ...(s2.deleted || {}), [`contact:${fr.rotaKey}`]: Date.now() } }; }
@@ -337,7 +339,7 @@ export function matchBirthdays(s, items) {
   const fr = friendList(s);
   return items.map(item => {
     const n = simple(item.name); let target = null, fuzzy = false;
-    const f = fr.find(x => simple(x.name) === n || (x.nick && simple(x.nick) === n)) || fr.find(x => { const a = simple(x.name).split(' '), b = n.split(' '); return b.length > 1 && a[0] === b[0] && a[a.length - 1] === b[b.length - 1]; });
+    const f = fr.find(x => simple(x.name) === n || (x.nick && simple(x.nick) === n) || (x.aka || []).some(a => simple(a) === n)) || fr.find(x => { const a = simple(x.name).split(' '), b = n.split(' '); return b.length > 1 && a[0] === b[0] && a[a.length - 1] === b[b.length - 1]; });
     if (f) target = { kind: 'friend', id: f.id, name: shortName(f) };
     else { const m = R.match(item.name); if (m.length === 1 || (m.length > 1 && m[0].score - m[1].score > 0.2)) { const fk = fr.find(x => x.rotaKey === m[0].key); target = fk ? { kind: 'friend', id: fk.id, name: shortName(fk) } : { kind: 'contact', key: m[0].key, name: R.bare(m[0].name) }; fuzzy = !!m[0].fuzzy; } }
     if (!target) return { item, target: null, current: '', status: 'nomatch', fuzzy: false };

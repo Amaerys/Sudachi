@@ -8,7 +8,7 @@ import * as L from './life.js';
 const day = (k) => { const d = fromKey(k); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; }, low = (t) => t ? t[0].toLowerCase() + t.slice(1) : '';
 const since = (k, now) => { const n = Math.round((startOfDay(now) - fromKey(k)) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : n < 700 ? `${Math.round(n / 30)} months ago` : `${Math.round(n / 365)} years ago`; };
 /** A fact without the name it is about, so the card does not answer itself. */
-const masked = (text, f) => { let t = String(text); for (const n of [f.name, f.nick, F.shortName(f), String(f.name).split(' ')[0]].filter(x => x && x.length > 1)) t = t.replace(new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'giu'), '$1…'); return t.trim(); };
+const masked = (text, f) => { let t = String(text); for (const n of [f.name, f.nick, ...(f.aka || []), F.shortName(f), String(f.name).split(' ')[0]].filter(x => x && x.length > 1)) t = t.replace(new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'giu'), '$1…'); return t.trim(); };
 /** Every card there is for these people: [{ id, who, kind: 'who' | 'what', ask, answer }]. `who` cards show a fact and ask whose it is. */
 export function cards(s, people = F.friendList(s), now = new Date()) {
   const out = [], today = keyOf(now);

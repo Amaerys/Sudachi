@@ -45,7 +45,7 @@ import { keepTyping, holdTyping, giveBack } from './typing.js';
 import { drawSign } from './syncsign.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.18.0';
+export const VERSION = '1.19.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -658,13 +658,13 @@ function watchSheets() {
 function openSearch() {
   if (document.querySelector('.search')) return;
   const s = S(), seen = new Set(), all = [];
-  for (const f of F.friendList(s)) { all.push({ key: f.id, name: f.name, sub: [f.nick, F.FRIEND_KINDS.find(k => k.id === f.kind)?.label].filter(Boolean).join(' · '), open: () => PE.profileSheet(f) }); if (f.rotaKey) seen.add(f.rotaKey); }
+  for (const f of F.friendList(s)) { all.push({ key: f.id, name: f.name, alt: (f.aka || []).join(' ').toLowerCase(), sub: [f.nick, F.FRIEND_KINDS.find(k => k.id === f.kind)?.label].filter(Boolean).join(' · '), open: () => PE.profileSheet(f) }); if (f.rotaKey) seen.add(f.rotaKey); }
   for (const p of R.people()) if (!seen.has(p.key)) { const c = F.contactOf(s, p.key); all.push({ key: p.key, name: R.bare(p.name), sub: [c.nick, R.UNIT_LABEL[p.unit]].filter(Boolean).join(' · '), open: () => PU.personSheet(p.key) }); }
   let sel = 0, hits = [];
   const list = h('div', { class: 'res' });
   const paint = (q) => {
     const qq = q.trim().toLowerCase(), fuzzy = qq ? new Set(R.match(q).map(p => p.key)) : new Set();
-    hits = qq ? all.filter(x => x.name.toLowerCase().includes(qq) || x.sub.toLowerCase().includes(qq) || fuzzy.has(x.key)).slice(0, 30) : all.slice(0, 12); sel = 0;
+    hits = qq ? all.filter(x => x.name.toLowerCase().includes(qq) || x.sub.toLowerCase().includes(qq) || x.alt?.includes(qq) || fuzzy.has(x.key)).slice(0, 30) : all.slice(0, 12); sel = 0;
     { const r = /\s/.test(q.trim()) ? parseLine(q, s) : null; if (r) hits.push({ name: q.trim(), sub: r.type === 'touch' ? 'Log this' : r.planned ? 'Plan this' : 'Save this outing', open: () => LNU.lineSheet(q) }); }
     list.replaceChildren(...(hits.length ? hits.map((x, i) => h('button', { class: `item ${i === sel ? 'hl' : ''}`, onClick: () => { box.remove(); x.open(); } }, h('div', { class: 'grow' }, h('div', { class: 'name' }, x.name), h('div', { class: 'meta' }, x.sub)))) : [h('div', { class: 'empty small' }, 'Nobody found')]));
   };
