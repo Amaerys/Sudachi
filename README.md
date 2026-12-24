@@ -13,6 +13,9 @@ Sudachi owns every contact card and everything social:
 - **Plans**: time polls (picking a time creates the plan and the calendar event), the wishlist, and team treats. The tab appears once there is something in it (+ › More opens it before that).
 - **Sheets that do the work**: plan a meet-up (one time → a plan on your calendar; several → a poll); an outing with who brings what and the bill split; a share card picture for WhatsApp; who is coming (going / maybe / can’t, with the food notes of who is invited); share my free time as text; log a call or message (it counts as being in touch).
 
+## 1.18 (24/12/2026)
+- A file of people facts can say that somebody is not the person with the same first name (`apart: true` on a `person`), so Sudachi doesn't ask, and can hold a gift you already gave (type `gift`).
+
 ## 1.14 (23/12/2026)
 - **The logo plays** when you press it (every fourth time: hide and seek), and **the name goes home** to Today (1.14.3). It keeps still when celebrations or movement are off.
 - **Your story** with someone (on their page, or hold their face): what you did together, their big days, gifts and your photos, by year. Photos are made small, stay on your devices and in your own Drive (folder `photos`), and are never shown to other apps. They are not inside a downloaded backup file.

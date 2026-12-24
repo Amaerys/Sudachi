@@ -10,7 +10,7 @@ import * as X from './extras.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), txt = (v, n = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n), DAY = /^\d{4}-\d\d-\d\d$/;
 const okDay = (v) => DAY.test(v || '') && !Number.isNaN(+fromKey(v)) && keyOf(fromKey(v)) === v ? v : '';
-export const TYPES = { person: ['people', 'New person'], birthday: ['cake', 'Birthday'], fact: ['note', 'Good to know'], food: ['food', 'Food'], contact: ['chat', 'Last in touch'], plan: ['calendar', 'Plan'], ask: ['help', 'Ask next time'], rec: ['star', 'They recommended'] };   // the first is a drawing in icons.js
+export const TYPES = { person: ['people', 'New person'], birthday: ['cake', 'Birthday'], fact: ['note', 'Good to know'], food: ['food', 'Food'], gift: ['gift', 'Gift you gave'], contact: ['chat', 'Last in touch'], plan: ['calendar', 'Plan'], ask: ['help', 'Ask next time'], rec: ['star', 'They recommended'] };   // the first is a drawing in icons.js
 const HOW = { message: 'message', call: 'call', visit: 'visit', met: 'visit' }, AS = ['other', 'family', 'gp', 'nurse', 'colleague'];
 export const nk = K.nk;
 /** A short, steady id from words (the same on every device). */
@@ -20,7 +20,8 @@ export function idOf(...parts) { let a = 0x811c9dc5, b = 0x1000193; for (const c
 export function cleanItem(raw) {
   if (!isObj(raw) || !TYPES[raw.type]) return null; const type = raw.type, who = (Array.isArray(raw.who) ? raw.who : [raw.who]).map(w => txt(w, 60)).filter(Boolean).slice(0, 20); if (!who.length && !['plan', 'rec'].includes(type)) return null;
   const o = { type, who, phone: F.asciiDigits(txt(raw.phone, 24)) }, time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(raw.time || '');
-  if (type === 'person') { o.as = AS.includes(raw.as) ? raw.as : 'other'; o.nick = txt(raw.nick, 30); o.circle = L.CIRCLES.some(c => c[0] === raw.circle) ? raw.circle : ''; o.met = txt(raw.met, 160); }
+  if (type === 'person') { o.as = AS.includes(raw.as) ? raw.as : 'other'; o.nick = txt(raw.nick, 30); o.circle = L.CIRCLES.some(c => c[0] === raw.circle) ? raw.circle : ''; o.met = txt(raw.met, 160); o.apart = raw.apart === true; }   // apart: the file knows this is somebody else than the people with the same first name
+  else if (type === 'gift') { o.text = txt(raw.text, 80); if (!o.text) return null; o.date = okDay(raw.date); }
   else if (type === 'birthday') { o.date = F.parseBirthday(raw.date); if (!o.date) return null; }
   else if (type === 'contact') { o.date = okDay(raw.date); if (!o.date) return null; o.how = HOW[raw.how] || 'message'; }
   else if (type === 'plan') { o.what = txt(raw.what, 80); if (!o.what) return null; o.where = txt(raw.where, 80); o.date = okDay(raw.date); o.start = time ? +time[1] * 60 + +time[2] : null; o.kind = X.WISH_KINDS.some(k => k[0] === raw.kind) ? raw.kind : ''; }
@@ -38,11 +39,12 @@ export function readFile(raw) {
 
 const phoneOf = (x, cc) => [x?.phone, x?.whatsapp].map(p => F.normPhone(p || '', cc)).filter(Boolean);
 /** Who a name (or number) is. → { to: friend id | rota key | 'new' | '' , options: [{ who, name, sub }], by } — '' means: ask. */
-export function whoIs(s, name, phone = '', { cc = '966', known = {}, isNew = false } = {}) {
+export function whoIs(s, name, phone = '', { cc = '966', known = {}, isNew = false, apart = false } = {}) {
   const k = nk(name), ph = F.normPhone(phone, cc);
   if (ph) { const f = F.friendList(s).find(x => phoneOf(x, cc).includes(ph)); if (f) return { to: f.id, options: [], by: 'number' }; const c = Object.values(s.contacts || {}).find(x => phoneOf(x, cc).includes(ph)); if (c) return { to: c.key, options: [], by: 'number' }; }
   const kn = known[k]; if (kn && (kn === 'skip' || s.friends?.[kn] || R.person(kn))) return { to: kn, options: [], by: 'before' };
   const c = k ? K.candidates(s, name) : []; if (c.length === 1) return { to: c[0].who, options: [], by: 'name' }; if (c.length > 1) return { to: '', options: c, by: '' };
+  if (isNew && apart) return { to: 'new', options: [], by: 'new' };
   // no exact fit: people with the same first name are offered, never taken
   const first = k.split(' ')[0], near = first.length > 1 ? F.friendList(s).filter(f => nk(f.name).split(' ')[0] === first || nk(f.nick) === first).slice(0, 5).map(f => ({ who: f.id, name: f.name, sub: F.FRIEND_KINDS.find(x => x.id === f.kind)?.label || '' })) : [];
   return near.length || !isNew ? { to: '', options: near, by: '' } : { to: 'new', options: [], by: 'new' };
@@ -51,7 +53,7 @@ export function whoIs(s, name, phone = '', { cc = '966', known = {}, isNew = fal
 export function peopleIn(s, items, opts = {}) {
   const m = new Map();
   for (const it of items) for (const [i, w] of it.who.entries()) { const k = nk(w) || w; if (!m.has(k)) m.set(k, { key: k, name: w, phone: '', person: null }); const p = m.get(k); if (i === 0 && it.phone && !p.phone) p.phone = it.phone; if (it.type === 'person') p.person = it; }
-  return [...m.values()].map(p => ({ ...p, ...whoIs(s, p.name, p.phone, { ...opts, isNew: !!p.person }) }));
+  return [...m.values()].map(p => ({ ...p, ...whoIs(s, p.name, p.phone, { ...opts, isNew: !!p.person, apart: !!p.person?.apart }) }));
 }
 
 const COLL = { fact: ['facts', 'fact'], contact: ['touches', 'touch'], ask: ['asks', 'ask'], rec: ['recs', 'rec'] };
@@ -68,6 +70,7 @@ export function stateOf(s, it, to, all = [to], now = new Date()) {
   if (it.type === 'person') { if (!has) return { state: s.deleted?.[`friend:${idOf('person', nk(it.who[0]) || it.who[0])}`] ? 'gone' : 'new' }; const f = s.friends?.[to]; if (!f) return { state: 'fill' }; const cc = '966'; return { state: (it.phone && !f.phone && !f.whatsapp && F.normPhone(it.phone, cc)) || (it.nick && !f.nick) || (it.circle && !f.circle) || (it.met && !f.met) ? 'fill' : 'same' }; }
   if (it.type === 'birthday') { const cur = r?.birthday || ''; return !cur ? { state: 'new' } : cur.slice(-5) === it.date.slice(-5) ? { state: it.date.length === 10 && cur.length === 5 ? 'new' : 'same' } : { state: 'differs', was: F.fmtBirthday(cur) }; }
   if (it.type === 'food') return { state: nk(r?.food).includes(nk(it.text)) ? 'same' : 'new' };
+  if (it.type === 'gift') return { state: (r?.gifts || []).some(g => nk(g.text) === nk(it.text) && g.done) ? 'same' : 'new' };
   if (it.type === 'fact') return { state: has && Object.values(s.facts || {}).some(x => (x.who === to || (r?.rotaKey && x.who === r.rotaKey)) && nk(x.text) === nk(it.text)) ? 'same' : 'new' };
   if (it.type === 'ask') return { state: has && Object.values(s.asks || {}).some(x => x.who === to && nk(x.text) === nk(it.text)) ? 'same' : 'new' };
   if (it.type === 'contact') return { state: it.date > keyOf(now) || (has && F.lastContact(s, to, now) >= it.date) ? 'same' : 'new' };
@@ -114,6 +117,7 @@ export function apply(s, items, to, now = new Date()) {
     else if (it.type === 'birthday') { const who = loose(key, name), f = st.friends?.[who]; if (f) st = F.updateFriend(st, who, { birthday: it.date }); else if (who) st = F.setContact(st, who, { ...F.contactOf(st, who), birthday: it.date, name }); }
     else { const nobody = it.type === 'rec' && !name, id = nobody ? '' : friend(key, name), f = st.friends?.[id]; if (!f && !nobody) continue;
       if (it.type === 'food') st = F.updateFriend(st, id, { food: [f.food, it.text].filter(Boolean).join('. ') });
+      else if (it.type === 'gift') st = F.updateFriend(st, id, { gifts: [...(f.gifts || []).filter(g => nk(g.text) !== nk(it.text)), { id: it.id.slice(0, 20), text: it.text, done: it.date || keyOf(now) }] });
       else if (it.type === 'contact') st = F.logTouch(st, { id: it.id, who: [id], kind: it.how, date: it.date }, now);
       else if (it.type === 'ask') st = L.addAsk(st, { id: it.id, who: id, text: it.text, due: it.due });
       else if (it.type === 'rec') st = { ...st, recs: { ...(st.recs || {}), [it.id]: { id: it.id, title: it.title, kind: it.kind, by: it.by, who: id, date: it.date || keyOf(now), url: it.url, at: Date.now() } } }; }
