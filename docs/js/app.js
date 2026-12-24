@@ -46,7 +46,7 @@ import { keepTyping, holdTyping, giveBack } from './typing.js';
 import { drawSign } from './syncsign.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.15.1';
+export const VERSION = '1.15.2';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
