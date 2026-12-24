@@ -22,8 +22,6 @@ import * as LU from './life-ui.js';
 import * as L from './life.js';
 import { initPad } from './gamepad.js';
 import * as BD from './board.js';
-import * as CL from './claudeloop.js';
-import * as LP from './loop-ui.js';
 import * as AV from './avatar.js';
 import * as MN from './menu.js';
 import * as TG from './together.js';
@@ -47,7 +45,7 @@ import { keepTyping, holdTyping, giveBack } from './typing.js';
 import { drawSign } from './syncsign.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.16.0';
+export const VERSION = '1.17.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -75,8 +73,6 @@ function watchIdle() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(t); root.classList.add('idle'); } else wake(); });
   wake();
 }
-addEventListener('error', (e) => CL.logError(e.error || e.message, e.filename ? `${e.filename.split('/').pop()}:${e.lineno}` : 'window', VERSION));
-addEventListener('unhandledrejection', (e) => CL.logError(e.reason, 'promise', VERSION));
 async function boot() {
   applyTheme(); watchSheets();
   await store.init().catch(e => console.warn('device store', e));   // IndexedDB's copy (other tabs, a big state) before the first screen
@@ -111,8 +107,8 @@ async function boot() {
   });
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
-  const sub = { photoUrl: (id) => PH.urlOf(id, { G: rt.online ? G : null, root: S().settings.driveFolder }), photosSoon: () => photosSoon(), restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), reviewSheet: (w) => LP.reviewSheet(w), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
-  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); IB.initInbox({ S, update: (fn) => store.update(fn), render: () => render(), file: () => rt.hub.picks, ...IK.inbox }); initChat(sub); LNU.initLine(sub); initEvening(sub); initStory(sub); initGermany(sub); LP.initLoop({ ...sub, custom: () => CZ.custom(S()), setCustom: CZ.setCustom });
+  const sub = { photoUrl: (id) => PH.urlOf(id, { G: rt.online ? G : null, root: S().settings.driveFolder }), photosSoon: () => photosSoon(), restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };
+  SU.initSocial(sub); TU.initToday(sub); PU.initPeople(sub); XU.initPlans(sub); PE.initPerson(sub); LU.initLife(sub); BD.initBoard(sub); KU.initFacts(sub); MN.initMenu(sub); TGU.initTogether(sub); IK.initIntake(sub); IB.initInbox({ S, update: (fn) => store.update(fn), render: () => render(), file: () => rt.hub.picks, ...IK.inbox }); initChat(sub); LNU.initLine(sub); initEvening(sub); initStory(sub); initGermany(sub);
   store.subscribe(() => { applyTiming(); render(); publishSoon(); });
   document.getElementById('fab')?.addEventListener('click', () => SU.addSheet());
   store.onRemoteSync(scheduleRemoteSave);
@@ -442,7 +438,6 @@ async function refreshAllInner(manual, { full = false } = {}) {
     if (!problems.length) G.backupDaily(root, stripForRemote(S()), keyOf(new Date())).catch(e => console.warn('backup', e.message));
     await step('publish', publish);
     photosSoon(1500);   // the pictures come last and on their own
-    if (!problems.length && CZ.custom(S()).loop.on) await step('claude', () => claudeLoop());
     store.update(s => ({ ...s, google: { ...s.google, lastSync: Date.now() } }), { remote: false, silent: true });
     rt.lastProblems = problems; rt.lastSyncMs = Math.round(performance.now() - t0); retryLater(problems); if (!problems.length) rt.lastGood = Date.now();
     if (manual) toast(problems.length ? 'Synced with issues — see Settings › Diagnostics' : 'Synced', problems.length ? 'err' : 'ok');
@@ -476,26 +471,6 @@ const HUB_KEY = 'clementine.hub';
 function loadHubCache() { try { const j = JSON.parse(localStorage.getItem(HUB_KEY) || 'null'); if (j && typeof j === 'object') rt.hub = { ...rt.hub, ...j }; } catch {} }
 function saveHubCache() { try { localStorage.setItem(HUB_KEY, JSON.stringify(rt.hub)); } catch {} }
 /** Read Mandarin's shifts.json (who works when) and, until the social parts are taken over, Citrus's state (once). Read only. */
-// ── the weekly Claude loop (claude/claude-loop.md): the packet goes out at most every 10 minutes (only when it changed), last
-// week's once more as final on the first sync of a new week, and reviews come in every 30 minutes (each file once)
-const LOOP_KEY = 'clementine.loop';
-const loopMem = () => { try { return JSON.parse(localStorage.getItem(LOOP_KEY) || '{}') || {}; } catch { return {}; } };
-const loopSave = (m) => { try { localStorage.setItem(LOOP_KEY, JSON.stringify(m)); } catch {} };
-async function claudeLoop({ force = false } = {}) {
-  const root = S().settings.driveFolder, m = loopMem(), now = Date.now(), wk = CL.weekStart(new Date());
-  const health = { errors: CL.errorLog(), failedSyncs: rt.lastProblems || [], recordsSetAside: store.recovery?.fixed || 0, ua: navigator.userAgent };
-  if (force || now - (m.sentAt || 0) > 10 * 60000) {
-    if (m.week && m.week !== wk && m.final !== m.week) { await G.writePacket(root, CL.buildPacket(S(), { version: VERSION, final: true, health, note: CZ.custom(S()).loop.note })); m.final = m.week; }
-    const p = CL.buildPacket(S(), { version: VERSION, health, note: CZ.custom(S()).loop.note }), fp = CL.packetFingerprint(p);
-    if (force || fp !== m.fp) { await G.writePacket(root, p); m.fp = fp; m.sentLabel = new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
-    m.sentAt = now; m.week = wk; loopSave(m);
-  }
-  if (force || now - (m.readAt || 0) > 30 * 60000) {
-    const seen = new Set(m.seen || []), got = await G.readReviews(root, seen);
-    for (const f of got.reverse()) { const r = f.data && CL.parseReview(f.data, S()); if (r) store.update(x => CL.keepReview(x, r)); else rt.loopBad = (rt.loopBad || 0) + 1; seen.add(f.id); }
-    m.seen = [...seen].slice(-60); m.readAt = now; loopSave(m);
-  }
-}
 async function syncHub({ full = false } = {}) {
   const root = S().settings.driveFolder;
   const sh = await G.readOtherFile(root, 'mandarin', 'shifts.json').catch(() => null);
@@ -844,8 +819,6 @@ function diagnosticsCard() {
 function renderMore() {
   const s = S(), signed = G.isSignedIn();
   const out = [h('h1', {}, 'Settings'), cloudCard(), h('div', { class: 'card' }, uiPicker()), customiseCard()];
-  const loop = LP.loopCard({ sendNow: async () => { if (!G.isSignedIn()) return toast('Sign in to Google first', 'err'); try { await claudeLoop({ force: true }); toast('Packet sent; reviews checked', 'ok'); render(); } catch (e) { toast(e.message, 'err'); } }, last: loopMem().sentLabel || '' });
-  if (CZ.custom(s).loop.on || Object.keys(s.reviews || {}).length) out.push(loop);
   const cid = h('input', { type: 'text', value: s.settings.clientId, placeholder: '1234567890-xxxx.apps.googleusercontent.com', spellcheck: false, 'aria-label': 'OAuth client ID' });
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Google'),
     h('div', { class: 'small muted' }, 'Drive keeps Sudachi in step on all your devices and with your other apps (My Apps › hub › clementine), and brings who-works-when from Opus. Calendar takes your events out of your free time and holds your planned meet-ups.'),
@@ -869,7 +842,6 @@ function renderMore() {
     h('div', { class: 'small muted' }, 'Sudachi owns every contact card and everything social. It writes hub/clementine/status.json (what Citrus shows: birthdays, meet-ups, who is free) and contacts.json (phone, WhatsApp, Snapchat, Instagram by rota key, never notes). It reads Opus’s shifts.json for who works when, and never writes into another app’s files.'),
     R.has() ? null : h('div', { class: 'small', style: { marginTop: '6px' } }, rt.hub.shiftsError ? `Roster: ${rt.hub.shiftsError}.` : 'Roster: sign in to read it from Opus.'),
     h('div', { class: 'row wrap', style: { marginTop: '8px' } }, h('a', { class: 'btn sm', href: `${CITRUS_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Citrus'), h('a', { class: 'btn sm', href: `${MANDARIN_URL}?from=clementine`, target: '_blank', rel: 'noopener' }, '🍊 Open Opus'), signed ? h('button', { class: 'btn sm', onClick: () => publish().then(() => toast('Published', 'ok')).catch(e => toast(e.message, 'err')) }, 'Publish now') : null)));
-  if (!out.includes(loop)) out.push(h('details', { class: 'card lp-off' }, h('summary', { class: 'title' }, 'Weekly review from Claude (off)'), loop));   // needs a scheduled Claude run, so it stays folded and off until asked for
   out.push(diagnosticsCard());
   out.push(h('div', { class: 'card' }, h('div', { class: 'title' }, 'Backup and data'),
     h('div', { class: 'row wrap' },
@@ -897,7 +869,7 @@ function toggleRow(label, on, cb) {
   return h('div', { class: 'switch' }, h('span', { class: 'small' }, label), t);
 }
 
-window.__clementine = { claudeLoop, CL, refreshAll, publish, saveStateNow, pullState, store, G, R, F, rt, VERSION };   // for the console and the tests
+window.__clementine = { refreshAll, publish, saveStateNow, pullState, store, G, R, F, rt, VERSION };   // for the console and the tests
 
   keepTyping('clementine', (t) => toast(t, 'ok'));
   startLogoPlay({ home: () => go('today'), atHome: () => rt.view === 'today', still: () => !CZ.custom(S()).look.fun });   // the logo plays, the name goes home

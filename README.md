@@ -2,7 +2,7 @@
 
 The people app of the citrus family, split out of Citrus Maxima on 16/11/2026 as **Clementine** and renamed **Sudachi** on 26/11/2026 (the old media app called Sudachi becomes MyLibrary). Its brand is a social red, and its logo is a red citrus wheel with a heart at its core beside a smaller orange wheel from the family: you and a friend.
 
-**The internal id is still `clementine`**: the Drive tag (`citrusApp = clementine`), status.json `app`, localStorage and IndexedDB keys, the weekly packet names and this repository's address. Changing them would orphan your data on every device and break Mandarin's Call/WhatsApp buttons and Citrus's panel, so they move only in a coordinated step across the apps.
+**The internal id is still `clementine`**: the Drive tag (`citrusApp = clementine`), status.json `app`, localStorage and IndexedDB keys and this repository's address. Changing them would orphan your data on every device and break Mandarin's Call/WhatsApp buttons and Citrus's panel, so they move only in a coordinated step across the apps.
 
 Sudachi owns every contact card and everything social:
 
@@ -73,7 +73,6 @@ Sudachi owns every contact card and everything social:
 - **Share to Sudachi** from any app (a maps link, a message, a contact): log an outing there, plan a meet-up, add to the wishlist, add a person, or save something to ask.
 - **Arabic** next to English for invites and “Share my free time” (English / عربي / Both).
 - **Apps working together**: what you bring to plans this week is published as `extra.supplies.need` for Zest's list, and Zest's `extra.shopping.bought` ticks it off (Sudachi changes only its own data).
-- **The weekly Claude loop** (claude/claude-loop.md): a packet in the `claude` folder, a review back on Fridays, suggestions as buttons you tap.
 - System Back steps back inside the app; the Steam Deck controller works (A, B, D-pad, L/R); animations pause after 20 s idle; nothing smaller than 12 px.
 
 ## How it fits with the other apps

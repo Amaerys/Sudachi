@@ -22,7 +22,7 @@ The owner's people app: who to say hi to, who is free around the shifts, outings
 - `js/logoplay.js`: the logo's little act and the name as the way home, made in the logo thread from one source: copy a new one over it, never edit it. It copies the `.mark` svg in `index.html` (twice: top bar and `.rail-brand`), so keep both the same.
 - `js/seventies.js`: the family's drawings, made by one script in the drawn-art thread: copy a new one over it, never edit it. `js/art.js` puts them on screen: `h()` turns a piece of text that is one emoji into its drawing, and in a button also the emoji its words start with (a line icon from `icons.js` where there is one); elsewhere write `pw('🎂', 'Birthday')`. Emojis stay only as names in the code and in saved data. No emoji on any screen or in a suggested message (`test/walk.mjs` watches every screen it opens); words the user typed stay.
 - `outbox.json` (`HUB.buildOutbox`): recommendations for MyLibrary in the shape of the Citrus hand-over (type `add`, plus `from`, a first name).
-- `js/roster.js`: who works when, and colleagues' overtime, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `claudeloop.js`, `loop-ui.js`: the weekly packet and review (off unless switched on). `custom.js`: Settings › Customise.
+- `js/roster.js`: who works when, and colleagues' overtime, from Opus. `hub.js`: what Sudachi tells the other apps (pure). `custom.js`: Settings › Customise.
 - `docs/js/feedback.js` (24/12/2026, shared by all the apps, the same file everywhere): "Needs a fix or an idea", the last thing in Settings and a row in the hold menus. It keeps a line (and a picture) here and sends it to the owner's own Drive, tag `citrusFeedback`; Claude reads it only when the owner asks. The apps never call Claude. Its key is `clementine.feedback`.
 
 ## 3. Run, test, release
@@ -100,3 +100,5 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 `docs/js/inbox.js` is the same file in Sudachi, Broom, MyLibrary and Zest: picks from Claude (`picks-<app>.json` in the Drive folder tagged `claude`, read only) as one line on Today with Add, See them, Not now and Undo. What was taken is kept in `settings['inbox:<file id>']`. Test for all four: `../citrus-maxima/test/inbox.mjs`.
 
 `docs/js/syncsign.js` (the same file in seven apps, test: `../citrus-maxima/test/sign.mjs`): the sync sign is green only when Drive has everything; a ring means not sent yet, red means the last try failed.
+
+1.17: the weekly Claude review is gone (the user, 24/12/2026). The collection `reviews` and `settings.custom.loop` stay in the data, in sync and in backups; nothing shows them.

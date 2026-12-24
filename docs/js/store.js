@@ -30,7 +30,7 @@ function defaults() {
     touches: {},              // id -> a call / message / visit {who[], kind, date, note, at}   keeping in touch without meeting
     life: {},                 // id -> a life event {who, kind, date, note, yearly, at}   new job, moved, baby, exam…
     asks: {},                 // id -> something to ask or follow up {who, text, due?, done?, at}   "ask how the exam went"
-    reviews: {},              // week start -> Claude's weekly review {week, headline, score, sections, focus, answers, …, read, done{q: accepted|dismissed}, at}
+    reviews: {},              // weekly reviews from before 1.17, no longer shown, kept with your data and in backups: week start -> {week, headline, score, sections, focus, answers, …, read, done{q: accepted|dismissed}, at}
     facts: {},                // id -> a small thing to know {who, name, text, date, src, srcText, at}   yours, or from the journal in Citrus (facts.js)
     recs: {},                 // id -> a film, book, game… someone recommended {who, title, kind, by, date, url, at}
     pics: {},                 // id -> a photo {who[], outing, date, note, w, h, at}; the picture itself is in photos.js, never in here

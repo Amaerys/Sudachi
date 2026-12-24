@@ -13,7 +13,7 @@ export const DEFAULTS = {
 };
 /** The cards on Today, in their default order. Hide any; the faces row is the hero and always first. */
 // 1.4 calm Today: the parts you can hide (rings, the week) and the kinds of thing "Needs you" may bring up (always worst first)
-export const SECTIONS = [['rings', 'You and your people (rings)'], ['week', 'The week strip'], ['due', 'Did it happen?'], ['birthdays', 'Birthdays and dates'], ['asks', 'Things to ask'], ['overdue', 'Someone to say hi to'], ['money', 'Money between you'], ['polls', 'Open polls'], ['memories', 'Memories and anniversaries'], ['wishes', 'Plans without a day'], ['treat', 'Team treats'], ['review', 'The weekly review from Claude']];
+export const SECTIONS = [['rings', 'You and your people (rings)'], ['week', 'The week strip'], ['due', 'Did it happen?'], ['birthdays', 'Birthdays and dates'], ['asks', 'Things to ask'], ['overdue', 'Someone to say hi to'], ['money', 'Money between you'], ['polls', 'Open polls'], ['memories', 'Memories and anniversaries'], ['wishes', 'Plans without a day'], ['treat', 'Team treats']];
 /** What "Needs you" may bring up: the sections that are not cards of their own. */
 export const NEEDS = SECTIONS.filter(([id]) => !['rings', 'week'].includes(id));
 // 1.8: every card on Today can be moved, folded or put away. The last one in each row says whether a new card starts hidden.
@@ -44,7 +44,7 @@ export function custom(s) {
         hidden: { date: /^\d{4}-\d\d-\d\d$/.test(hid.date || '') ? hid.date : '', ids: Array.isArray(hid.ids) ? hid.ids.filter(x => typeof x === 'string').slice(0, 100) : [] } }; })(),
     look: (() => { const l = c.look || {}; return { accent: ids(ACCENTS).includes(l.accent) ? l.accent : 'red', shape: ['bubbly', 'classic'].includes(l.shape) ? l.shape : 'bubbly', density: ['comfy', 'compact'].includes(l.density) ? l.density : 'comfy', fun: l.fun !== false }; })(),
     me: { avatar: c.me?.avatar && typeof c.me.avatar === 'object' ? c.me.avatar : null },
-    loop: { on: c.loop?.on === true && c.loop?.asked === true, asked: c.loop?.asked === true, note: String(c.loop?.note || '').slice(0, 600) },   // the weekly Claude loop (claude/claude-loop.md)
+    loop: { on: c.loop?.on === true && c.loop?.asked === true, asked: c.loop?.asked === true, note: String(c.loop?.note || '').slice(0, 600) },   // the weekly review's old switch and note: gone from the app in 1.17, kept with your data
   };
   if (out.social.late - out.social.wake < 4 * 60) out.social.late = Math.min(26 * 60, out.social.wake + 4 * 60);
   return out;
