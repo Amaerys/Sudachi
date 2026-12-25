@@ -102,3 +102,5 @@ sh scripts-bump.sh                      # before every deploy: module list and c
 `docs/js/syncsign.js` (the same file in seven apps, test: `../citrus-maxima/test/sign.mjs`): the sync sign is green only when Drive has everything; a ring means not sent yet, red means the last try failed.
 
 1.17: the weekly Claude review is gone (the user, 24/12/2026). The collection `reviews` and `settings.custom.loop` stay in the data, in sync and in backups; nothing shows them.
+
+1.20.0: the tablet (Galaxy Tab S8 Ultra, 1480 x 924 CSS px sideways, 924 x 1480 upright, 735 or 985 in split screen). Its rules are the last block of `app.css`, between 900 and 1599 px or for fingers, so the phone and the large monitor keep their page. `turn.js` (the same file as in Citrus and Opus) draws the page again when the tablet is turned and keeps the words typed and the card in view. A `.fold-btn` with a negative `top` stops Chromium from breaking columns before its card, so it sits at 0 in every page of columns. Look before a release: `citrus.citrusgrove.dev/lab?app=Sudachi&seed=busy&ref=<pushed commit>`; `against=<commit>` compares the phone and the monitor.

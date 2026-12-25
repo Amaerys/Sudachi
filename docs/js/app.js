@@ -1,6 +1,7 @@
 // Sudachi — Social & People. Every contact card (friends, family, colleagues, nurses), who is free when, find a day,
 // meet-ups and the last-seen log, time polls, the wishlist, team treats and birthdays. Split out of Citrus Maxima (16/11/2026):
 // Sudachi owns people; who works when is read from Mandarin (hub/mandarin/shifts.json). Vanilla ES modules, no build step.
+import { onTurn } from './turn.js';
 import * as KU from './facts-ui.js';
 import * as K from './facts.js';
 import * as store from './store.js';
@@ -45,7 +46,7 @@ import { keepTyping, holdTyping, giveBack } from './typing.js';
 import { drawSign } from './syncsign.js';
 import { h, toast, keyOf, fromKey, addDays, startOfDay, fmtDate, pad2, DAY_NAMES, MONTHS, uid } from './util.js';
 
-export const VERSION = '1.19.1';
+export const VERSION = '1.20.0';
 const CITRUS_URL = 'https://citrus.citrusgrove.dev/';
 const MANDARIN_URL = 'https://opus.citrusgrove.dev/';   // Opus (was Mandarin): its internal id is still `mandarin`
 
@@ -105,6 +106,7 @@ async function boot() {
     else if (e.key === '+') { SU.addSheet(); e.preventDefault(); }
     else if (e.key === '?') { shortcutsSheet(); e.preventDefault(); }
   });
+  onTurn([900, 1200, 1600], render);   // Today chooses its columns when it is drawn
   window.addEventListener('online', () => { rt.online = true; renderSync(); flushOutbox().then(render).catch(() => {}); });
   window.addEventListener('offline', () => { rt.online = false; renderSync(); });
   const sub = { photoUrl: (id) => PH.urlOf(id, { G: rt.online ? G : null, root: S().settings.driveFolder }), photosSoon: () => photosSoon(), restore: (j, name) => restoreSheet(j, { source: name }), chat: openChat, chatHelp, vcf: (t) => SU.contactsText(t), canCal: () => G.isSignedIn() || G.wasSignedIn(), S, update: (fn) => store.update(fn), revert: store.revert, sheet: (c) => sheet(c), render: () => render(), go: (v, p) => go(v, p), busyOf, addEvent, removeEvent, editMe, cheer, awayDays: () => rt.away || 0, googleBirthdays: () => G.listBirthdays(), signedIn: () => G.isSignedIn() || G.wasSignedIn(), personSheet: (k) => PU.personSheet(k), contactSheet: (p) => PU.contactSheet(p), freePart: SU.freePart };

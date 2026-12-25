@@ -1557,9 +1557,11 @@ html[data-lp-on] [data-lp="logo"] svg { opacity: 0 !important; }
   nav.tabs { padding-top: 62px; overflow-y: auto; gap: 2px; } nav.tabs button { min-height: 46px; padding: 3px 2px; } .rail-brand.rail-brand.rail-brand { top: 8px; } .rail-brand.rail-brand .mark { width: 28px; height: 28px; }
 }
 @media (min-width: 900px) and (max-width: 1599px) {   /* the pages of cards flow in two columns, people stand two to a row */
-  :is(#view-outings, #view-plans, #view-more).active { columns: 2; column-gap: 16px; } :is(#view-outings, #view-plans, #view-more) > * { break-inside: avoid; } :is(#view-outings, #view-plans, #view-more) > :is(h1, .ou-acts) { column-span: all; }
+  :is(#view-outings, #view-plans, #view-more).active { columns: 2; column-gap: 16px; } :is(#view-outings, #view-plans, #view-more) > * { break-inside: avoid; } :is(#view-outings, #view-plans, #view-more) > :is(h1, .ou-acts) { column-span: all; } :is(#view-outings, #view-plans, #view-more) > h1:not(.sr-only) { display: block; width: fit-content; margin-bottom: 8px; } #view-outings > .ou-acts { margin-bottom: 14px; }
   #view-outings > .deck { display: contents; } #view-outings > .deck > * { break-inside: avoid; }
-  #view-people .card > .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); column-gap: 26px; }
+  #view-people .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); column-gap: 26px; }
 }
 @media (pointer: coarse) and (min-width: 700px) { .btn.sm, .seg button { min-height: 42px; } .sheet-x { width: 44px; height: 44px; } }
 @media (hover: none) { nav.tabs::after { display: none; } nav.tabs .rail-only { margin-bottom: 0; } }
+/* a fold corner that reaches over the top edge of its card keeps Chromium from starting a new column with that card: the right half stayed empty */
+:is(.deck, #view-outings, #view-plans, #view-more) .fold-btn { top: 0; right: 0; }
